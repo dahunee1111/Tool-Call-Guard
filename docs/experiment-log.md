@@ -47,9 +47,38 @@
 - 설정 방법: `--agent-llm-args`와 `--user-llm-args`에 `"num_ctx": 24576`. LiteLLM이 Ollama 옵션으로 넘기는 것을 `ollama ps`로 확인했다. 에이전트와 사용자 시뮬레이터 값을 같게 둔다 (다르면 Ollama가 모델을 매번 다시 올린다).
 - 대화가 24,576을 넘으면 Ollama가 오류 없이 입력 일부(시스템 프롬프트 포함 가능)를 잘라 낼 수 있다. 실행 후 호출별 입력 토큰 수를 확인해 한도에 닿은 호출이 있는지 본다.
 
+**로컬 연결 점검 실행 (6번 작업)**
+
+명령 (`external/tau2-bench`에서):
+
+```
+PYTHONUTF8=1 uv run tau2 run --domain airline --benchmark none --task-split-name train \
+  --num-tasks 2 --num-trials 1 --communicate-scorer substring \
+  --agent-llm ollama_chat/qwen3:4b-instruct-2507-q4_K_M --agent-llm-args '{"temperature": 0.0, "num_ctx": 24576}' \
+  --user-llm  ollama_chat/qwen3:4b-instruct-2507-q4_K_M --user-llm-args  '{"temperature": 0.0, "num_ctx": 24576}' \
+  --max-concurrency 1 --save-to local_smoke_qwen3-4b
+```
+
+| 과제 | 종료 | 메시지 | 보상 | DB | 소통 | 에이전트 호출 / 입력 / 출력 토큰 | 사용자 호출 / 입력 / 출력 토큰 | 최대 입력 토큰 | 시간 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 사용자 종료 | 10 | 1.0 | 1.0 | 1.0 | 4 / 20,647 / 292 | 4 / 3,676 / 246 | 5,313 | 16.7초 |
+| 1 | 최대 단계(200) | 201 | 0.0 | 없음 | 없음 | 100 / 1,345,150 / 5,915 | 97 / 842,298 / 9,400 | 21,645 | 288.7초 |
+
+- 비용: 0달러 (로컬 모델). 누적 비용 변화 없음.
+- 두 과제 모두 train(ID 0, 1). 전체 5분 14초.
+- 과제 0: 에이전트가 상담원 연결로 끝냈고, 이 과제의 정답 행동이 비어 있어 통과로 채점됐다.
+- 과제 1: 조회 3번 뒤 에이전트와 사용자 시뮬레이터가 같은 문장을 반복하다 200단계에 걸렸다. 4B 모델의 한계로 보며, 연결 점검이 목적이라 그대로 둔다.
+- 최대 입력 21,645 토큰은 한도 24,576의 88%다. 이번에는 넘지 않았지만 반복이 길어지면 넘을 수 있다.
+
 **실패한 시도**
 
-- 없음.
+- 첫 실행이 4초 만에 `UnicodeEncodeError: 'cp949'`로 실패했다. Windows 기본 인코딩으로 결과 파일에 `—`를 쓰다 난 오류다. 모델 호출 전이었다. 빈 `results.json`을 지우고 `PYTHONUTF8=1`(파이썬 UTF-8 모드)로 다시 돌려 해결했다. τ²-bench 코드는 고치지 않았다. **Windows에서는 모든 실행에 `PYTHONUTF8=1`이 필요하다.**
+
+**실행 기록에서 알게 된 점 (7번 작업에 반영할 것)**
+
+- 시간 내 끝나지 않은 시행(`max_steps` 등)은 `reward_info`에 0점만 있고 `reward_breakdown`(DB, 소통)이 비어 있다. 기록 코드는 이 경우를 "채점 안 됨"으로 따로 표시해야 한다. DB 점수를 0으로 채우면 DB 점수만의 결과가 왜곡된다.
+- 토큰과 비용은 메시지마다 `usage`(`prompt_tokens`, `completion_tokens`)와 `cost`로 남는다. 시행 단위 `agent_cost`와 `agent_usage`는 이번 실행에서 비어 있었다(`user_cost`는 0.0). 합계는 메시지 단위에서 직접 더해야 한다.
+- 결과 파일에는 실행한 과제의 정의(`tasks`)가 통째로 들어 있다. 시험 집합 실행 기록 파일을 열면 시험 과제 정의를 보게 되므로, 최종 측정 전에는 열지 않는다.
 
 **오늘 병합한 코드 설명**
 

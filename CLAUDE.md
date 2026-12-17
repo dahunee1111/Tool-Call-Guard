@@ -49,6 +49,8 @@
 - 하루 작업을 마칠 때 `docs/experiment-log.md`에 그날 한 일, 결정한 것과 이유, 실패한 시도를 적는다.
 - 효과가 없거나 나빠진 결과도 지우지 않고 기록한다.
 - τ²-bench 원본 코드는 수정하지 않는다. `external/tau2-bench`에 두고 버전(커밋 해시)을 기록한다.
+- Windows에서 `tau2` 명령은 `PYTHONUTF8=1`을 붙여 실행한다. 없으면 결과 파일 저장 중 cp949 인코딩 오류가 난다.
+- 로컬 모델(Ollama) 실행에는 `--agent-llm-args`와 `--user-llm-args`에 `"num_ctx": 24576`을 넣는다. 기본값 4,096은 정책과 도구 정의보다 짧다 (근거: `docs/experiment-log.md`).
 
 ## 디렉터리 계획
 
