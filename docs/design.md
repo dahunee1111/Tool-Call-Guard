@@ -9,8 +9,26 @@
 ## 2. 환경 이해
 
 - τ²-bench 버전(커밋 해시): `c93a1616fa14a7a9fb1a4ff61bb426ba116b4199` (2026-12-16, https://github.com/sierra-research/tau2-bench). Python 3.12.16, Windows에서 `uv sync` 성공.
-- 항공 과제 수: `tasks.json` 50개. 원본에 공식 분할 `split_tasks.json`이 있다 (train 30 / test 20 / base 50). 우리 분할(개발 25 / 시험 25)과의 관계는 7번 작업 전에 결정한다.
+- 항공 과제 수: `tasks.json` 50개. 공식 분할 `split_tasks.json`(train 30 / test 20 / base 50)을 그대로 쓴다. train이 개발 집합, test가 시험 집합이다 (2026-12-17 결정).
+- 주의: `--task-split-name`의 기본값은 `base`(50개 전체)다. `--num-tasks`만 주면 시험 과제가 섞일 수 있으므로 개발 실행에는 항상 `--task-split-name train`을 붙인다.
 - 기본 실행 설정(`--dry-run`으로 확인): 에이전트와 사용자 시뮬레이터 모두 `gpt-4.1-2025-04-14`, 소통 채점 판정 모델 `gpt-5.5`. 실제 실행 때는 모두 명시적으로 바꿔야 한다.
+
+### 소통 채점 판정 모델(gpt-5.5)이 보상에 주는 영향
+
+결론: **영향을 준다. 끌 수는 없지만, LLM을 부르지 않는 문자열 일치 채점으로 바꿀 수 있다.**
+
+근거 (경로는 `external/tau2-bench/src/tau2/` 기준, 커밋 `c93a161`):
+
+1. 보상 계산. `tau2 run`의 기본 평가 방식은 `EvaluationType.ALL`이다 (`runner/batch.py:369`). 이때 과제의 `reward_basis`에 `COMMUNICATE`가 있으면 소통 채점을 돌리고, 그 점수(0 또는 1)를 DB 점수에 곱한다 (`evaluator/evaluator.py:217`, `:268`). 즉 소통 채점이 0이면 DB가 맞아도 과제는 실패다.
+2. 개발 집합 30개 모두 `reward_basis`가 `["DB", "COMMUNICATE"]`다. 이 중 `communicate_info`(에이전트가 고객에게 말해야 할 사실)가 비어 있지 않은 과제는 5개다. 시험 집합은 읽지 않았다.
+3. 판정 방식. 기본값은 `semantic`이고, 판정 모델이 사실 하나당 한 번 호출된다 (`evaluator/evaluator_communicate.py:113-145`). `communicate_info`가 비어 있으면 호출하지 않고 1점이다. 따라서 개발 집합에서는 5개 과제만 판정 모델을 부른다.
+4. 바꾸는 방법 (`multilingual/cli.py:15-67`):
+   - `--communicate-scorer substring`: 원래 τ²-bench의 대소문자 무시 부분 문자열 일치. LLM 호출 없음, 결정적. `--benchmark none`(사용자 지정 실행)에서만 허용된다 (`data_model/simulation.py:294-303`).
+   - `--communicate-judge '{"model": "...", "model_args": {...}}'`: 의미 판정은 유지하고 판정 모델만 바꾼다.
+   - 기본 모델은 `config.py:59-60`에 `gpt-5.5`, `reasoning_effort: low`로 고정돼 있다. 아무 옵션도 주지 않으면 OpenAI를 호출한다.
+5. `--communicate-scorer substring --task-split-name train --dry-run`으로 설정이 반영되는 것을 확인했다 (API 호출 없음).
+
+판단할 점 (아직 결정하지 않음): substring은 무료이고 결정적이지만, 에이전트가 같은 사실을 다른 표현으로 말하면 실패로 처리돼 통과율이 낮게 나올 수 있다. 의미 판정을 Claude 모델로 바꾸면 비용이 들고 판정 자체가 흔들릴 수 있다. 어느 쪽이든 모든 조건에 같은 채점기를 써야 조건 간 비교는 유효하다.
 - 항공 도메인 도구 목록과 읽기/쓰기 구분:
 - 정책 문서에서 쓰기 호출에 걸리는 규칙 목록:
 - 도구가 스스로 막는 규칙과 막지 않는 규칙:
