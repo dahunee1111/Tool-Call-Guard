@@ -12,6 +12,27 @@
 
 ---
 
+## 0일차 (2026-12-17, 준비)
+
+**한 일**
+
+- 환경 확인: git 2.56.1, uv 0.13.17.
+- git 레포 초기화, GitHub(`dahunee1111/Tool-Call-Guard`)에 첫 커밋 push. 레포 이름의 대소문자가 바뀌어 원격 URL을 새 주소로 고쳤다.
+- `external/tau2-bench`에 τ²-bench 클론 (커밋 `c93a161`), `uv sync` 성공 (Python 3.12.16, Windows에서 문제없음 → WSL 불필요).
+- `tau2 run --domain airline --benchmark none --num-tasks 2 --num-trials 1 --dry-run`으로 실행 계획 출력 확인. API 호출 없음, 비용 0.
+
+**결정한 것과 이유**
+
+- 아직 없음. 열린 질문: 원본의 공식 분할(train 30 / test 20)을 쓸지, 계획대로 시드 고정 25/25로 나눌지.
+
+**실패한 시도**
+
+- 없음.
+
+**오늘 병합한 코드 설명**
+
+코드 없음. 문서 골격과 설정만 커밋했다.
+
 ## 1일차 (2026-12-18)
 
 **한 일**
