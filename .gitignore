@@ -1,0 +1,26 @@
+# 비밀
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# 벤치마크 원본 (버전은 docs/design.md에 기록)
+external/
+
+# 로컬 데이터
+*.db
+*.sqlite3
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
