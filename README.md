@@ -8,6 +8,16 @@
 
 도구가 형식만 맞으면 무엇이든 실행하는 환경에서는 에이전트가 규칙을 어겨도 오류가 나지 않는다. 실행 기록은 성공처럼 보이고 데이터만 틀린다.
 
+τ²-bench 항공 도메인의 정책 문서(`data/tau2/domains/airline/policy.md`, 커밋 `c93a161`)도 이 점을 직접 적고 있다. 항공편 변경 규칙(113줄)과 취소 규칙(149줄)에 대해:
+
+> The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!
+>
+> — policy.md 113줄 (Modify flight)
+
+> The API does not check that cancellation rules are met, so the agent must make sure the rules apply before calling the API!
+>
+> — policy.md 149줄 (Cancel flight)
+
 ## 접근
 
 - LLM을 부르지 않는 결정적 검사 규칙(게이트)을 에이전트와 도구 사이에 둔다.
@@ -37,3 +47,4 @@
 - [실험 일지](docs/experiment-log.md)
 - [실패 분류표](docs/failure-taxonomy.md)
 - [기획 요약](docs/plan-summary.md)
+- [한계](docs/limitations.md)

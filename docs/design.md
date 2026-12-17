@@ -28,7 +28,7 @@
    - 기본 모델은 `config.py:59-60`에 `gpt-5.5`, `reasoning_effort: low`로 고정돼 있다. 아무 옵션도 주지 않으면 OpenAI를 호출한다.
 5. `--communicate-scorer substring --task-split-name train --dry-run`으로 설정이 반영되는 것을 확인했다 (API 호출 없음).
 
-판단할 점 (아직 결정하지 않음): substring은 무료이고 결정적이지만, 에이전트가 같은 사실을 다른 표현으로 말하면 실패로 처리돼 통과율이 낮게 나올 수 있다. 의미 판정을 Claude 모델로 바꾸면 비용이 들고 판정 자체가 흔들릴 수 있다. 어느 쪽이든 모든 조건에 같은 채점기를 써야 조건 간 비교는 유효하다.
+결정 (2026-12-17): 모든 실행에 `--communicate-scorer substring`을 쓴다. 시행마다 DB 점수와 소통 점수를 따로 기록하고, 최종 보상과 DB 점수만의 결과를 둘 다 보고한다. 결과 파일의 `reward_info.reward_breakdown`에 `DB`와 `COMMUNICATE`가 따로 들어 있다(`evaluator/evaluator.py:255-270`). 결정 전 검토 내용: substring은 무료이고 결정적이지만, 에이전트가 같은 사실을 다른 표현으로 말하면 실패로 처리돼 통과율이 낮게 나올 수 있다. 의미 판정을 Claude 모델로 바꾸면 비용이 들고 판정 자체가 흔들릴 수 있다. 어느 쪽이든 모든 조건에 같은 채점기를 써야 조건 간 비교는 유효하다.
 
 ### 에이전트를 붙이는 방법
 
@@ -168,7 +168,8 @@
 | M5 비행한 구간이 있으면 등급 변경 금지 | 116 | `update_reservation_flights` |
 | X3 비행한 구간이 있으면 취소 금지 | 141 | `cancel_reservation` |
 | X4 취소 가능 조건 (사유가 필요한 (d)는 판정 불가 시 허용) | 143-149 | `cancel_reservation` |
-| K4 / K5 보상 금액 | 163, 165 | `send_certificate` |
+
+원문이 모호한 C1(7줄)과 대화 기록이 필요한 규칙(B1, B4, B9, B10, M1, X1, X2, X4(d), `send_certificate`의 K1~K6 전체)은 게이트 대상에서 뺐다. 이유는 `docs/limitations.md`에 있다. B8/G2와 M3은 원문 해석이 걸리는 지점이 있어 같은 문서 4절에 적었다.
 
 ### 도구 코드에서 본 기타 사항
 
