@@ -5,6 +5,11 @@
         [--decisions <판정 기록>] [--retry-log <실행 로그>] [--out-dir results/dev] [--force]
 
 조건 A-E는 판정 기록이 필요하다. 주지 않으면 결과 파일 옆의 tool_call_guard/decisions.jsonl을 쓴다.
+우리 에이전트(tcg_langgraph) 실행은 결과 파일 옆의 tool_call_guard/run_settings.json도 필요하다.
+내장 에이전트(llm_agent) 실행은 둘 다 없다.
+
+배선 확인 실행(--wiring-gate로 돈 실행)은 측정 결과로 요약하지 않는다. --wiring-check를 주면 화면에만
+출력하고 파일로 저장하지 않는다.
 """
 
 from __future__ import annotations
@@ -13,7 +18,7 @@ import argparse
 import json
 from pathlib import Path
 
-from eval.records import CONDITIONS, GUARDED_CONDITIONS, RecordError, load_results, summarize_results
+from eval.records import CONDITIONS, GUARDED_CONDITIONS, OUR_AGENT, RecordError, load_results, summarize_results
 from eval.splits import REPO_ROOT, SplitError
 
 DEFAULT_OUT_DIR = REPO_ROOT / "results" / "dev"
@@ -32,7 +37,15 @@ def format_table(data: dict) -> str:
     def rate(value: float | None) -> str:
         return "-" if value is None else f"{value:.1%}"
 
-    lines = [
+    def max_input(role: str) -> str:
+        tokens = agg[f"{role}_usage"]["max_prompt_tokens"]
+        num_ctx = (data.get(f"{role}_llm_args") or {}).get("num_ctx")
+        return f"{tokens:,}" + (f" / num_ctx {num_ctx:,} ({tokens / num_ctx:.0%})" if num_ctx else "")
+
+    lines = []
+    if not data.get("measurement", True):
+        lines += ["*** 배선 확인용 실행: 측정 결과가 아니다. 결과표에 쓰지 않는다. ***"]
+    lines += [
         f"실행: {data['run_name']}  조건: {data['condition']}  에이전트: {data['agent_llm']}  사용자: {data['user_llm']}",
         f"시행 {agg['n_trials']}  |  최종 통과 {agg['n_passed']} ({rate(agg['pass_rate'])})"
         f"  |  DB 통과 {agg['n_db_passed']} ({rate(agg['db_pass_rate'])})"
@@ -43,6 +56,7 @@ def format_table(data: dict) -> str:
         f"  |  비용 ${agg['total_cost']:.4f}",
         "재시도: " + ("로그 없음" if agg["n_retries"] is None else f"{agg['n_retries']}회")
         + f"  |  컨텍스트 한도 근접 시행: {agg['n_near_context_limit']}",
+        f"한 호출의 최대 입력 토큰: 에이전트 {max_input('agent')}  |  사용자 {max_input('user')}",
     ]
     guard = data.get("guard")
     if guard is not None:
@@ -82,10 +96,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--decisions", type=Path, help="판정 기록 (기본: 결과 파일 옆 tool_call_guard/decisions.jsonl)")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--force", action="store_true", help="같은 이름의 요약 파일을 덮어쓴다")
+    parser.add_argument("--run-settings", type=Path, help="실행 설정 파일 (기본: 결과 파일 옆 tool_call_guard/run_settings.json)")
+    parser.add_argument(
+        "--wiring-check", action="store_true",
+        help="배선 확인 실행을 요약한다. 화면에만 출력하고 저장하지 않는다 (측정 결과 아님).",
+    )
     args = parser.parse_args(argv)
 
     retry_log = args.retry_log.read_text(encoding="utf-8", errors="replace") if args.retry_log else None
+    saved = None
     try:
+        results = load_results(args.results)
+        run_settings = None
+        if getattr(results.info.agent_info, "implementation", None) == OUR_AGENT:
+            settings_path = args.run_settings or args.results.parent / "tool_call_guard" / "run_settings.json"
+            if not settings_path.exists():
+                raise RecordError(f"실행 설정 파일이 없다: {settings_path}")
+            run_settings = json.loads(settings_path.read_text(encoding="utf-8"))
         decisions = None
         if args.condition in GUARDED_CONDITIONS:
             from tool_call_guard.log import DecisionLog
@@ -94,7 +121,6 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists():
                 raise RecordError(f"판정 기록이 없다: {path}")
             decisions = DecisionLog(path).read()
-        results = load_results(args.results)
         summary = summarize_results(
             results,
             run_name=args.run_name,
@@ -102,13 +128,17 @@ def main(argv: list[str] | None = None) -> int:
             source_path=args.results,
             retry_log=retry_log,
             decisions=decisions,
+            run_settings=run_settings,
+            allow_wiring=args.wiring_check,
         )
         data = summary.to_dict()
-        write_summary(data, args.out_dir / f"{args.run_name}.json", force=args.force)
+        if data["measurement"]:
+            saved = args.out_dir / f"{args.run_name}.json"
+            write_summary(data, saved, force=args.force)
     except (RecordError, SplitError) as e:
         parser.exit(1, f"요약 실패: {e}\n")
     print(format_table(data))
-    print(f"\n저장: {args.out_dir / (args.run_name + '.json')}")
+    print(f"\n저장: {saved}" if saved else "\n저장하지 않음 (배선 확인용, 측정 결과 아님)")
     return 0
 
 

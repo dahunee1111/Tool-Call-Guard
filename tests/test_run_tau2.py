@@ -117,3 +117,77 @@ def test_non_utf8_mode_on_windows_is_refused(tmp_path, monkeypatch, capsys):
         main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
     assert "PYTHONUTF8" in capsys.readouterr().err
     assert not (tmp_path / "simulations" / "tcg_test_run").exists()
+
+
+# ---------------------------------------------------------------- 커밋하지 않은 변경: 추적되지 않는 새 코드 파일
+
+
+@pytest.fixture
+def git_repo(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    for d in ("src", "eval", "docs"):
+        (tmp_path / d).mkdir()
+    (tmp_path / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    return tmp_path
+
+
+def test_clean_repo_is_not_dirty(git_repo):
+    from eval.run_tau2 import our_commit
+
+    commit, dirty = our_commit(git_repo)
+    assert commit and dirty is False
+
+
+@pytest.mark.parametrize("path", ["src/new_gate.py", "eval/sub/new_tool.py"])
+def test_untracked_py_under_src_or_eval_is_dirty(git_repo, path):
+    from eval.run_tau2 import our_commit
+
+    (git_repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (git_repo / path).write_text("y = 2\n", encoding="utf-8")
+    assert our_commit(git_repo)[1] is True
+
+
+@pytest.mark.parametrize("path", ["docs/notes.py", "src/notes.txt", "scratch.py"])
+def test_other_untracked_files_are_not_dirty(git_repo, path):
+    from eval.run_tau2 import our_commit
+
+    (git_repo / path).write_text("z\n", encoding="utf-8")
+    assert our_commit(git_repo)[1] is False
+
+
+def test_modified_tracked_file_is_dirty(git_repo):
+    from eval.run_tau2 import our_commit
+
+    (git_repo / "src" / "a.py").write_text("x = 3\n", encoding="utf-8")
+    assert our_commit(git_repo)[1] is True
+
+
+# ---------------------------------------------------------------- 배선 확인 게이트
+
+
+def test_wiring_gate_requires_wiring_run_name():
+    argv = BASE + ["--task-ids", "0"]
+    with pytest.raises(RunConfigError, match="wiring_"):
+        validate(argv, parse_tau2_args(argv), wiring_gate="block_writes")
+    ok = [a if a != "tcg_test_run" else "wiring_test_run" for a in argv]
+    validate(ok, parse_tau2_args(ok), wiring_gate="block_writes")
+
+
+def test_wiring_gate_is_marked_in_run_settings():
+    argv = [a if a != "tcg_test_run" else "wiring_test_run" for a in BASE + ["--task-ids", "0"]]
+    reg = build_registry("block_writes")
+    s = run_settings(condition="E", max_replans=3, tau2_argv=argv, args=parse_tau2_args(argv), registry=reg, wiring_gate="block_writes")
+    assert s["wiring_check"] is True
+    assert s["wiring_gates"] == ["wiring_block_writes@1"]
+    assert "wiring_block_writes@1" in s["gates"]
+    assert s["gate_set_fingerprint"] == reg.fingerprint() != build_registry().fingerprint()
+
+    plain = run_settings(condition="E", max_replans=3, tau2_argv=BASE, args=parse_tau2_args(BASE), registry=build_registry())
+    assert plain["wiring_check"] is False and plain["wiring_gates"] == []

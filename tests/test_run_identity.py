@@ -1,0 +1,168 @@
+"""요약 코드가 배선 확인 실행을 측정 결과로 집계하지 못하게 막는 검사 (9번 4단계).
+
+에이전트는 결과 파일의 에이전트 이름으로 구분한다. 우리 에이전트 실행은 실행 설정 파일이 필요하고,
+배선 확인 실행은 두 겹(실행 설정 파일, 판정 기록)으로 막는다. 내장 에이전트 실행은 지금처럼 요약된다.
+"""
+
+import dataclasses
+import json
+
+import pytest
+
+from eval.records import RecordError, load_results, summarize_results
+from eval.summarize import main as summarize_main
+from eval.wiring_gates import WIRING_GATES, BlockAllWrites
+from tests.test_guard_stats import FIXTURE, retried_run, settings_for, test_gate_is_measurement_gate  # noqa: F401
+from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
+from tool_call_guard.core import GateRegistry, StateFailurePolicy, ToolCall
+
+
+def summarize(results, records, settings, **kw):
+    return summarize_results(
+        results, run_name="s", condition="A", source_path=FIXTURE, decisions=records, run_settings=settings, **kw
+    )
+
+
+# ---------------------------------------------------------------- 에이전트 이름으로 구분
+
+
+def test_builtin_agent_run_needs_no_settings_file():
+    results = load_results(FIXTURE)  # 내장 에이전트(llm_agent) 실행
+    summary = summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
+    assert summary.measurement is True and summary.guard is None
+
+
+def test_builtin_agent_run_cannot_be_summarized_as_our_condition():
+    with pytest.raises(RecordError, match="내장 에이전트"):
+        summarize_results(load_results(FIXTURE), run_name="s", condition="A", source_path=FIXTURE, decisions=[])
+
+
+def test_our_agent_run_requires_settings_file(retried_run):
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="run_settings.json"):
+        summarize(results, records, None)
+
+
+def test_our_agent_run_cannot_be_summarized_as_builtin(retried_run):
+    results, _, _, _ = retried_run
+    with pytest.raises(RecordError, match="우리 에이전트"):
+        summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
+
+
+def test_settings_file_must_match_condition(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="condition"):
+        summarize(results, records, settings_for(records, condition="E"))
+
+
+def test_settings_file_must_match_run_name(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="실행 이름"):
+        summarize(results, records, settings_for(records, run_name="other"))
+
+
+# ---------------------------------------------------------------- 1겹: 실행 설정 파일
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"wiring_check": True}, {"gates": ["test_block_cancel@1", "wiring_block_writes@1"]}],
+    ids=["wiring_check", "wiring_gate_listed"],
+)
+def test_wiring_run_is_refused_by_settings_file(retried_run, test_gate_is_measurement_gate, overrides):
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="배선 확인"):
+        summarize(results, records, settings_for(records, **overrides))
+
+
+def test_wiring_run_can_be_read_as_non_measurement(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    summary = summarize(results, records, settings_for(records, wiring_check=True), allow_wiring=True)
+    assert summary.measurement is False
+    assert summary.to_dict()["measurement"] is False
+
+
+# ---------------------------------------------------------------- 2겹: 판정 기록
+
+
+def test_gate_outside_measurement_list_is_refused_even_if_settings_look_clean(retried_run):
+    # 실행 설정 파일은 깨끗하지만 판정 기록의 게이트(test_block_cancel)가 ALL_GATES에 없다
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="ALL_GATES"):
+        summarize(results, records, settings_for(records))
+    assert summarize(results, records, settings_for(records), allow_wiring=True).measurement is False
+
+
+def test_fingerprint_must_match_settings_file(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    with pytest.raises(RecordError, match="지문"):
+        summarize(results, records, settings_for(records, gate_set_fingerprint="0" * 64))
+    with pytest.raises(RecordError, match="지문"):  # 배선 확인으로 읽을 때도 확인한다
+        summarize(results, records, settings_for(records, gate_set_fingerprint="0" * 64), allow_wiring=True)
+
+
+def test_mixed_fingerprints_in_decision_log_are_refused(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    mixed = records[:-1] + [dataclasses.replace(records[-1], gate_set_fingerprint="1" * 64)]
+    with pytest.raises(RecordError, match="여러 개"):
+        summarize(results, mixed, settings_for(records))
+
+
+# ---------------------------------------------------------------- 명령줄: 배선 확인은 저장하지 않는다
+
+
+def _write_run(tmp_path, results, records, settings):
+    run_dir = tmp_path / "run"
+    (run_dir / "tool_call_guard").mkdir(parents=True)
+    (run_dir / "results.json").write_text(json.dumps(results.model_dump(mode="json")), encoding="utf-8")  # ASCII로 이스케이프
+    (run_dir / "tool_call_guard" / "run_settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    from tool_call_guard.log import DecisionLog
+
+    log = DecisionLog(run_dir / "tool_call_guard" / "decisions.jsonl")
+    for r in records:
+        log.append(r)
+    return run_dir
+
+
+def test_cli_refuses_wiring_run_and_never_saves_it(tmp_path, retried_run, test_gate_is_measurement_gate, capsys):
+    results, records, _, _ = retried_run
+    run_dir = _write_run(tmp_path, results, records, settings_for(records, wiring_check=True))
+    out_dir = tmp_path / "out"
+    args = [str(run_dir / "results.json"), "--condition", "A", "--run-name", "w", "--out-dir", str(out_dir)]
+    with pytest.raises(SystemExit):
+        summarize_main(args)
+    assert "배선 확인" in capsys.readouterr().err
+    assert summarize_main(args + ["--wiring-check"]) == 0
+    out = capsys.readouterr().out
+    assert "배선 확인용 실행" in out and "저장하지 않음" in out and "최대 입력 토큰" in out
+    assert not out_dir.exists()
+
+
+def test_cli_requires_settings_file_for_our_agent(tmp_path, retried_run, capsys):
+    results, records, _, _ = retried_run
+    run_dir = _write_run(tmp_path, results, records, settings_for(records))
+    (run_dir / "tool_call_guard" / "run_settings.json").unlink()
+    with pytest.raises(SystemExit):
+        summarize_main([str(run_dir / "results.json"), "--condition", "A", "--run-name", "w", "--out-dir", str(tmp_path / "o")])
+    assert "실행 설정 파일이 없다" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- 배선 확인 게이트
+
+
+def test_wiring_gate_blocks_every_write_and_is_not_asked_about_reads():
+    registry = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.RAISE)
+    registry.register(BlockAllWrites())
+    for tool in sorted(AIRLINE_WRITE_TOOLS):
+        decision = registry.evaluate(ToolCall(tool, {}, call_id="c"), state=None)
+        assert decision.blocked and decision.results[0].reason.startswith("[Wiring check]")
+    # 읽기 호출: 등록기가 게이트에 넘기지 않는다 (허용)
+    read = registry.evaluate(ToolCall("get_user_details", {"user_id": "x"}, call_id="r"), state=None)
+    assert not read.checked and not read.blocked and read.results == ()
+
+
+def test_wiring_gate_is_not_a_measurement_gate():
+    from tool_call_guard.airline.gates import ALL_GATES
+
+    assert all(not g.gate_id.startswith("wiring_") for g in ALL_GATES)
+    assert all(cls.gate_id.startswith("wiring_") for cls in WIRING_GATES.values())

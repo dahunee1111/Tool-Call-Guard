@@ -56,7 +56,11 @@ def guarded(sim):
     return [m for m in sim.messages if m.role == "assistant" and m.raw_data and "tool_call_guard" in m.raw_data]
 
 
-def test_block_and_replan_through_real_runner(run):
+def test_block_and_replan_through_real_runner(run, monkeypatch):
+    import eval.records as records_module
+
+    # 하위 프로세스에서 ALL_GATES 자리에 테스트 게이트를 넣었으므로, 요약도 그것을 측정용 목록으로 친다
+    monkeypatch.setattr(records_module, "measurement_gate_ids", lambda: {"test_block_cancel"})
     results, path, decisions, settings = run("block_and_replan")
 
     [sim] = results.simulations
@@ -78,8 +82,13 @@ def test_block_and_replan_through_real_runner(run):
     # 합산 비용: 모델 호출 3번(0.001 + 0.002 + 0.004)이 넘긴 메시지 2개에 나뉘어 들어간다
     assert sum(m.cost for m in msgs) == pytest.approx(0.007)
     assert msgs[-1].usage == {"prompt_tokens": 2000, "completion_tokens": 100}
-    summary = summarize_results(results, run_name="e2e", condition="E", source_path=path, decisions=decisions)
+    summary = summarize_results(
+        results, run_name="e2e", condition="E", source_path=path, decisions=decisions, run_settings=settings
+    )
+    assert summary.measurement is True
     assert summary.trials[0].agent.cost == pytest.approx(0.007)
+    # 호출 수와 한 호출의 최대 입력은 호출별로 센다 (턴 합산값 2000이 아니라 1000)
+    assert (summary.trials[0].agent.calls, summary.trials[0].agent.max_prompt_tokens) == (3, 1000)
 
     # guard_stats가 판정 기록과 맞는다
     [rec] = decisions
