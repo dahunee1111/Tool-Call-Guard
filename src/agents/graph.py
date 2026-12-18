@@ -97,23 +97,37 @@ class _ModelCallFailed(Exception):
         self.original = original
 
 
+def messages_for_model(state: TurnState) -> list:
+    """모델에 보낼 메시지 목록을 만든다. 모델 호출 함수 밖에 둔다.
+
+    모델 호출 함수(LoopContext.model)에서 난 예외는 모두 모델 장애로 보고 τ²-bench 재시도에 맡긴다.
+    그래서 메시지를 만드는 일 같은 우리 로직은 이 함수처럼 모델 호출 밖에 두어, 여기서 난 버그가
+    NonRetryableError로 드러나게 한다.
+    """
+    return list(state["history"]) + list(state.get("turn_messages", []))
+
+
 def _call(runtime: Runtime[LoopContext], messages: list, use_tools: bool) -> tuple[AssistantMessage, dict]:
     try:
         reply = runtime.context.model(messages, use_tools)
-    except Exception as e:
+    except Exception as e:  # 모델 장애로 본다 (τ²-bench가 재시도)
         raise _ModelCallFailed(e) from e
+    # 여기부터는 우리 로직이다. 예외는 NonRetryableError가 된다.
+    if not isinstance(reply, AssistantMessage):
+        raise TypeError(f"모델 호출 함수가 AssistantMessage가 아닌 값을 돌려줬다: {type(reply).__name__}")
     return reply, {"use_tools": use_tools, "usage": reply.usage, "cost": reply.cost}
 
 
 def call_model(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
-    reply, record = _call(runtime, state["history"] + state.get("turn_messages", []), True)
+    reply, record = _call(runtime, messages_for_model(state), True)
     return {"reply": reply, "model_calls": [record]}
 
 
 def call_model_no_tools(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
-    reply, record = _call(runtime, state["history"] + state.get("turn_messages", []), False)
+    reply, record = _call(runtime, messages_for_model(state), False)
     if reply.tool_calls:
-        raise RuntimeError("도구 없이 부른 모델이 도구 호출을 돌려줬다")
+        # tool_choice="none"을 무시한 경우다. 그대로 넘기면 한도를 넘어 실행되므로 멈춘다.
+        raise RuntimeError("도구 없이 부른 모델이 도구 호출을 돌려줬다 (tool_choice=none 무시)")
     return {"reply": reply, "model_calls": [record]}
 
 
@@ -125,29 +139,36 @@ def guard(state: TurnState, runtime: Runtime[LoopContext]) -> Command:
         return Command(goto="emit")
 
     enforce = ctx.condition.mode is Mode.ENFORCE
-    results: list[list] = []  # [tool_call_id, 차단 문장 또는 None]
+    # 1) 모든 호출을 먼저 판정한다. 아직 아무것도 실행되지 않았으므로, 한 응답의 쓰기 호출들은
+    #    각각 "아무것도 실행되기 전의 상태"로 판정된다 (docs/limitations.md).
+    evaluated = []  # (tau2 tool call, decision, 상태 조회 기록, 차단 문장 또는 None)
     for tc in tool_calls:
         reader = RecordingStateReader(ctx.state_reader)
         decision = ctx.registry.evaluate(ToolCall(tc.name, tc.arguments, tc.id), reader)
-        message = None
-        if decision.checked:
-            blocked_here = enforce and decision.blocked
-            message = render_block(decision, ctx.condition.feedback_level) if blocked_here else None
-            record = make_record(
-                decision,
-                ctx.run_context,
-                mode=ctx.condition.mode,
-                gate_set_fingerprint=ctx.registry.fingerprint(),
-                state_reads=reader.reads,
-                feedback_level=ctx.condition.feedback_level if blocked_here else None,
-                message_sent=message,
-                turn=ctx.turn,
-                attempt=state.get("replans", 0),
-                our_commit=ctx.our_commit,
-            )
-            if ctx.decision_log is not None:
-                ctx.decision_log.append(record)
-        results.append([tc.id, message])
+        message = render_block(decision, ctx.condition.feedback_level) if enforce and decision.blocked else None
+        evaluated.append((tc, decision, reader.reads, message))
+    any_blocked = any(message for *_, message in evaluated)
+
+    # 2) 쓰기 호출마다 판정 기록을 남긴다. 다른 호출이 막혀 함께 보류된 호출은 withheld=True.
+    for tc, decision, reads, message in evaluated:
+        if not decision.checked:
+            continue
+        record = make_record(
+            decision,
+            ctx.run_context,
+            mode=ctx.condition.mode,
+            gate_set_fingerprint=ctx.registry.fingerprint(),
+            state_reads=reads,
+            feedback_level=ctx.condition.feedback_level if message else None,
+            message_sent=message,
+            turn=ctx.turn,
+            attempt=state.get("replans", 0),
+            withheld=any_blocked and message is None,
+            our_commit=ctx.our_commit,
+        )
+        if ctx.decision_log is not None:
+            ctx.decision_log.append(record)
+    results = [[tc.id, message] for tc, _, _, message in evaluated]  # [tool_call_id, 차단 문장 또는 None]
 
     if not any(message for _, message in results):
         if ctx.approval_rule is not None and ctx.approval_rule(reply):
@@ -218,7 +239,10 @@ def emit(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
     reply = state["reply"]
     calls = state.get("model_calls", [])
     guard_data = {
+        "sim_id": ctx.run_context.sim_id,
+        "run_name": ctx.run_context.run_name,
         "condition": ctx.condition.name,
+        "turn": ctx.turn,
         "model_calls": calls,
         "replans": state.get("replans", 0),
         "replan_limit_hit": state.get("replan_limit_hit", False),

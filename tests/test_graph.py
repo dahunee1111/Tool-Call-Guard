@@ -86,7 +86,7 @@ def context(model, condition="E", reg=None, state=None, log=None, **kwargs):
         registry=reg or registry(),
         state_reader=state or FakeAirlineState(reservations={"RES001": reservation(cabin="basic_economy")}),
         model=model,
-        run_context=RunContext("run", condition, "0", 0),
+        run_context=RunContext("run", condition, "0", "sim-test"),
         decision_log=log,
         turn=1,
         **kwargs,

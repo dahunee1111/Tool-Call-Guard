@@ -29,10 +29,21 @@ class DecisionRecordError(ValueError):
 
 @dataclass(frozen=True)
 class RunContext:
+    """판정 기록의 실행 맥락.
+
+    sim_id: 에이전트 객체마다 만드는 고유 ID. τ²-bench는 시행 번호를 에이전트에게 주지 않고,
+    API 장애로 시행을 재시도하면 에이전트를 새로 만든다. 그래서 시행 번호 대신 이 ID로 기록을 묶고,
+    요약할 때 결과 파일에 남은 시뮬레이션의 ID와 맞춰 본다 (끊긴 시도의 기록은 버린다).
+    """
+
     run_name: str
     condition: str
     task_id: str
-    trial: int | None = None
+    sim_id: str
+
+    def __post_init__(self) -> None:
+        if not self.sim_id:
+            raise DecisionRecordError("sim_id가 비어 있다")
 
 
 @dataclass(frozen=True)
@@ -41,7 +52,7 @@ class DecisionRecord:
     condition: str
     mode: str
     task_id: str
-    trial: int | None
+    sim_id: str
     turn: int | None
     attempt: int | None  # 이번 턴에서 몇 번째 재계획 뒤의 응답인가 (첫 응답은 0)
     call_id: str | None
@@ -53,6 +64,7 @@ class DecisionRecord:
     state_reads: list[dict[str, Any]]
     would_block: bool  # 종합 판정이 차단인가 (기록 모드에서도 계산한다)
     enforced: bool  # 실제로 실행을 막았는가 (차단 모드이고 차단 판정일 때만 True)
+    withheld: bool  # 이 호출은 허용 판정이지만 같은 응답의 다른 호출이 막혀 실행되지 않았다
     blocking_gates: list[str]
     feedback_level: str | None
     message_sent: str | None  # 에이전트에게 보낸 차단 문장 전체. 막지 않았으면 None
@@ -78,6 +90,7 @@ def make_record(
     message_sent: str | None = None,
     turn: int | None = None,
     attempt: int | None = None,
+    withheld: bool = False,
     our_commit: str | None = None,
     recorded_at: datetime | None = None,
 ) -> DecisionRecord:
@@ -88,6 +101,8 @@ def make_record(
         raise DecisionRecordError("실제로 막았으면 응답 수준과 보낸 차단 문장이 있어야 한다")
     if not enforced and (feedback_level is not None or message_sent is not None):
         raise DecisionRecordError("막지 않았으면 응답 수준과 차단 문장이 없어야 한다")
+    if withheld and (mode is not Mode.ENFORCE or decision.blocked):
+        raise DecisionRecordError("withheld는 차단 모드에서, 이 호출 자체는 막히지 않았을 때만 쓴다")
 
     call = decision.call
     return DecisionRecord(
@@ -95,7 +110,7 @@ def make_record(
         condition=context.condition,
         mode=mode.value,
         task_id=context.task_id,
-        trial=context.trial,
+        sim_id=context.sim_id,
         turn=turn,
         attempt=attempt,
         call_id=call.call_id,
@@ -119,6 +134,7 @@ def make_record(
         state_reads=[{"method": s.method, "key": list(s.key), "found": s.found} for s in state_reads],
         would_block=decision.blocked,
         enforced=enforced,
+        withheld=withheld,
         blocking_gates=[r.gate_id for r in decision.blocking_results],
         feedback_level=feedback_level.value if feedback_level is not None else None,
         message_sent=message_sent,
@@ -165,14 +181,15 @@ class DecisionLog:
             return [DecisionRecord.from_json_line(line) for line in f if line.strip()]
 
 
-TrialKey = tuple[str, str, str, int | None]  # (run_name, condition, task_id, trial)
+TrialKey = tuple[str, str, str, str]  # (run_name, condition, task_id, sim_id)
 
 
 def count_blocks(records: Iterable[DecisionRecord]) -> dict[TrialKey, dict[str, int]]:
     """시행별로 차단 판정 수와, 같은 호출(같은 지문)이 다시 차단된 횟수를 센다.
 
-    시행은 (run_name, condition, task_id, trial)로 구분한다. 여러 실행이나 조건의 기록이
-    한 목록에 섞여 있어도 서로 합쳐지지 않는다.
+    시행은 (run_name, condition, task_id, sim_id)로 구분한다. 여러 실행이나 조건의 기록이
+    한 목록에 섞여 있어도 서로 합쳐지지 않는다. 끊긴 시도의 기록을 빼는 것은 호출하는 쪽이 한다
+    (eval.guard_stats).
 
     blocked: 차단 판정 수 (기록 모드에서는 "막았을" 수)
     repeated: 같은 시행에서 이미 차단된 지문이 다시 차단된 횟수 (첫 차단은 세지 않는다)
@@ -180,7 +197,7 @@ def count_blocks(records: Iterable[DecisionRecord]) -> dict[TrialKey, dict[str, 
     per_trial: dict[TrialKey, Counter[str]] = {}
     for r in records:
         if r.would_block:
-            key = (r.run_name, r.condition, r.task_id, r.trial)
+            key = (r.run_name, r.condition, r.task_id, r.sim_id)
             per_trial.setdefault(key, Counter())[r.call_fingerprint] += 1
     return {
         key: {"blocked": sum(c.values()), "repeated": sum(n - 1 for n in c.values())}

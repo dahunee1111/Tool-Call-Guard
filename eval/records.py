@@ -29,6 +29,7 @@ from eval.splits import REPO_ROOT, Split, assert_dev_only
 
 # 집계에서 받아들이는 조건 이름. tau2_llm_agent는 τ²-bench 내장 에이전트(참고값)다.
 CONDITIONS = ("A", "B", "C", "D", "E", "tau2_llm_agent")
+GUARDED_CONDITIONS = ("A", "B", "C", "D", "E")  # 우리 에이전트(LangGraph 루프)로 돈 조건
 NEAR_CONTEXT_RATIO = 0.95
 PASS_THRESHOLD = 1.0 - 1e-6
 
@@ -114,6 +115,7 @@ class RunSummary:
     task_ids: list[str]
     trials: list[TrialRecord]
     retries: list[RetryEvent] | None  # None = 재시도 로그를 받지 못함 (0회와 구별)
+    guard: dict[str, Any] | None = None  # 가드 관련 수 (eval.guard_stats). 내장 에이전트(참고값)는 None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -267,9 +269,15 @@ def summarize_results(
     source_path: Path,
     retry_log: str | None = None,
     split: Split | None = None,
+    decisions: list | None = None,
 ) -> RunSummary:
+    """decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다."""
     if condition not in CONDITIONS:
         raise RecordError(f"알 수 없는 조건: {condition} (가능: {', '.join(CONDITIONS)})")
+    if condition in GUARDED_CONDITIONS and decisions is None:
+        raise RecordError(f"조건 {condition}에는 판정 기록이 필요하다")
+    if condition not in GUARDED_CONDITIONS and decisions is not None:
+        raise RecordError(f"조건 {condition}(내장 에이전트)에는 판정 기록이 없어야 한다")
 
     run_info = results.info
     scorer = run_info.communicate_scoring.scorer if run_info.communicate_scoring else None
@@ -311,7 +319,17 @@ def summarize_results(
         task_ids=sorted(set(task_ids), key=task_ids.index),
         trials=[trial_record(sim, agent_num_ctx=agent_ctx, user_num_ctx=user_ctx) for sim in results.simulations],
         retries=parse_retry_log(retry_log) if retry_log is not None else None,
+        guard=_guard(results, decisions, condition) if decisions is not None else None,
     )
+
+
+def _guard(results: Results, decisions: list, condition: str) -> dict[str, Any]:
+    from eval.guard_stats import GuardStatsError, guard_stats
+
+    try:
+        return guard_stats(results, decisions, condition=condition)
+    except GuardStatsError as e:
+        raise RecordError(f"판정 기록 집계 실패: {e}") from e
 
 
 # ---------------------------------------------------------------- 집계
