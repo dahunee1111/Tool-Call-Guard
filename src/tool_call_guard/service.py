@@ -171,8 +171,10 @@ class GuardService(Generic[StateT]):
         return CheckOutcome(verdict, True, decision, record, None, approval_reasons=tuple(reasons))
 
     def _on_gate_error(self, e: GateBugError) -> CheckOutcome:
-        summary = f"{type(e).__name__}: {e}"
-        detail = "".join(traceback.format_exception(e))
+        return self.error_outcome(f"{type(e).__name__}: {e}", "".join(traceback.format_exception(e)))
+
+    def error_outcome(self, summary: str, detail: str | None = None) -> CheckOutcome:
+        """판정이 끝까지 돌지 못했을 때의 응답 (on_gate_error 설정). 게이트 예외와, 프록시의 판정 제한 시간 초과가 쓴다."""
         if self.config.on_gate_error is OnGateError.FAIL_CLOSED:
             return CheckOutcome(
                 Verdict.BLOCK, True, None, None, GUARD_ERROR_TEXT, guard_error=summary, guard_error_detail=detail
