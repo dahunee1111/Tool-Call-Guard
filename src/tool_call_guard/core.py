@@ -36,12 +36,40 @@ class Mode(str, Enum):
     ENFORCE = "enforce"
 
 
+class StateFailurePolicy(str, Enum):
+    """상태 읽기가 실패했을 때(StateUnavailable) 등록기가 할 일. 등록기를 만들 때 반드시 고른다.
+
+    RAISE: 측정용. τ²-bench 안에서는 읽기가 같은 프로세스에서 일어나므로 실패할 이유가 없다.
+           실패하면 우리 버그이므로 StateReadFailure로 실행을 멈춘다. 허용으로 넘기면
+           "게이트 효과 없음"이 조용히 기록되기 때문이다.
+    UNDECIDABLE: 가드 서버와 MCP 프록시용. 원격 읽기는 네트워크 등으로 실패할 수 있으므로
+           판정 불가로 허용하고 기록한다.
+    """
+
+    RAISE = "raise"
+    UNDECIDABLE = "undecidable"
+
+
+class UndecidableSource(str, Enum):
+    """판정 불가가 어디서 왔는가. 결과표에서 따로 센다."""
+
+    GATE = "gate"  # 게이트가 스스로 판정 불가를 냈다 (정책이 모호함, 필요한 항목이 없음 등)
+    STATE_UNAVAILABLE = "state_unavailable"  # 상태 읽기 실패를 등록기가 판정 불가로 바꿨다
+
+
 class StateUnavailable(Exception):
-    """상태 읽기 구현체가 데이터를 가져오지 못했다. 등록기가 판정 불가로 바꾼다."""
+    """상태 읽기 구현체가 데이터를 가져오지 못했다. 처리는 등록기의 StateFailurePolicy가 정한다.
+
+    게이트는 이 예외를 잡지 않는다. 잡아서 삼키면 등록기가 GateBugError로 멈춘다.
+    """
 
 
 class GateBugError(Exception):
     """게이트 코드에서 예상하지 못한 예외가 났거나 게이트가 약속을 어겼다. 실행을 멈춰야 한다."""
+
+
+class StateReadFailure(GateBugError):
+    """측정 모드(StateFailurePolicy.RAISE)에서 상태 읽기가 실패했다. 실행을 멈춰야 한다."""
 
 
 class GateResultError(ValueError):
@@ -127,6 +155,7 @@ class GateResult:
     hint: str | None = None
     facts: Mapping[str, Any] = field(default_factory=dict)
     undecidable_reason: str | None = None
+    undecidable_source: UndecidableSource | None = None  # 판정 불가면 비워 둬도 GATE로 채운다
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "rule_refs", tuple(self.rule_refs))
@@ -141,8 +170,11 @@ class GateResult:
         if self.outcome is Outcome.UNDECIDABLE:
             if not self.undecidable_reason:
                 raise GateResultError(f"{self.gate_id}: 판정 불가에는 사유(undecidable_reason)가 있어야 한다")
-        elif self.undecidable_reason:
-            raise GateResultError(f"{self.gate_id}: 판정 불가 사유는 판정 불가에만 쓴다")
+            if self.undecidable_source is None:
+                object.__setattr__(self, "undecidable_source", UndecidableSource.GATE)
+            object.__setattr__(self, "undecidable_source", UndecidableSource(self.undecidable_source))
+        elif self.undecidable_reason or self.undecidable_source is not None:
+            raise GateResultError(f"{self.gate_id}: 판정 불가 사유와 출처는 판정 불가에만 쓴다")
 
     @classmethod
     def allow(cls, gate_id: str, rule_refs: Iterable[str], facts: Mapping[str, Any] | None = None) -> "GateResult":
@@ -207,14 +239,45 @@ class Decision:
         return tuple(r for r in self.results if r.outcome is Outcome.UNDECIDABLE)
 
 
+class _FailureWatchingState:
+    """상태 읽기 구현체를 감싸, 게이트가 StateUnavailable을 받았는지 기록한다.
+
+    게이트가 이 예외를 잡아 삼키고 결과를 돌려주면, 측정 모드에서도 읽기 실패가 숨는다.
+    등록기는 이 기록으로 그런 게이트를 찾아 GateBugError로 멈춘다.
+    """
+
+    def __init__(self, inner: Any):
+        self._inner = inner
+        self.failure: StateUnavailable | None = None
+
+    def __getattr__(self, name: str) -> Any:
+        attr = getattr(self._inner, name)
+        if not callable(attr):
+            return attr
+
+        def watched(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return attr(*args, **kwargs)
+            except StateUnavailable as e:
+                self.failure = e
+                raise
+
+        return watched
+
+
 class GateRegistry(Generic[StateT]):
     """게이트를 모아 두고 호출마다 해당 게이트를 돌린다."""
 
-    def __init__(self, write_tools: Iterable[str]):
+    def __init__(self, write_tools: Iterable[str], *, on_state_unavailable: StateFailurePolicy):
         self._write_tools = frozenset(write_tools)
         if not self._write_tools:
             raise RegistryError("쓰기 도구 목록이 비어 있다")
+        self._on_state_unavailable = StateFailurePolicy(on_state_unavailable)
         self._gates: dict[str, Gate[StateT]] = {}
+
+    @property
+    def on_state_unavailable(self) -> StateFailurePolicy:
+        return self._on_state_unavailable
 
     @property
     def write_tools(self) -> frozenset[str]:
@@ -238,12 +301,30 @@ class GateRegistry(Generic[StateT]):
             return Decision(call=call, results=(), checked=False)
         results = []
         for gate in self.gates_for(call.name):
+            watched = _FailureWatchingState(state)
             try:
-                result = gate.check(call, state)
+                result = gate.check(call, watched)  # type: ignore[arg-type]
             except StateUnavailable as e:
-                result = GateResult.undecidable(gate.gate_id, gate.rule_refs, why=f"state unavailable: {e}")
+                if self._on_state_unavailable is StateFailurePolicy.RAISE:
+                    raise StateReadFailure(
+                        f"측정 모드에서 상태 읽기가 실패했다 (게이트 {gate.gate_id}): {e}"
+                    ) from e
+                result = GateResult(
+                    gate.gate_id,
+                    Outcome.UNDECIDABLE,
+                    gate.rule_refs,
+                    undecidable_reason=f"state unavailable: {e}",
+                    undecidable_source=UndecidableSource.STATE_UNAVAILABLE,
+                )
             except Exception as e:  # 게이트 버그: 허용으로 넘기지 않는다
                 raise GateBugError(f"게이트 {gate.gate_id}에서 예외가 났다: {type(e).__name__}: {e}") from e
+            else:
+                if watched.failure is not None:
+                    raise GateBugError(
+                        f"게이트 {gate.gate_id}가 StateUnavailable을 잡아 삼켰다: {watched.failure}"
+                    )
+                if isinstance(result, GateResult) and result.undecidable_source is UndecidableSource.STATE_UNAVAILABLE:
+                    raise GateBugError(f"게이트 {gate.gate_id}가 상태 읽기 실패 출처를 직접 붙였다")
             if not isinstance(result, GateResult) or result.gate_id != gate.gate_id:
                 raise GateBugError(f"게이트 {gate.gate_id}가 잘못된 결과를 돌려줬다: {result!r}")
             results.append(result)

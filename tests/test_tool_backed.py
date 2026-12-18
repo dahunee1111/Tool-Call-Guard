@@ -143,3 +143,30 @@ def test_only_read_tools_are_called_and_nothing_is_cached():
     names = [name for name, _ in tools.calls]
     assert names.count("get_reservation_details") == 2  # 기억하지 않고 매번 읽는다
     assert set(names) <= READ_TOOLS_USED
+
+
+def test_tool_failure_through_registry_depends_on_policy():
+    """실제 상태 읽기 구현체의 실패가 측정 모드에서는 실행 중단, 서버 모드에서는 판정 불가가 된다."""
+    from tests.fakes import CabinGate
+    from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
+    from tool_call_guard.core import (
+        GateRegistry,
+        StateFailurePolicy,
+        StateReadFailure,
+        ToolCall,
+        UndecidableSource,
+    )
+
+    call = ToolCall("update_reservation_flights", {"reservation_id": "RES001"})
+    state = ToolBackedAirlineState(FakeTools(error=ConnectionError("backend down")))
+
+    measurement = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.RAISE)
+    measurement.register(CabinGate())
+    with pytest.raises(StateReadFailure, match="backend down"):
+        measurement.evaluate(call, state)
+
+    server = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.UNDECIDABLE)
+    server.register(CabinGate())
+    decision = server.evaluate(call, state)
+    assert not decision.blocked
+    assert decision.results[0].undecidable_source is UndecidableSource.STATE_UNAVAILABLE
