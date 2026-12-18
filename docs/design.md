@@ -241,6 +241,28 @@
 - 통과율 집계: "채점 안 됨" 시행은 최종 점수와 DB 점수 모두 **실패**로 계산한다. 분모는 전체 시행 수다.
 - 결과표: 조건별 최종 점수 통과율, DB 점수 통과율과 함께 **중간에 멈춘 시행 수**를 따로 적는다. 게이트가 재계획을 늘려 단계 한도에 더 자주 걸리는지 이 열로 드러난다.
 
+### 오류로 끝난 시행과 재시도
+
+**τ²-bench가 오류를 분류하는 방식** (경로는 `external/tau2-bench/src/tau2/` 기준, 커밋 `c93a161`):
+
+- 재시도는 두 겹이다.
+  1. 모델 호출 단위: LiteLLM에 `num_retries=3`을 넘긴다 (`utils/llm_utils.py:650-651`, `config.py:70`). 같은 대화 안에서 그 호출만 다시 보낸다.
+  2. 시행 단위: `run_with_retry`가 시뮬레이션 전체를 처음부터 다시 돌린다 (`runner/progress.py`, `runner/batch.py:672-684`, 기본 `max_retries=3`). **`Exception`이면 종류를 가리지 않고 재시도한다.** 모두 실패하면 메시지가 빈 시행을 만들어 `termination_reason=infrastructure_error`로 기록하고, `info`에 `error`, `error_type`, `error_traceback`, `failed_after_attempts`를 남긴다.
+- 재시도에서 빠지는 예외는 `NonRetryableError`(`utils/errors.py:4`) 하나다. 이 예외가 나면 재시도 없이 **실행 전체가 멈춘다** (`runner/batch.py:1155-1159`). 이미 끝난 시행은 저장돼 있다.
+- 오케스트레이터는 에이전트의 예외를 잡지 않는다 (`orchestrator/orchestrator.py:274-306`). `agent_error`는 빈 메시지나 본문과 도구 호출이 섞인 메시지 같은 통신 규칙 위반에만 붙는다 (`:700-713`). 도구 자체의 오류(`ValueError`)는 도구 응답 메시지로 에이전트에게 돌아가고, 많이 쌓이면 `too_many_errors`가 된다.
+- 결론: **우리 에이전트 코드(게이트, 그래프 로직)에서 난 버그도 그대로 두면 시행 전체가 최대 3번 다시 돌고, 끝내 `infrastructure_error`로 기록된다.** API 장애와 구별되지 않는다.
+- 재시도 기록이 결과 파일에 남지 않는다. 콘솔의 "Retry n/m" 출력과 WARNING 로그뿐이다. 실패한 시도의 메시지와 토큰·비용도 결과 파일에서 사라진다.
+- 참고: τ²-bench 자체 지표는 `infrastructure_error` 시행을 통과율 계산에서 **뺀다** (`metrics/agent_metrics.py:139-145`). 우리 규칙(실패로 계산)과 다르므로 τ²-bench 요약 출력의 평균 보상을 그대로 옮겨 쓰지 않는다.
+
+**우리 규칙:**
+
+1. 집계: 오류로 끝난 시행(`infrastructure_error`, `agent_error`, `too_many_errors` 등)은 다른 "채점 안 됨" 시행과 같이 실패로 계산하고, 결과표에 종료 사유별 수를 적는다.
+2. 우리 코드의 예외는 재시도되지 않게 한다. LangGraph 루프에서 모델 API 호출이 아닌 부분(게이트, 그래프 로직, 기록)에서 난 예외는 `NonRetryableError`로 감싸 다시 던진다. 실행은 즉시 멈추고, 버그를 고친 뒤 다시 돌린다. 모델 API 호출에서 난 예외만 τ²-bench의 재시도에 맡긴다.
+3. 재시도 기록: 재시도가 일어날 때마다 기록을 남긴다. 결과 파일에는 남지 않으므로 우리 쪽에서 남긴다.
+   - 실행 명령 래퍼(9번 작업)가 τ²-bench를 `--log-level WARNING`으로 돌리고 콘솔 출력을 실행 폴더에 저장한다. 요약 코드가 이 로그에서 "failed (attempt n/m)" 줄을 읽어 과제별 재시도 횟수와 예외 내용을 요약 파일에 적는다.
+   - LangGraph 루프가 시도마다(에이전트 생성 시점마다) 과제 ID와 시작 시각, 모델 호출별 사용량을 자체 기록 파일에 남긴다. 실패한 시도의 토큰·비용이 비용 합계에서 빠지지 않게 하기 위해서다.
+4. 최종 측정의 API 장애: 최종 측정에서 API 장애로 끝난 시행(`infrastructure_error`이고 예외가 모델 API·네트워크 오류인 것)이 나오면 **그 시행만 같은 시드로 다시 실행**한다. 결과는 원래 결과(실패로 계산)와 재실행 결과를 **둘 다** 보고한다. 재실행 대상과 이유는 실험 일지에 적는다.
+
 ### 비용
 
 - 토큰과 비용은 메시지별 `usage`와 `cost`를 합산한다. 로컬 연결 점검에서 시행 단위 `agent_cost`와 `agent_usage`가 비어 있었기 때문이다 (`docs/experiment-log.md`).
