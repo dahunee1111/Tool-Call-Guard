@@ -12,7 +12,7 @@ import copy
 from typing import Any, Iterable, Mapping
 
 from tool_call_guard.airline.gates import ALL_GATES
-from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS, RecordingStateReader
+from tool_call_guard.airline.state import AIRLINE_READ_TOOLS, AIRLINE_WRITE_TOOLS, RecordingStateReader
 from tool_call_guard.airline.tool_backed import NotFound, ToolBackedAirlineState, ToolCaller
 from tool_call_guard.core import GateRegistry, StateFailurePolicy
 from tool_call_guard.service import GuardService, ServiceConfig
@@ -38,6 +38,7 @@ def build_airline_service(
         registry,
         lambda: ToolBackedAirlineState(call_tool),
         config,
+        read_tools=AIRLINE_READ_TOOLS,
         our_commit=our_commit,
         record_reads=record_reads,
     )

@@ -6,6 +6,7 @@
   "mode": "enforce", "feedback_level": "with_hint",
   "on_gate_error": "fail_closed", "on_undecidable": "allow",
   "approval_tools": ["cancel_reservation", "update_reservation_flights", "book_reservation"],
+  "on_unknown_tool": "block",
   "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json"
 }
 
@@ -20,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from tool_call_guard.service import ServiceConfig
+from tool_call_guard.service import SERVICE_CONFIG_KEYS, ServiceConfig
 
 LOOPBACK_DEFAULT = "127.0.0.1"
 
@@ -56,7 +57,7 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
-SERVICE_KEYS = ("mode", "feedback_level", "on_gate_error", "on_undecidable", "approval_tools")
+SERVICE_KEYS = SERVICE_CONFIG_KEYS
 
 
 def load_settings(path: Path) -> ServerSettings:

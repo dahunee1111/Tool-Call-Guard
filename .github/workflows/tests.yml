@@ -1,0 +1,55 @@
+# 전체 테스트를 push와 PR마다 Windows와 Linux에서 돌린다.
+# 모델 API를 부르지 않고 비밀 값을 쓰지 않는다 (τ²-bench를 쓰는 테스트는 모델 호출을 가짜로 바꾼다).
+# τ²-bench는 eval/tau2_version.py의 고정 커밋으로 받는다. 외부 액션은 커밋 해시로 고정한다.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: τ²-bench 고정 커밋 받기
+        run: |
+          commit=$(sed -n 's/^TAU2_COMMIT = "\([0-9a-f]\{40\}\)"\r\{0,1\}$/\1/p' eval/tau2_version.py)
+          test -n "$commit" || { echo "eval/tau2_version.py에서 TAU2_COMMIT을 읽지 못했다"; exit 1; }
+          git init -q external/tau2-bench
+          git -C external/tau2-bench remote add origin https://github.com/sierra-research/tau2-bench
+          git -C external/tau2-bench fetch -q --depth 1 origin "$commit"
+          git -C external/tau2-bench -c advice.detachedHead=false checkout -q FETCH_HEAD
+          test "$(git -C external/tau2-bench rev-parse HEAD)" = "$commit"
+          echo "τ²-bench $commit"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+
+      - name: 의존성 설치 (uv.lock 그대로)
+        run: uv sync --frozen
+
+      - name: 테스트
+        run: uv run --frozen pytest -q

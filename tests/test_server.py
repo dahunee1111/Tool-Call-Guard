@@ -41,7 +41,7 @@ def test_check_allow_and_block_are_stored():
 
 def test_request_cannot_choose_guard_behavior():
     c = client()
-    for extra in ({"mode": "record"}, {"feedback_level": "block_only"}, {"on_gate_error": "fail_open"}):
+    for extra in ({"mode": "record"}, {"feedback_level": "block_only"}, {"on_gate_error": "fail_open"}, {"on_unknown_tool": "forward"}):
         r = c.post("/v1/check", json={**body(rid=BASIC_ECONOMY_RES), **extra})
         assert r.status_code == 422
     r = c.post("/v1/check", json={"context": {"run_name": "d", "session_id": "s", "mode": "record"}, "call": {"name": "x"}})
@@ -187,3 +187,25 @@ def test_server_imports_no_model_client_and_no_tau2():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]"
+
+
+# ---------------------------------------------------------------- 모르는 도구
+
+
+def test_unknown_tool_is_blocked_and_logged_separately():
+    store = Store()
+    c = client(store=store)
+    out = c.post("/v1/check", json=body(name="delete_user_account")).json()
+    assert out["verdict"] == "block" and out["unknown_tool"] is True and not out["checked"]
+    assert out["decision_id"] is None and "not on the guard's list" in out["message"]
+    [row] = store.list_unknown_tool_calls()
+    assert (row["tool_name"], row["on_unknown_tool"], row["verdict"]) == ("delete_user_account", "block", "block")
+    assert store.list_decisions() == []
+
+
+def test_unknown_tool_forward_is_a_server_setting():
+    store = Store()
+    out = client(store=store, on_unknown_tool="forward").post("/v1/check", json=body(name="delete_user_account")).json()
+    assert out["verdict"] == "allow" and out["unknown_tool"] is True
+    assert store.list_unknown_tool_calls()[0]["verdict"] == "allow"
+    assert client().get("/health").json()["on_unknown_tool"] == "block"

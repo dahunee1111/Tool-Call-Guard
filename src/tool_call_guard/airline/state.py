@@ -31,6 +31,22 @@ AIRLINE_WRITE_TOOLS = frozenset(
     }
 )
 
+# τ²-bench 항공 도메인의 쓰기가 아닌 도구: READ 6개와 GENERIC 2개(calculate, transfer_to_human_agents).
+# 모두 mutates_state=False다. 쓰기 목록과 합치면 항공 도구 전체다 (tests/test_airline_tool_lists.py가 고정 커밋과 대조).
+# 판정 서비스는 두 목록 어디에도 없는 도구를 "모르는 도구"로 다룬다 (on_unknown_tool).
+AIRLINE_READ_TOOLS = frozenset(
+    {
+        "get_user_details",
+        "get_reservation_details",
+        "get_flight_status",
+        "list_all_airports",
+        "search_direct_flight",
+        "search_onestop_flight",
+        "calculate",
+        "transfer_to_human_agents",
+    }
+)
+
 # 정책 문서 3줄: "The current time is 2024-05-15 15:00:00 EST."
 AIRLINE_POLICY_NOW = datetime(2024, 5, 15, 15, 0, 0)
 

@@ -31,6 +31,8 @@ StateT = TypeVar("StateT")
 
 # 게이트가 예외로 돌지 못해 막았을 때 보내는 문장 (영어: 에이전트가 읽는다). 내부 오류 내용은 넣지 않는다.
 GUARD_ERROR_TEXT = "This tool call was blocked because the policy check could not be completed. It was not executed."
+# 읽기 목록에도 쓰기 목록에도 없는 도구를 막았을 때 보내는 문장
+UNKNOWN_TOOL_TEXT = "This tool is not on the guard's list of known tools, so the call was blocked. It was not executed."
 
 
 class OnGateError(str, Enum):
@@ -41,6 +43,11 @@ class OnGateError(str, Enum):
 class OnUndecidable(str, Enum):
     ALLOW = "allow"  # 허용하고 기록한다 (기본)
     NEEDS_APPROVAL = "needs_approval"  # 사람 승인 대기열로 보낸다
+
+
+class OnUnknownTool(str, Enum):
+    BLOCK = "block"  # 막고 기록한다 (기본)
+    FORWARD = "forward"  # 검사 없이 허용하고 기록한다
 
 
 class Verdict(str, Enum):
@@ -62,17 +69,22 @@ class ServiceConfig:
     on_gate_error: OnGateError = OnGateError.FAIL_CLOSED
     on_undecidable: OnUndecidable = OnUndecidable.ALLOW
     approval_tools: frozenset[str] = frozenset()  # 허용 판정이어도 사람 승인을 받을 쓰기 도구
+    on_unknown_tool: OnUnknownTool = OnUnknownTool.BLOCK
     source: RecordSource = RecordSource.LIVE
 
     def __post_init__(self) -> None:
         for name, enum in (
             ("mode", Mode), ("feedback_level", FeedbackLevel), ("on_gate_error", OnGateError),
-            ("on_undecidable", OnUndecidable), ("source", RecordSource),
+            ("on_undecidable", OnUndecidable), ("on_unknown_tool", OnUnknownTool), ("source", RecordSource),
         ):
             object.__setattr__(self, name, enum(getattr(self, name)))
         object.__setattr__(self, "approval_tools", frozenset(self.approval_tools))
         if self.source is RecordSource.MEASUREMENT:
             raise ServiceConfigError("판정 서비스의 기록 출처는 live 또는 replay다 (measurement는 측정 루프만 쓴다)")
+
+
+# 서버와 프록시의 설정 파일에서 받는 판정 동작 항목 (source는 실행 방식이 정한다)
+SERVICE_CONFIG_KEYS = ("mode", "feedback_level", "on_gate_error", "on_undecidable", "approval_tools", "on_unknown_tool")
 
 
 @dataclass(frozen=True)
@@ -95,6 +107,7 @@ class CheckOutcome:
     approval_reasons: tuple[str, ...] = ()  # "tool", "undecidable"
     guard_error: str | None = None  # 게이트 예외 요약 (응답에는 내보내지 않는다)
     guard_error_detail: str | None = field(default=None, repr=False)  # 내부 기록용 traceback
+    unknown_tool: bool = False  # 읽기 목록에도 쓰기 목록에도 없는 도구
 
 
 class GuardService(Generic[StateT]):
@@ -110,6 +123,7 @@ class GuardService(Generic[StateT]):
         state_factory: Callable[[], StateT],
         config: ServiceConfig,
         *,
+        read_tools: frozenset[str],
         our_commit: str | None = None,
         record_reads: Callable[[StateT], tuple[StateT, Callable[[], list]]] | None = None,
     ):
@@ -118,7 +132,12 @@ class GuardService(Generic[StateT]):
         unknown = sorted(config.approval_tools - registry.write_tools)
         if unknown:
             raise ServiceConfigError(f"승인 도구 목록에 쓰기 도구가 아닌 것이 있다: {unknown}")
+        read_tools = frozenset(read_tools)
+        overlap = sorted(read_tools & registry.write_tools)
+        if overlap:
+            raise ServiceConfigError(f"읽기 목록과 쓰기 목록에 같이 있는 도구: {overlap}")
         self.registry = registry
+        self.read_tools = read_tools
         self.config = config
         self.our_commit = our_commit
         self._state_factory = state_factory
@@ -129,9 +148,11 @@ class GuardService(Generic[StateT]):
         return self.registry.fingerprint()
 
     def check(self, call: ToolCall, context: CheckRequestContext) -> CheckOutcome:
-        if call.name not in self.registry.write_tools:
+        if call.name in self.read_tools:
             # 읽기 호출: 게이트를 거치지 않고 기록하지 않는다
             return CheckOutcome(Verdict.ALLOW, checked=False, decision=None, record=None, message=None)
+        if call.name not in self.registry.write_tools:
+            return self._unknown_tool()
 
         state = self._state_factory()
         reads: Callable[[], list] = list
@@ -169,6 +190,16 @@ class GuardService(Generic[StateT]):
                 reasons.append("undecidable")
         verdict = Verdict.NEEDS_APPROVAL if reasons else Verdict.ALLOW
         return CheckOutcome(verdict, True, decision, record, None, approval_reasons=tuple(reasons))
+
+    def _unknown_tool(self) -> CheckOutcome:
+        """모르는 도구: 새로 생긴 쓰기 도구일 수 있으므로 기본은 막는다. 기록 모드는 끼어들지 않는다.
+
+        게이트를 돌지 않았으므로 판정 기록(DecisionRecord)은 없다. 호출한 쪽이 따로 기록한다.
+        """
+        block = self.config.on_unknown_tool is OnUnknownTool.BLOCK and self.config.mode is Mode.ENFORCE
+        if block:
+            return CheckOutcome(Verdict.BLOCK, False, None, None, UNKNOWN_TOOL_TEXT, unknown_tool=True)
+        return CheckOutcome(Verdict.ALLOW, False, None, None, None, unknown_tool=True)
 
     def _on_gate_error(self, e: GateBugError) -> CheckOutcome:
         return self.error_outcome(f"{type(e).__name__}: {e}", "".join(traceback.format_exception(e)))

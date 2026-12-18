@@ -7,7 +7,8 @@
   "upstream": {"command": "python", "args": ["-m", "my_airline_mcp_server"]},
   "read_timeout": 5, "check_timeout": 15,
   "mode": "enforce", "feedback_level": "with_hint",
-  "on_gate_error": "fail_closed", "on_undecidable": "allow", "approval_tools": []
+  "on_gate_error": "fail_closed", "on_undecidable": "allow", "approval_tools": [],
+  "on_unknown_tool": "block"
 }
 """
 
@@ -19,9 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from proxy.proxy import ProxyConfig
-from tool_call_guard.service import ServiceConfig
+from tool_call_guard.service import SERVICE_CONFIG_KEYS, ServiceConfig
 
-SERVICE_KEYS = ("mode", "feedback_level", "on_gate_error", "on_undecidable", "approval_tools")
+SERVICE_KEYS = SERVICE_CONFIG_KEYS
 PROXY_KEYS = ("run_name", "session_id", "read_timeout", "check_timeout")
 UPSTREAM_KEYS = ("command", "args", "env", "cwd")
 
