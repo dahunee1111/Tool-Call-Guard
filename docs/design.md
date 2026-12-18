@@ -171,6 +171,20 @@
 
 원문이 모호한 C1(7줄)과 대화 기록이 필요한 규칙(B1, B4, B9, B10, M1, X1, X2, X4(d), `send_certificate`의 K1-K6 전체)은 게이트 대상에서 뺐다. 이유는 `docs/limitations.md`에 있다. B8/G2와 M3은 원문 해석이 걸리는 지점이 있어 같은 문서 4절에 적었다.
 
+### 정책에 문장이 있지만 도구가 이미 막는 규칙 (게이트를 만들지 않음, 2026-12-18)
+
+도구가 스스로 오류를 내는 규칙은 게이트를 만들지 않는다. 위반 호출은 도구 오류로 끝나 DB가 바뀌지 않고, 에이전트는 도구의 오류 문장을 받는다. 줄 번호는 `src/tau2/domains/airline/tools.py`(커밋 `c93a161`).
+
+| 규칙 | 정책 원문 | 대상 도구 | 도구가 막는 곳 |
+| --- | --- | --- | --- |
+| B5 예약은 `available` 항공편만, 좌석이 있어야 함 | 41-43 | `book_reservation` | 321-324 (상태가 available이 아니면 오류), 326-327 (좌석 부족) |
+| B7 결제 수단은 프로필에 있어야 함 | 80 | `book_reservation` | 353-354 (프로필에 없음). 잔액 357-361, 합계 363-367도 검사 |
+| M9 항공편 변경의 결제 수단: 프로필의 기프트카드나 신용카드 하나 (바우처 불가) | 131 | `update_reservation_flights` (751), `update_reservation_baggages` (654) | `_payment_for_update` 228-229 (프로필에 없음), 231-232 (바우처 거부), 233-236 (기프트카드 잔액) |
+| P1 탑승객 수 변경 불가 | 127-128 | `update_reservation_passengers` | 785-786 (인원수가 다르면 오류) |
+| B2/M7 모든 구간의 좌석 등급이 같아야 함 | 70, 75, 118 | `book_reservation`, `update_reservation_flights` | 구조: `cabin` 인자가 하나뿐이다 |
+| M9 결제 수단은 하나 | 131 | `update_reservation_flights`, `update_reservation_baggages` | 구조: `payment_id` 인자가 하나뿐이다 |
+| I1 예약 후 보험 추가 불가 | 124 | (없음) | 구조: 보험을 바꾸는 도구가 없다 |
+
 ### 도구 코드에서 본 기타 사항
 
 - `cancel_reservation`은 좌석을 되돌리지 않는다 (`tools.py:433`, 원본에 경고 로그가 있음).
@@ -400,7 +414,7 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 
 ### CI (2026-12-18)
 
-`.github/workflows/tests.yml`: push와 PR마다 Ubuntu와 Windows에서 전체 테스트(`uv sync --frozen` 뒤 `pytest`)를 돌린다. `PYTHONUTF8=1`. τ²-bench는 `eval/tau2_version.py`의 고정 커밋을 받아 `external/tau2-bench`에 둔다. 모델 API와 비밀 값을 쓰지 않는다 (τ²-bench 실행 테스트는 모델 호출을 가짜로 바꾼다). 외부 액션은 커밋 해시로, uv는 버전으로 고정한다.
+`.github/workflows/tests.yml`: main push와 PR마다(PR 브랜치는 한 번만) Ubuntu와 Windows에서 전체 테스트(`uv sync --frozen` 뒤 `pytest`)를 돌린다. `PYTHONUTF8=1`. τ²-bench는 `eval/tau2_version.py`의 고정 커밋을 받아 `external/tau2-bench`에 둔다. 모델 API와 비밀 값을 쓰지 않는다 (τ²-bench 실행 테스트는 모델 호출을 가짜로 바꾼다). 외부 액션은 커밋 해시로, uv는 버전으로 고정한다.
 
 ### MCP 프록시 (2026-12-18 승인, 뼈대)
 
