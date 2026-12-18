@@ -5,7 +5,12 @@
   에이전트에게 실제로 보낸 차단 문장, 우리 커밋과 게이트 묶음 지문.
 - 호출 지문으로 시행별 차단 횟수와 같은 호출이 반복 차단된 횟수를 센다 (count_blocks).
 
-가드 서버(25~27일차)도 같은 형식을 SQLite에 저장한다.
+가드 서버와 MCP 프록시도 같은 형식을 쓴다 (서버는 SQLite에 저장한다).
+측정 기록과 섞이지 않게 기록마다 출처(source)를 남긴다:
+- measurement: τ²-bench 측정 실행. 조건은 A-E.
+- live: 가드 서버나 MCP 프록시가 실제 호출을 판정했다. 조건은 "service".
+- replay: 저장된 실행 기록을 재생하며 판정했다 (모델 호출 없음). 조건은 "service".
+요약 코드(eval.guard_stats)는 measurement 기록만 받는다.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ import threading
 from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -25,6 +31,16 @@ from tool_call_guard.feedback import FeedbackLevel
 
 class DecisionRecordError(ValueError):
     """판정 기록의 항목이 서로 맞지 않는다."""
+
+
+class RecordSource(str, Enum):
+    MEASUREMENT = "measurement"
+    LIVE = "live"
+    REPLAY = "replay"
+
+
+MEASUREMENT_CONDITIONS = ("A", "B", "C", "D", "E")  # 측정 조건 (agents.graph.CONDITIONS와 같다)
+SERVICE_CONDITION = "service"  # 가드 서버와 MCP 프록시의 기록. 측정 조건 이름을 쓰지 않는다.
 
 
 @dataclass(frozen=True)
@@ -39,11 +55,20 @@ class RunContext:
     run_name: str
     condition: str
     task_id: str
-    sim_id: str
+    sim_id: str  # 가드 서버와 프록시에서는 세션 ID
+    source: RecordSource = RecordSource.MEASUREMENT
 
     def __post_init__(self) -> None:
         if not self.sim_id:
             raise DecisionRecordError("sim_id가 비어 있다")
+        source = RecordSource(self.source)
+        object.__setattr__(self, "source", source)
+        if source is RecordSource.MEASUREMENT and self.condition not in MEASUREMENT_CONDITIONS:
+            raise DecisionRecordError(f"측정 기록의 조건은 {MEASUREMENT_CONDITIONS} 중 하나다: {self.condition!r}")
+        if source is not RecordSource.MEASUREMENT and self.condition != SERVICE_CONDITION:
+            raise DecisionRecordError(
+                f"{source.value} 기록의 조건은 {SERVICE_CONDITION!r}다 (측정 조건 이름을 쓰지 않는다): {self.condition!r}"
+            )
 
 
 @dataclass(frozen=True)
@@ -70,6 +95,15 @@ class DecisionRecord:
     message_sent: str | None  # 에이전트에게 보낸 차단 문장 전체. 막지 않았으면 None
     our_commit: str | None
     gate_set_fingerprint: str
+    # 출처: measurement / live / replay. 이 필드가 생기기 전의 측정 기록 줄에는 없으므로 기본값을 둔다.
+    source: str = RecordSource.MEASUREMENT.value
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "DecisionRecord":
+        return cls(**data)
 
     def to_json_line(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
@@ -140,6 +174,7 @@ def make_record(
         message_sent=message_sent,
         our_commit=our_commit,
         gate_set_fingerprint=gate_set_fingerprint,
+        source=context.source.value,
     )
 
 

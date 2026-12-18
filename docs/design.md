@@ -280,10 +280,11 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
   - 가드 서버와 MCP 프록시 (`UNDECIDABLE`): 원격 읽기는 실패할 수 있으므로 판정 불가로 허용하고 기록한다.
 - 게이트는 `StateUnavailable`을 잡지 않는다. 등록기는 게이트에 넘기는 상태 읽기를 감싸 이 예외가 났는지 지켜본다. 게이트가 잡아 삼키고 결과를 돌려주면 어느 모드에서나 `GateBugError`로 멈춘다. 게이트가 `state_unavailable` 출처를 직접 붙여도 멈춘다.
 - 게이트 코드의 다른 예외는 버그이므로 어느 모드에서나 실행을 중단한다.
-- 가드 서버 (25-27일차, 지금 구현하지 않음): 게이트가 실패했을 때(판정 불가 또는 게이트 예외)의 동작을 **설정으로 고를 수 있어야 한다.**
-  - 막고 알림 (fail-closed): 호출을 실행하지 않고 운영자에게 알린다.
-  - 허용하고 알림 (fail-open): 호출을 실행하고 운영자에게 알린다.
-  - 측정에는 이 설정을 쓰지 않는다. 측정은 위의 측정용 루프 규칙을 따른다.
+- 가드 서버와 MCP 프록시 (판정 서비스 `tool_call_guard.service.GuardService`, 2026-12-18 뼈대): 두 실패를 설정으로 따로 다루고, **기본값이 다르다.**
+  - 판정 불가 (`on_undecidable`, 기본 `allow`): 상태 읽기 실패와 게이트 스스로의 판정 불가. 허용하고 기록한다. `needs_approval`이면 사람 승인 대기열로 보낸다.
+  - 게이트 예외 (`on_gate_error`, 기본 `fail_closed`): 막고 `guard_errors` 표에 남긴다. `fail_open`이면 허용하고 남긴다. 에이전트에게는 내부 오류 내용 없이 고정 문장만 보낸다.
+  - **기본값이 다른 이유.** 판정 불가는 "판정에 필요한 사실을 이번에 얻지 못함"이다. 원격 데이터 소스가 잠깐 응답하지 않는 것은 정상 운영에서도 생기고, 그때마다 모든 쓰기를 막으면 서비스 전체가 멈춘다. 판정 불가는 출처와 함께 기록되므로 나중에 몇 번이었는지 셀 수 있고, 불안하면 `needs_approval`로 사람에게 넘긴다. 게이트 예외는 우리 코드의 버그다. 버그가 어떤 입력에서 나는지 모르므로, 허용하면 정책을 어기는 쓰기가 그 버그를 통해 조용히 지나갈 수 있다. 그래서 막고 운영자가 보게 한다.
+  - 측정에는 이 설정을 쓰지 않는다. 측정 루프는 `GuardService`를 쓰지 않고 위의 측정용 규칙(`RAISE`, 게이트 예외는 실행 중단)을 따른다.
 
 ## 7. 차단 응답의 세 단계
 
@@ -379,6 +380,23 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 - 최종 측정: 실행 기록 전체를 `results/`에 커밋한다. 결과 파일에는 과제 정의가 들어 있으므로, 시험 집합의 기록은 최종 측정 때 처음 열고 그때 커밋한다.
 
 (과제 분리, 지표, 통계 방법. README의 표와 일치시킨다.)
+
+## 가드 서버와 MCP 프록시 (2026-12-18 승인, 뼈대)
+
+| 결정 | 내용 |
+| --- | --- |
+| 판정 서비스 | `tool_call_guard.service.GuardService` 하나를 서버와 프록시가 같이 쓴다. 등록기(`UNDECIDABLE` 정책) → 판정 기록(`DecisionRecord`) → 응답(허용 / 차단 / 승인 필요). 판정 로직은 등록기에만 있다. 항공 조립은 `tool_call_guard.airline.service.build_airline_service(call_tool, config)`. |
+| 동작 설정 | 모드, 응답 수준(C/D/E), `on_gate_error`, `on_undecidable`, 승인 도구 목록은 **운영자 설정**이다. 검사를 받는 쪽이 가드의 동작을 고르면 안 되므로 `/v1/check` 요청은 `context`와 `call`만 받고, 모르는 항목은 422로 거부한다. 프록시도 시작할 때 설정으로 받는다. |
+| 상태 소스 | 주입받은 `call_tool`을 `ToolBackedAirlineState`에 넘긴다 (측정 루프와 같은 구현체). 뼈대는 `SnapshotToolCaller`(τ²-bench 항공 `db.json` 형식, 읽기 전용) 가짜이고, 실제 MCP 연결은 25-27일차. |
+| 기록 분리 | 서버·프록시 기록은 조건 `service`, 출처 `live` 또는 `replay`. 측정 기록은 출처 `measurement`, 조건 A-E. `RunContext`가 이 짝을 강제하고, 요약 코드(`eval.guard_stats`)는 측정 기록이 아니면 거부한다. |
+| 저장 | 표준 `sqlite3`. `decisions` 표의 열은 `DecisionRecord` 필드에서 만든다 (형식 하나). `approvals`(대기 → 승인/거절은 한 번만), `guard_errors`. 모델 메시지, 대화, 키는 저장하지 않는다. |
+| 승인 대기열 | 차단 모드에서, 허용 판정인데 (1) 승인 도구 목록에 있거나 (2) 판정 불가이고 `on_undecidable=needs_approval`이면 대기열로 간다. 막힌 호출은 대기열로 가지 않는다. 기록 모드는 실행에 끼어들지 않으므로 승인도 묻지 않는다. 시간 초과(expired)는 25-27일차. |
+| 재생 | 기본은 기록 모드 재생(a): 기록된 호출을 모두 실행하고 막았을 것만 기록한다. 차단 모드 재생(b)은 25-27일차에 시간이 남으면 "diverged" 표시와 함께. 모델을 부르지 않는다. |
+| 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). |
+| 의존성 | `service` dependency group (fastapi, uvicorn, httpx). 버전은 τ²-bench 고정 버전과 같다. 추가 전후 `uv.lock`의 패키지 버전 변화 없음. |
+| 이번에 만들지 않는 것 | `/v1/runs/import`, 재생 실행기, Docker, 승인 시간 초과, 운영자 화면, 실제 MCP 상태 소스. |
+
+엔드포인트: `GET /health`, `POST /v1/check`, `GET /v1/decisions`, `GET /v1/decisions/{id}`, `GET /v1/approvals`, `GET /v1/approvals/{id}`, `POST /v1/approvals/{id}/approve`, `POST /v1/approvals/{id}/reject`. 실행: `PYTHONPATH=src uv run python -m server --config <설정 JSON>` (`src/server/config.py`의 예).
 
 ## 9. 알려진 한계
 

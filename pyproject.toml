@@ -14,10 +14,17 @@ dependencies = [
 dev = [
     "pytest>=8",
 ]
+# 가드 서버와 MCP 프록시 (측정에는 쓰지 않는다). 버전은 아래 constraint-dependencies(τ²-bench 고정)를 따른다.
+service = [
+    "fastapi==0.121.2",
+    "uvicorn==0.38.0",
+    "httpx==0.28.1",  # FastAPI TestClient
+]
 
 [tool.uv]
 # 아직 배포할 패키지가 없으므로 빌드하지 않는다. 모듈은 저장소 루트 기준으로 불러온다.
 package = false
+default-groups = ["dev", "service"]
 # τ²-bench가 검증한 환경과 같은 버전을 쓰기 위해 external/tau2-bench/uv.lock(커밋 c93a161)의 버전으로 고정한다.
 # 다시 만드는 법: external/tau2-bench에서 uv export --frozen --no-hashes --no-emit-project --no-dev --no-annotate
 constraint-dependencies = [
