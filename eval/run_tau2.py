@@ -232,6 +232,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.dry_run:
         guard_dir.mkdir(parents=True)
+        # 판정 기록 파일을 미리 만든다. 쓰기 호출이 한 번도 없던 실행(빈 파일)과 파일이 빠진 경우를 구분한다.
+        (guard_dir / "decisions.jsonl").touch()
         (guard_dir / "run_settings.json").write_text(
             json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

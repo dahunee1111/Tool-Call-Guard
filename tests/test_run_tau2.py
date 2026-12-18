@@ -191,3 +191,21 @@ def test_wiring_gate_is_marked_in_run_settings():
 
     plain = run_settings(condition="E", max_replans=3, tau2_argv=BASE, args=parse_tau2_args(BASE), registry=build_registry())
     assert plain["wiring_check"] is False and plain["wiring_gates"] == []
+
+
+def test_real_run_creates_empty_decision_log_up_front(tmp_path, monkeypatch):
+    """쓰기 호출이 없는 실행도 판정 기록 파일(빈 파일)이 있어야 요약할 수 있다."""
+    import eval.run_tau2 as run_module
+    import tau2.cli
+    import tau2.utils.utils as tau2_utils
+
+    from tool_call_guard.log import DecisionLog
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", False))
+    monkeypatch.setattr(run_module, "utf8_ready", lambda: True)
+    monkeypatch.setattr(tau2.cli, "main", lambda: None)  # τ²-bench 실행은 하지 않는다
+    monkeypatch.setattr("sys.argv", ["x"])
+    main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
+    log = tmp_path / "simulations" / "tcg_test_run" / "tool_call_guard" / "decisions.jsonl"
+    assert log.exists() and DecisionLog(log).read() == []
