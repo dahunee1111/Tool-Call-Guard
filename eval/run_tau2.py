@@ -14,6 +14,10 @@
    저장할 때 cp949 인코딩 오류가 나서, 모델을 다 부른 뒤에 실패하기 때문이다.
    external/tau2-bench가 고정 커밋(eval/tau2_version.py)이 아니면 거부한다.
    --wiring-check(또는 배선 확인 게이트를 붙이는 --wiring-gate)를 주면 배선 확인 실행으로 표시한다.
+   external/tau2-bench의 추적되는 파일에 변경이 있으면 거부한다 (τ²-bench 원본을 고치지 않는다. --dry-run은 예외).
+
+--builtin-agent를 주면 τ²-bench 내장 에이전트(llm_agent)로 실행한다 (조건 tau2_llm_agent, 참고값).
+같은 인자 검사와 실행 설정 파일을 적용하고, 게이트와 판정 기록은 없다.
 2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
 3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
    (판정 기록은 같은 폴더의 decisions.jsonl).
@@ -33,6 +37,9 @@ from typing import Any
 
 from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS
 from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, configure, register
+
+BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트
+BUILTIN_CONDITION = "tau2_llm_agent"  # 요약 코드의 조건 이름 (eval/records.py CONDITIONS)
 from eval.splits import REPO_ROOT, SplitError, dev_task_ids
 from eval.tau2_version import TAU2_COMMIT
 from eval.wiring_gates import WIRING_GATES, WIRING_PREFIX
@@ -59,7 +66,7 @@ def validate(
     tau2_argv: list[str], args: argparse.Namespace, *, wiring_gate: str | None = None, wiring_check: bool = False
 ) -> None:
     if any(a == "--agent" or a.startswith("--agent=") for a in tau2_argv):
-        raise RunConfigError("--agent는 주지 않는다. 이 스크립트가 --agent tcg_langgraph를 붙인다.")
+        raise RunConfigError("--agent는 주지 않는다. 이 스크립트가 --agent tcg_langgraph(또는 --builtin-agent면 llm_agent)를 붙인다.")
     if args.domain != ["airline"]:
         raise RunConfigError(f"항공 도메인만 지원한다: {args.domain}")
     if args.communicate_scorer != "substring":
@@ -119,6 +126,20 @@ def our_commit(root: Path = REPO_ROOT) -> tuple[str | None, bool | None]:
     return head.strip() or None, bool(tracked.strip()) or bool(new_code)
 
 
+def tau2_dirty(root: Path = REPO_ROOT / "external" / "tau2-bench") -> bool | None:
+    """external/tau2-bench의 추적되는 파일에 변경이 있는가. 확인하지 못하면 None.
+
+    추적되지 않는 파일(τ²-bench가 data/simulations/에 쓰는 결과 등)은 보지 않는다.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return bool(out.stdout.strip())
+
+
 def tau2_commit() -> str | None:
     try:
         out = subprocess.run(
@@ -139,20 +160,22 @@ def run_settings(
     wiring_gate: str | None = None,
     wiring_check: bool = False,
 ) -> dict[str, Any]:
+    """실행 설정. condition이 tau2_llm_agent(내장 에이전트)면 registry는 None이고 게이트 항목은 비어 있다."""
     commit, dirty = our_commit()
-    spec = CONDITIONS[condition]
+    builtin = condition == BUILTIN_CONDITION
+    spec = None if builtin else CONDITIONS[condition]
     return {
         "run_name": args.save_to,
         "condition": condition,
-        "mode": spec.mode.value,
-        "feedback_level": spec.feedback_level.value if spec.feedback_level else None,
-        "agent": AGENT_NAME,
+        "mode": None if builtin else spec.mode.value,
+        "feedback_level": spec.feedback_level.value if spec and spec.feedback_level else None,
+        "agent": BUILTIN_AGENT if builtin else AGENT_NAME,
         "agent_llm": args.agent_llm,
         "agent_llm_args": args.agent_llm_args,
         "user": args.user,
         "user_llm": args.user_llm,
         "user_llm_args": args.user_llm_args,  # None이면 τ²-bench 기본값. 실제 값은 결과 파일의 info에 있다
-        "max_replans": max_replans,
+        "max_replans": None if builtin else max_replans,
         "max_steps": args.max_steps,
         "num_trials": args.num_trials,
         "seed": args.seed,
@@ -161,15 +184,16 @@ def run_settings(
         "communicate_scorer": args.communicate_scorer,
         "max_concurrency": args.max_concurrency,
         "max_retries": args.max_retries,
-        "state_failure_policy": registry.on_state_unavailable.value,
-        "gates": sorted(f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)),
+        "state_failure_policy": None if builtin else registry.on_state_unavailable.value,
+        "gates": [] if builtin else sorted(f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)),
         # 배선 확인 실행 표시. true면 요약 코드가 측정 결과로 집계하지 않는다.
         "wiring_check": wiring_check or wiring_gate is not None,
         "wiring_gates": [] if wiring_gate is None else [f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)[len(ALL_GATES):]],
-        "gate_set_fingerprint": registry.fingerprint(),
+        "gate_set_fingerprint": None if builtin else registry.fingerprint(),
         "our_commit": commit,
         "our_commit_dirty": dirty,
         "tau2_commit": tau2_commit(),
+        "tau2_dirty": tau2_dirty(),
         "langgraph_version": importlib.metadata.version("langgraph"),
         "tau2_argv": tau2_argv,
         "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -184,14 +208,22 @@ def utf8_ready() -> bool:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--" not in argv:
-        print("사용법: python -m eval.run_tau2 --condition <A|C|D|E> [--max-replans N] -- <tau2 run 인자>", file=sys.stderr)
+        print(
+            "사용법: python -m eval.run_tau2 (--condition <A|C|D|E> [--max-replans N] | --builtin-agent) -- <tau2 run 인자>",
+            file=sys.stderr,
+        )
         return 2
     split_at = argv.index("--")
     ours, tau2_argv = argv[:split_at], argv[split_at + 1 :]
 
     parser = argparse.ArgumentParser(description="우리 LangGraph 에이전트로 τ²-bench 실행")
-    parser.add_argument("--condition", required=True, choices=IMPLEMENTED_CONDITIONS)
-    parser.add_argument("--max-replans", type=int, default=DEFAULT_MAX_REPLANS)
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--condition", choices=IMPLEMENTED_CONDITIONS, help="우리 에이전트(tcg_langgraph)의 조건")
+    which.add_argument(
+        "--builtin-agent", action="store_true",
+        help="τ²-bench 내장 에이전트(llm_agent)로 실행한다 (조건 tau2_llm_agent, 참고값). 게이트와 판정 기록은 없다.",
+    )
+    parser.add_argument("--max-replans", type=int, default=None, help=f"재계획 한도 R (기본 {DEFAULT_MAX_REPLANS})")
     parser.add_argument(
         "--allow-dirty", action="store_true",
         help="커밋하지 않은 변경이 있어도 실행한다 (실행 설정 파일에 기록된다). 측정에는 쓰지 않는다.",
@@ -205,6 +237,10 @@ def main(argv: list[str] | None = None) -> int:
         help="게이트를 붙이지 않고 배선 확인 실행으로 표시한다. 측정 결과로 집계되지 않는다. --save-to는 wiring_으로 시작해야 한다.",
     )
     opts = parser.parse_args(ours)
+    if opts.builtin_agent and (opts.max_replans is not None or opts.wiring_gate is not None):
+        parser.exit(1, "실행 거부: --builtin-agent에는 --max-replans와 --wiring-gate를 쓸 수 없다 (게이트가 없다)\n")
+    condition = BUILTIN_CONDITION if opts.builtin_agent else opts.condition
+    max_replans = DEFAULT_MAX_REPLANS if opts.max_replans is None else opts.max_replans
 
     from tau2.utils.utils import DATA_DIR
 
@@ -219,9 +255,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run and run_dir.exists():
         parser.exit(1, f"실행 거부: 결과 폴더가 이미 있다 (이어서 실행하지 않는다): {run_dir}\n")
 
-    registry = build_registry(opts.wiring_gate)
+    registry = None if opts.builtin_agent else build_registry(opts.wiring_gate)
     settings = run_settings(
-        condition=opts.condition, max_replans=opts.max_replans, tau2_argv=tau2_argv, args=args, registry=registry,
+        condition=condition, max_replans=max_replans, tau2_argv=tau2_argv, args=args, registry=registry,
         wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check,
     )
     settings["allow_dirty"] = opts.allow_dirty
@@ -229,27 +265,32 @@ def main(argv: list[str] | None = None) -> int:
         parser.exit(
             1, f"실행 거부: external/tau2-bench가 고정 커밋이 아니다: {settings['tau2_commit']} (고정: {TAU2_COMMIT})\n"
         )
+    if settings["tau2_dirty"] is not False and not args.dry_run:
+        reason = "추적되는 파일에 변경이 있다" if settings["tau2_dirty"] else "git 상태를 확인하지 못했다"
+        parser.exit(1, f"실행 거부: external/tau2-bench의 {reason}. τ²-bench 원본은 고치지 않는다.\n")
     if settings["our_commit_dirty"] is not False and not (args.dry_run or opts.allow_dirty):
         reason = "커밋하지 않은 변경이 있다" if settings["our_commit_dirty"] else "git 상태를 확인하지 못했다"
         parser.exit(1, f"실행 거부: {reason}. 커밋한 뒤 실행하거나, 개발 확인용이면 --allow-dirty를 준다.\n")
     if not args.dry_run and not utf8_ready():
         parser.exit(1, "실행 거부: Windows에서는 PYTHONUTF8=1을 붙여 실행한다 (결과 파일 저장 중 cp949 오류 방지).\n")
-    configure(
-        RunSettings(
-            run_name=args.save_to,
-            condition=opts.condition,
-            registry=registry,
-            decision_log_path=guard_dir / "decisions.jsonl",
-            our_commit=settings["our_commit"],
-            max_replans=opts.max_replans,
+    if not opts.builtin_agent:
+        configure(
+            RunSettings(
+                run_name=args.save_to,
+                condition=condition,
+                registry=registry,
+                decision_log_path=guard_dir / "decisions.jsonl",
+                our_commit=settings["our_commit"],
+                max_replans=max_replans,
+            )
         )
-    )
-    register()
+        register()
 
     if not args.dry_run:
         guard_dir.mkdir(parents=True)
-        # 판정 기록 파일을 미리 만든다. 쓰기 호출이 한 번도 없던 실행(빈 파일)과 파일이 빠진 경우를 구분한다.
-        (guard_dir / "decisions.jsonl").touch()
+        if not opts.builtin_agent:
+            # 판정 기록 파일을 미리 만든다. 쓰기 호출이 한 번도 없던 실행(빈 파일)과 파일이 빠진 경우를 구분한다.
+            (guard_dir / "decisions.jsonl").touch()
         (guard_dir / "run_settings.json").write_text(
             json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
@@ -259,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from tau2.cli import main as tau2_main
 
-    sys.argv = ["tau2", "run", "--agent", AGENT_NAME, *tau2_argv]
+    sys.argv = ["tau2", "run", "--agent", BUILTIN_AGENT if opts.builtin_agent else AGENT_NAME, *tau2_argv]
     try:
         tau2_main()
     finally:

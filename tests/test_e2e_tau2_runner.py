@@ -42,7 +42,8 @@ def run(tmp_path):
 
         run_dir = tmp_path / "simulations" / save_to
         path = run_dir / "results.json"
-        decisions = DecisionLog(run_dir / "tool_call_guard" / "decisions.jsonl").read()
+        log_path = run_dir / "tool_call_guard" / "decisions.jsonl"
+        decisions = DecisionLog(log_path).read() if log_path.exists() else None
         settings = json.loads((run_dir / "tool_call_guard" / "run_settings.json").read_text(encoding="utf-8"))
 
         after = sorted(p.name for p in real_sims.iterdir()) if real_sims.exists() else []
@@ -125,3 +126,24 @@ def test_no_tools_violation_still_saves_simulation(run):
     assert (agg["no_tools_violations"], agg["dropped_tool_calls"], agg["fallback_texts"]) == (1, 1, 1)
     assert agg["n_trials_with_no_tools_violation"] == 1
     assert [r.call_id for r in decisions] == ["c1"]  # 떼어 낸 호출은 판정 기록에 없다
+
+
+def test_builtin_agent_through_run_script(run):
+    """내장 에이전트도 eval.run_tau2(--builtin-agent)로 돌고, 실행 설정 파일로 요약된다."""
+    results, path, decisions, settings = run("builtin")
+
+    [sim] = results.simulations
+    assert sim.reward_info is not None
+    assert results.info.agent_info.implementation == "llm_agent"
+    assert decisions is None  # 판정 기록 파일을 만들지 않는다
+    assert (settings["agent"], settings["condition"], settings["gates"], settings["gate_set_fingerprint"]) == (
+        "llm_agent", "tau2_llm_agent", [], None
+    )
+    assert settings["tau2_dirty"] is False
+
+    from eval.tau2_version import TAU2_COMMIT
+
+    summary = summarize_results(results, run_name="b", condition="tau2_llm_agent", source_path=path, run_settings=settings)
+    assert summary.measurement is True and summary.guard is None
+    assert summary.tau2_commit == TAU2_COMMIT != results.info.git_commit
+    assert summary.trials[0].agent.cost == pytest.approx(0.003)

@@ -260,3 +260,97 @@ def test_wiring_check_flag_reaches_run_settings_file(tmp_path, monkeypatch):
     main(["--condition", "A", "--wiring-check", "--", *argv, "--task-ids", "0"])
     s = json.loads((tmp_path / "simulations" / "wiring_test_run" / "tool_call_guard" / "run_settings.json").read_text(encoding="utf-8"))
     assert s["wiring_check"] is True
+
+
+# ---------------------------------------------------------------- --builtin-agent, τ²-bench 원본 변경
+
+
+def _fake_tau2(monkeypatch, tmp_path):
+    """τ²-bench를 실제로 돌리지 않고 main이 넘기는 sys.argv를 잡는다."""
+    import sys
+
+    import eval.run_tau2 as run_module
+    import tau2.cli
+    import tau2.utils.utils as tau2_utils
+
+    seen = {}
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", False))
+    monkeypatch.setattr(run_module, "utf8_ready", lambda: True)
+    monkeypatch.setattr(tau2.cli, "main", lambda: seen.setdefault("argv", list(sys.argv)))
+    monkeypatch.setattr("sys.argv", ["x"])
+    return seen
+
+
+def test_builtin_agent_runs_llm_agent_with_settings_and_no_gates(tmp_path, monkeypatch):
+    seen = _fake_tau2(monkeypatch, tmp_path)
+    assert main(["--builtin-agent", "--", *BASE, "--task-ids", "0"]) == 0
+    assert seen["argv"][:4] == ["tau2", "run", "--agent", "llm_agent"]
+    guard_dir = tmp_path / "simulations" / "tcg_test_run" / "tool_call_guard"
+    s = json.loads((guard_dir / "run_settings.json").read_text(encoding="utf-8"))
+    assert (s["agent"], s["condition"], s["mode"], s["max_replans"], s["gates"], s["gate_set_fingerprint"]) == (
+        "llm_agent", "tau2_llm_agent", None, None, [], None
+    )
+    assert s["tau2_commit"] and s["tau2_dirty"] is False
+    assert not (guard_dir / "decisions.jsonl").exists()  # 판정 기록이 없다
+
+
+def test_builtin_agent_gets_the_same_argument_checks(tmp_path, monkeypatch):
+    _fake_tau2(monkeypatch, tmp_path)
+    with pytest.raises(SystemExit):  # 시험 과제
+        main(["--builtin-agent", "--", *BASE, "--task-ids", "2"])
+    with pytest.raises(SystemExit):  # 규칙 6
+        main(["--builtin-agent", "--", *[a for a in BASE if a not in ("--communicate-scorer", "substring")], "--task-ids", "0"])
+    assert not (tmp_path / "simulations").exists()
+
+
+@pytest.mark.parametrize("extra", [["--max-replans", "2"], ["--wiring-gate", "block_writes"], ["--condition", "A"]])
+def test_builtin_agent_rejects_gate_options(tmp_path, monkeypatch, extra):
+    _fake_tau2(monkeypatch, tmp_path)
+    with pytest.raises(SystemExit):
+        main(["--builtin-agent", *extra, "--", *BASE, "--task-ids", "0"])
+
+
+def test_builtin_agent_wiring_check_is_marked(tmp_path, monkeypatch):
+    _fake_tau2(monkeypatch, tmp_path)
+    argv = [a if a != "tcg_test_run" else "wiring_test_run" for a in BASE]
+    main(["--builtin-agent", "--wiring-check", "--", *argv, "--task-ids", "0"])
+    s = json.loads((tmp_path / "simulations" / "wiring_test_run" / "tool_call_guard" / "run_settings.json").read_text(encoding="utf-8"))
+    assert s["wiring_check"] is True and s["agent"] == "llm_agent"
+
+
+@pytest.mark.parametrize("dirty", [True, None])
+@pytest.mark.parametrize("which", [["--condition", "A"], ["--builtin-agent"]])
+def test_modified_tau2_source_is_refused(tmp_path, monkeypatch, capsys, dirty, which):
+    import eval.run_tau2 as run_module
+
+    _fake_tau2(monkeypatch, tmp_path)
+    monkeypatch.setattr(run_module, "tau2_dirty", lambda: dirty)
+    with pytest.raises(SystemExit):
+        main([*which, "--", *BASE, "--task-ids", "0"])
+    assert "external/tau2-bench" in capsys.readouterr().err
+    assert not (tmp_path / "simulations").exists()
+
+
+def test_modified_tau2_source_is_allowed_for_dry_run(tmp_path, monkeypatch):
+    import eval.run_tau2 as run_module
+
+    _fake_tau2(monkeypatch, tmp_path)
+    monkeypatch.setattr(run_module, "tau2_dirty", lambda: True)
+    assert main(["--condition", "A", "--", *BASE, "--task-ids", "0", "--dry-run"]) == 0
+
+
+def test_tau2_dirty_sees_tracked_changes_only(git_repo):
+    from eval.run_tau2 import tau2_dirty
+
+    assert tau2_dirty(git_repo) is False
+    (git_repo / "data.json").write_text("{}", encoding="utf-8")  # 추적되지 않는 파일 (결과 등)
+    assert tau2_dirty(git_repo) is False
+    (git_repo / "src" / "a.py").write_text("x = 9\n", encoding="utf-8")  # 추적되는 파일 변경
+    assert tau2_dirty(git_repo) is True
+
+
+def test_installed_tau2_source_is_unmodified():
+    from eval.run_tau2 import tau2_dirty
+
+    assert tau2_dirty() is False

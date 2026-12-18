@@ -4,7 +4,7 @@
 UTF-8 모드(PYTHONUTF8=1)가 필요하다. 이 모드는 파이썬이 시작할 때 정해져서 테스트 안에서 켤 수 없다.
 
 모델 API만 가짜로 바꾼다:
-- 에이전트: agents.tau2_agent.generate
+- 에이전트: agents.tau2_agent.generate (내장 에이전트 시나리오는 tau2.agent.llm_agent.generate)
 - 사용자 시뮬레이터: tau2.user.user_simulator.generate
 나머지(실행 스크립트, 등록, 실행기, 도구 실행, 채점, 결과 저장)는 실제 코드다.
 
@@ -84,6 +84,15 @@ def scenario(name: str, rid: str) -> dict:
                 msg(None, call("cancel_reservation", "c2", reservation_id=rid), cost=0.001),
             ],
         )
+    if name == "builtin":
+        # 내장 에이전트(llm_agent): 조회 → 글 응답
+        return dict(
+            builtin=True, user=user,
+            agent=[
+                msg(None, call("get_reservation_details", "r1", reservation_id=rid), cost=0.001),
+                msg("I can help with that.", cost=0.002),
+            ],
+        )
     raise ValueError(name)
 
 
@@ -91,6 +100,8 @@ def run(name: str, data_dir: Path, save_to: str) -> None:
     import tau2.runner.batch as tau2_batch
     import tau2.user.user_simulator as user_simulator
     import tau2.utils.utils as tau2_utils
+
+    import tau2.agent.llm_agent as llm_agent_module
 
     import agents.tau2_agent as agent_module
     import eval.run_tau2 as run_module
@@ -104,10 +115,15 @@ def run(name: str, data_dir: Path, save_to: str) -> None:
     run_module.ALL_GATES = (BlockCancelOf(rid),)
     agent_fake, user_fake = Scripted(*case["agent"]), Scripted(*case["user"])
     agent_module.generate = agent_fake
+    llm_agent_module.generate = agent_fake
     user_simulator.generate = user_fake
 
+    which = (
+        ["--builtin-agent"] if case.get("builtin")
+        else ["--condition", case["condition"], "--max-replans", str(case["max_replans"])]
+    )
     code = run_module.main([
-        "--condition", case["condition"], "--max-replans", str(case["max_replans"]), "--",
+        *which, "--",
         "--domain", "airline", "--task-split-name", "train", "--communicate-scorer", "substring",
         "--agent-llm", "openai/fake-agent", "--user-llm", "openai/fake-user",
         "--task-ids", TASK_ID, "--num-trials", "1", "--max-concurrency", "1", "--max-retries", "0",
