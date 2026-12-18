@@ -34,11 +34,11 @@ def call(reservation_id="RES001", call_id="c1"):
     )
 
 
-def record(decision, reader, reg, *, mode, task_id="0", trial=0, level=None, message=None, run_name="run", condition=None):
+def record(decision, reader, reg, *, mode, task_id="0", sim="s0", level=None, message=None, run_name="run", condition=None):
     condition = condition or ("E" if mode is Mode.ENFORCE else "A")
     return make_record(
         decision,
-        RunContext(run_name, condition, task_id, trial),
+        RunContext(run_name, condition, task_id, sim),
         mode=mode,
         gate_set_fingerprint=reg.fingerprint(),
         state_reads=reader.reads,
@@ -104,18 +104,18 @@ def test_count_blocks_per_trial_and_repeats():
     same = reg.evaluate(call(call_id="c1"), reader)
     same_again = reg.evaluate(call(call_id="c2"), reader)  # 같은 인자, 다른 call_id → 같은 지문
     records = [
-        record(same, reader, reg, mode=Mode.RECORD, task_id="0", trial=0),
-        record(same_again, reader, reg, mode=Mode.RECORD, task_id="0", trial=0),
-        record(same_again, reader, reg, mode=Mode.RECORD, task_id="0", trial=0),
-        record(same, reader, reg, mode=Mode.RECORD, task_id="0", trial=1),
+        record(same, reader, reg, mode=Mode.RECORD, task_id="0", sim="s0"),
+        record(same_again, reader, reg, mode=Mode.RECORD, task_id="0", sim="s0"),
+        record(same_again, reader, reg, mode=Mode.RECORD, task_id="0", sim="s0"),
+        record(same, reader, reg, mode=Mode.RECORD, task_id="0", sim="s1"),
     ]
     reg2, reader2 = setup(cabin="economy")
-    records.append(record(reg2.evaluate(call(), reader2), reader2, reg2, mode=Mode.RECORD, task_id="5", trial=0))
+    records.append(record(reg2.evaluate(call(), reader2), reader2, reg2, mode=Mode.RECORD, task_id="5", sim="s0"))
 
     counts = count_blocks(records)
-    assert counts[("run", "A", "0", 0)] == {"blocked": 3, "repeated": 2}
-    assert counts[("run", "A", "0", 1)] == {"blocked": 1, "repeated": 0}
-    assert ("run", "A", "5", 0) not in counts  # 차단이 없던 시행
+    assert counts[("run", "A", "0", "s0")] == {"blocked": 3, "repeated": 2}
+    assert counts[("run", "A", "0", "s1")] == {"blocked": 1, "repeated": 0}
+    assert ("run", "A", "5", "s0") not in counts  # 차단이 없던 시행
 
 
 def test_count_blocks_keeps_runs_and_conditions_apart():
@@ -130,9 +130,9 @@ def test_count_blocks_keeps_runs_and_conditions_apart():
     ]
     counts = count_blocks(records)
     assert counts == {
-        ("run", "A", "0", 0): {"blocked": 2, "repeated": 1},
-        ("run", "C", "0", 0): {"blocked": 1, "repeated": 0},
-        ("run_2", "A", "0", 0): {"blocked": 1, "repeated": 0},
+        ("run", "A", "0", "s0"): {"blocked": 2, "repeated": 1},
+        ("run", "C", "0", "s0"): {"blocked": 1, "repeated": 0},
+        ("run_2", "A", "0", "s0"): {"blocked": 1, "repeated": 0},
     }
 
 
@@ -184,7 +184,7 @@ def test_concurrent_appends_from_many_threads_keep_every_line_intact(tmp_path):
 
     def worker(i):
         log = DecisionLog(path)  # 시행마다 따로 만든 객체
-        rec = record(decision, reader, reg, mode=Mode.RECORD, task_id=str(i), trial=0)
+        rec = record(decision, reader, reg, mode=Mode.RECORD, task_id=str(i), sim="s0")
         start.wait()
         for _ in range(per_thread):
             log.append(rec)
@@ -199,7 +199,7 @@ def test_concurrent_appends_from_many_threads_keep_every_line_intact(tmp_path):
     assert len(lines) == threads_n * per_thread
     records = DecisionLog(path).read()  # 모든 줄이 온전한 JSON
     counts = count_blocks(records)
-    assert all(counts[("run", "A", str(i), 0)]["blocked"] == per_thread for i in range(threads_n))
+    assert all(counts[("run", "A", str(i), "s0")]["blocked"] == per_thread for i in range(threads_n))
 
 
 def test_same_file_shares_one_lock(tmp_path):
@@ -208,3 +208,22 @@ def test_same_file_shares_one_lock(tmp_path):
     c = DecisionLog(tmp_path / "y.jsonl")
     assert a._lock is b._lock
     assert a._lock is not c._lock
+
+
+def test_withheld_only_for_unblocked_call_in_enforce_mode():
+    reg, reader = setup(cabin="economy")  # 허용 판정
+    allowed = reg.evaluate(call(), reader)
+    base = dict(context=RunContext("run", "E", "0", "s0"), gate_set_fingerprint=reg.fingerprint())
+    rec = make_record(allowed, mode=Mode.ENFORCE, withheld=True, **base)
+    assert rec.withheld is True and rec.enforced is False
+    with pytest.raises(DecisionRecordError):  # 기록 모드에서는 보류하지 않는다
+        make_record(allowed, mode=Mode.RECORD, withheld=True, **base)
+    reg2, reader2 = setup()  # 차단 판정
+    blocked = reg2.evaluate(call(), reader2)
+    with pytest.raises(DecisionRecordError):  # 막힌 호출 자체는 withheld가 아니다
+        make_record(blocked, mode=Mode.ENFORCE, withheld=True, feedback_level=FeedbackLevel.BLOCK_ONLY, message_sent="x", **base)
+
+
+def test_sim_id_is_required():
+    with pytest.raises(DecisionRecordError):
+        RunContext("run", "A", "0", "")

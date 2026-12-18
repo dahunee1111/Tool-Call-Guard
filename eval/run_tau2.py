@@ -1,0 +1,214 @@
+"""우리 LangGraph 에이전트로 τ²-bench를 실행한다 (9번 3단계).
+
+사용법 (저장소 루트에서):
+    PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition A -- \\
+        --domain airline --task-split-name train --communicate-scorer substring \\
+        --agent-llm <모델> --agent-llm-args '{...}' --user-llm <모델> --user-llm-args '{...}' \\
+        --task-ids 0 1 --num-trials 1 --save-to <실행 이름> [--dry-run]
+
+`--` 뒤는 `tau2 run`의 인자 그대로다. 이 스크립트가 하는 일:
+1. 인자를 확인한다 (CLAUDE.md 절대 규칙 6, 7: substring 채점, train 분할. 시험 집합 과제 거부.
+   --save-to 필수, 이어서 실행(resume) 금지, --workers 금지). 커밋하지 않은 변경이 있으면 거부한다
+   (--dry-run과 --allow-dirty는 예외). 실행 설정 파일의 커밋이 실제 실행 코드와 같게 하기 위해서다.
+   Windows에서 UTF-8 모드(PYTHONUTF8=1)가 아니면 거부한다 (--dry-run은 예외). τ²-bench가 결과 파일을
+   저장할 때 cp949 인코딩 오류가 나서, 모델을 다 부른 뒤에 실패하기 때문이다.
+2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
+3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
+   (판정 기록은 같은 폴더의 decisions.jsonl).
+4. `--agent tcg_langgraph`를 붙여 τ²-bench CLI(tau2.cli.main)를 그대로 부른다.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS
+from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, configure, register
+from eval.splits import REPO_ROOT, SplitError, dev_task_ids
+from tool_call_guard.airline.gates import ALL_GATES
+from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
+from tool_call_guard.core import GateRegistry, StateFailurePolicy
+
+GUARD_DIR = "tool_call_guard"
+
+
+class RunConfigError(Exception):
+    """실행 인자가 프로젝트 규칙에 맞지 않는다."""
+
+
+def parse_tau2_args(tau2_argv: list[str]) -> argparse.Namespace:
+    from tau2.cli import add_run_args
+
+    parser = argparse.ArgumentParser(prog="tau2 run", add_help=False)
+    add_run_args(parser)
+    return parser.parse_args(tau2_argv)
+
+
+def validate(tau2_argv: list[str], args: argparse.Namespace) -> None:
+    if any(a == "--agent" or a.startswith("--agent=") for a in tau2_argv):
+        raise RunConfigError("--agent는 주지 않는다. 이 스크립트가 --agent tcg_langgraph를 붙인다.")
+    if args.domain != ["airline"]:
+        raise RunConfigError(f"항공 도메인만 지원한다: {args.domain}")
+    if args.communicate_scorer != "substring":
+        raise RunConfigError("--communicate-scorer substring이 필요하다 (CLAUDE.md 절대 규칙 6)")
+    if args.task_split_name != "train":
+        raise RunConfigError("개발 실행에는 --task-split-name train이 필요하다 (CLAUDE.md 절대 규칙 7)")
+    if not args.save_to:
+        raise RunConfigError("--save-to가 필요하다 (실행 설정 파일과 판정 기록을 결과 옆에 두기 위해)")
+    if args.workers:
+        raise RunConfigError("--workers는 쓸 수 없다. 에이전트 등록이 다른 프로세스에 보이지 않는다.")
+    if args.task_ids:
+        dev_task_ids(args.task_ids)  # 시험 집합 과제나 모르는 ID가 섞이면 예외
+
+
+def build_registry() -> GateRegistry:
+    registry = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.RAISE)
+    for gate in ALL_GATES:
+        registry.register(gate)
+    return registry
+
+
+def our_commit() -> tuple[str | None, bool | None]:
+    """(커밋 해시, 커밋하지 않은 변경이 있는가)."""
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    return head.stdout.strip() or None, bool(status.stdout.strip())
+
+
+def tau2_commit() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT / "external" / "tau2-bench", capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip() or None
+
+
+def run_settings(
+    *, condition: str, max_replans: int, tau2_argv: list[str], args: argparse.Namespace, registry: GateRegistry
+) -> dict[str, Any]:
+    commit, dirty = our_commit()
+    spec = CONDITIONS[condition]
+    return {
+        "run_name": args.save_to,
+        "condition": condition,
+        "mode": spec.mode.value,
+        "feedback_level": spec.feedback_level.value if spec.feedback_level else None,
+        "agent": AGENT_NAME,
+        "agent_llm": args.agent_llm,
+        "agent_llm_args": args.agent_llm_args,
+        "user": args.user,
+        "user_llm": args.user_llm,
+        "user_llm_args": args.user_llm_args,  # None이면 τ²-bench 기본값. 실제 값은 결과 파일의 info에 있다
+        "max_replans": max_replans,
+        "max_steps": args.max_steps,
+        "num_trials": args.num_trials,
+        "seed": args.seed,
+        "task_split_name": args.task_split_name,
+        "task_ids": args.task_ids,
+        "communicate_scorer": args.communicate_scorer,
+        "max_concurrency": args.max_concurrency,
+        "max_retries": args.max_retries,
+        "state_failure_policy": registry.on_state_unavailable.value,
+        "gates": sorted(f"{g.gate_id}@{g.version}" for g in ALL_GATES),
+        "gate_set_fingerprint": registry.fingerprint(),
+        "our_commit": commit,
+        "our_commit_dirty": dirty,
+        "tau2_commit": tau2_commit(),
+        "langgraph_version": importlib.metadata.version("langgraph"),
+        "tau2_argv": tau2_argv,
+        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def utf8_ready() -> bool:
+    """τ²-bench가 결과 파일을 저장할 수 있는가. Windows에서는 UTF-8 모드여야 한다 (CLAUDE.md 작업 방식)."""
+    return sys.platform != "win32" or bool(sys.flags.utf8_mode)
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--" not in argv:
+        print("사용법: python -m eval.run_tau2 --condition <A|C|D|E> [--max-replans N] -- <tau2 run 인자>", file=sys.stderr)
+        return 2
+    split_at = argv.index("--")
+    ours, tau2_argv = argv[:split_at], argv[split_at + 1 :]
+
+    parser = argparse.ArgumentParser(description="우리 LangGraph 에이전트로 τ²-bench 실행")
+    parser.add_argument("--condition", required=True, choices=IMPLEMENTED_CONDITIONS)
+    parser.add_argument("--max-replans", type=int, default=DEFAULT_MAX_REPLANS)
+    parser.add_argument(
+        "--allow-dirty", action="store_true",
+        help="커밋하지 않은 변경이 있어도 실행한다 (실행 설정 파일에 기록된다). 측정에는 쓰지 않는다.",
+    )
+    opts = parser.parse_args(ours)
+
+    from tau2.utils.utils import DATA_DIR
+
+    try:
+        args = parse_tau2_args(tau2_argv)
+        validate(tau2_argv, args)
+    except (RunConfigError, SplitError) as e:
+        parser.exit(1, f"실행 거부: {type(e).__name__}: {e}\n")
+
+    run_dir = Path(DATA_DIR) / "simulations" / args.save_to
+    guard_dir = run_dir / GUARD_DIR
+    if not args.dry_run and run_dir.exists():
+        parser.exit(1, f"실행 거부: 결과 폴더가 이미 있다 (이어서 실행하지 않는다): {run_dir}\n")
+
+    registry = build_registry()
+    settings = run_settings(
+        condition=opts.condition, max_replans=opts.max_replans, tau2_argv=tau2_argv, args=args, registry=registry
+    )
+    settings["allow_dirty"] = opts.allow_dirty
+    if settings["our_commit_dirty"] is not False and not (args.dry_run or opts.allow_dirty):
+        reason = "커밋하지 않은 변경이 있다" if settings["our_commit_dirty"] else "git 상태를 확인하지 못했다"
+        parser.exit(1, f"실행 거부: {reason}. 커밋한 뒤 실행하거나, 개발 확인용이면 --allow-dirty를 준다.\n")
+    if not args.dry_run and not utf8_ready():
+        parser.exit(1, "실행 거부: Windows에서는 PYTHONUTF8=1을 붙여 실행한다 (결과 파일 저장 중 cp949 오류 방지).\n")
+    configure(
+        RunSettings(
+            run_name=args.save_to,
+            condition=opts.condition,
+            registry=registry,
+            decision_log_path=guard_dir / "decisions.jsonl",
+            our_commit=settings["our_commit"],
+            max_replans=opts.max_replans,
+        )
+    )
+    register()
+
+    if not args.dry_run:
+        guard_dir.mkdir(parents=True)
+        (guard_dir / "run_settings.json").write_text(
+            json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    else:
+        print("[dry-run] 실행 설정 (저장하지 않음):")
+        print(json.dumps(settings, ensure_ascii=False, indent=2))
+
+    from tau2.cli import main as tau2_main
+
+    sys.argv = ["tau2", "run", "--agent", AGENT_NAME, *tau2_argv]
+    try:
+        tau2_main()
+    finally:
+        configure(None)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

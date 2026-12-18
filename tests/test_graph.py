@@ -9,6 +9,7 @@ from tau2.utils.errors import NonRetryableError
 from agents.graph import (
     CONDITIONS,
     DEFAULT_MAX_REPLANS,
+    NO_TOOLS_FALLBACK_TEXT,
     REJECTED_TEXT,
     WITHHELD_TEXT,
     LoopContext,
@@ -86,7 +87,7 @@ def context(model, condition="E", reg=None, state=None, log=None, **kwargs):
         registry=reg or registry(),
         state_reader=state or FakeAirlineState(reservations={"RES001": reservation(cabin="basic_economy")}),
         model=model,
-        run_context=RunContext("run", condition, "0", 0),
+        run_context=RunContext("run", condition, "0", "sim-test"),
         decision_log=log,
         turn=1,
         **kwargs,
@@ -268,13 +269,38 @@ def test_measurement_state_failure_becomes_non_retryable():
         )
 
 
-def test_tool_call_from_no_tools_call_is_a_bug():
+def test_tool_call_from_no_tools_call_is_stripped_with_fallback_text(tmp_path):
+    """tool_choice="none"이 무시돼 도구 호출이 오면 실행을 멈추지 않고 떼어 낸다. 글이 없으면 고정 문장."""
+    log = DecisionLog(tmp_path / "d.jsonl")
     model = ScriptedModel(
         reply(tc("cancel_reservation", reservation_id="BAD")),
         reply(tc("cancel_reservation", "t9", reservation_id="BAD")),
     )
-    with pytest.raises(NonRetryableError, match="도구 없이"):
-        run(model, "E", max_replans=0)
+    result = run(model, "E", max_replans=0, log=log)
+    assert result.final.tool_calls is None
+    assert result.final.content == NO_TOOLS_FALLBACK_TEXT
+    guard = result.final.raw_data["tool_call_guard"]
+    assert guard["no_tools_violation"] is True and guard["used_fallback_text"] is True
+    assert guard["dropped_tool_calls"] == [{"id": "t9", "name": "cancel_reservation", "arguments": {"reservation_id": "BAD"}}]
+    # 떼어 낸 호출은 판정 기록에 남기지 않는다 (게이트에 내지 않았다). 첫 차단 1건만 있다.
+    assert [r.call_id for r in log.read()] == ["t1"]
+    assert result.final.cost == pytest.approx(0.002)  # 두 호출 모두 합산
+
+
+def test_no_tools_violation_keeps_model_text():
+    model = ScriptedModel(
+        reply(tc("cancel_reservation", reservation_id="BAD")),
+        reply(tc("cancel_reservation", "t9", reservation_id="BAD"), content="I cannot cancel it."),
+    )
+    result = run(model, "E", max_replans=0)
+    assert result.final.content == "I cannot cancel it." and result.final.tool_calls is None
+    guard = result.final.raw_data["tool_call_guard"]
+    assert guard["no_tools_violation"] is True and guard["used_fallback_text"] is False
+
+
+def test_normal_turn_has_no_violation_fields_set():
+    guard = run(ScriptedModel(reply(content="hi"))).final.raw_data["tool_call_guard"]
+    assert guard["no_tools_violation"] is False and guard["dropped_tool_calls"] == [] and guard["used_fallback_text"] is False
 
 
 def test_recursion_limit_is_just_above_longest_path():
