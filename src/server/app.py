@@ -65,6 +65,7 @@ def create_app(service: GuardService, store: Store) -> FastAPI:
             "on_gate_error": cfg.on_gate_error.value,
             "on_undecidable": cfg.on_undecidable.value,
             "approval_tools": sorted(cfg.approval_tools),
+            "on_unknown_tool": cfg.on_unknown_tool.value,
             "source": cfg.source.value,
             "our_commit": service.our_commit,
         }
@@ -82,6 +83,12 @@ def create_app(service: GuardService, store: Store) -> FastAPI:
                 arguments=body.call.arguments, error=out.guard_error, detail=out.guard_error_detail,
                 on_gate_error=cfg.on_gate_error.value, verdict=out.verdict.value,
             )
+        if out.unknown_tool:
+            store.add_unknown_tool_call(
+                run_name=ctx.run_name, session_id=ctx.session_id, tool_name=call.name, call_id=call.call_id,
+                arguments=body.call.arguments, on_unknown_tool=cfg.on_unknown_tool.value, mode=cfg.mode.value,
+                verdict=out.verdict.value,
+            )
         if out.record is not None:
             decision_id = store.add_decision(out.record, out.verdict.value)
             if out.verdict is Verdict.NEEDS_APPROVAL:
@@ -97,7 +104,8 @@ def create_app(service: GuardService, store: Store) -> FastAPI:
                 for r in (decision.undecidable_results if decision else ())
             ],
             "message": out.message,
-            "guard_error": out.guard_error is not None,  # 자세한 내용은 내보내지 않는다 (guard_errors 표에만)
+            "guard_error": out.guard_error is not None,
+            "unknown_tool": out.unknown_tool,  # 자세한 내용은 내보내지 않는다 (guard_errors 표에만)
             "decision_id": decision_id,
             "approval_id": approval_id,
             "approval_reasons": list(out.approval_reasons),

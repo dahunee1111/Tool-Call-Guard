@@ -3,7 +3,7 @@
 - tools/list: upstream 목록을 그대로 전달한다.
 - tools/call: 판정 서비스로 판정한다 (작업 스레드, bridge.run_check).
     허용 → upstream에 전달하고 그 결과를 그대로 돌려준다.
-    차단 → upstream에 보내지 않고 is_error 결과로 이유를 돌려준다.
+    차단 → upstream에 보내지 않고 is_error 결과로 이유를 돌려준다. 모르는 도구(읽기·쓰기 목록 밖)도 기본은 차단이다.
     승인 필요 → 뼈대에는 승인 대기가 없다. 보내지 않고 is_error로 알린다 (25-27일차).
 - 판정 기록은 이벤트 루프 쪽에서, run_check가 돌려준 결과로만 쓴다. 제한 시간으로 버린 작업 스레드의
   결과는 기록되지 않는다.
@@ -48,6 +48,7 @@ class ProxyConfig:
 class Recorder(Protocol):
     def decision(self, record: DecisionRecord, verdict: str) -> None: ...
     def guard_error(self, entry: dict[str, Any]) -> None: ...
+    def unknown_tool(self, entry: dict[str, Any]) -> None: ...
 
 
 class StoreRecorder:
@@ -61,6 +62,9 @@ class StoreRecorder:
 
     def guard_error(self, entry: dict[str, Any]) -> None:
         self.store.add_guard_error(**entry)
+
+    def unknown_tool(self, entry: dict[str, Any]) -> None:
+        self.store.add_unknown_tool_call(**entry)
 
 
 def _error_result(text: str) -> types.CallToolResult:
@@ -102,6 +106,13 @@ class GuardProxy:
                 "tool_name": call.name, "call_id": call.call_id, "arguments": call.arguments,
                 "error": outcome.guard_error, "detail": outcome.guard_error_detail,
                 "on_gate_error": self.service.config.on_gate_error.value, "verdict": outcome.verdict.value,
+            })
+        if outcome.unknown_tool:
+            cfg = self.service.config
+            self.recorder.unknown_tool({
+                "run_name": self.config.run_name, "session_id": self.config.session_id,
+                "tool_name": call.name, "call_id": call.call_id, "arguments": call.arguments,
+                "on_unknown_tool": cfg.on_unknown_tool.value, "mode": cfg.mode.value, "verdict": outcome.verdict.value,
             })
         if outcome.record is not None:
             self.recorder.decision(outcome.record, outcome.verdict.value)

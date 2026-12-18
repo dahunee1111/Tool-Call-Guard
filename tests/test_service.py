@@ -13,7 +13,7 @@ from tool_call_guard.core import GateRegistry, Mode, StateFailurePolicy, ToolCal
 from tool_call_guard.feedback import BLOCKED_TEXT, FeedbackLevel
 from tool_call_guard.log import DecisionRecordError, RunContext
 from tool_call_guard.service import (
-    GUARD_ERROR_TEXT, CheckRequestContext, GuardService, OnGateError, OnUndecidable, ServiceConfig,
+    GUARD_ERROR_TEXT, UNKNOWN_TOOL_TEXT, CheckRequestContext, GuardService, OnGateError, OnUndecidable, ServiceConfig,
     ServiceConfigError, Verdict,
 )
 
@@ -122,7 +122,7 @@ def test_approval_tools_must_be_write_tools():
 def test_service_refuses_measurement_registry_and_source():
     reg = GateRegistry({"cancel_reservation"}, on_state_unavailable=StateFailurePolicy.RAISE)
     with pytest.raises(ServiceConfigError, match="UNDECIDABLE"):
-        GuardService(reg, lambda: None, ServiceConfig())
+        GuardService(reg, lambda: None, ServiceConfig(), read_tools=frozenset())
     with pytest.raises(ServiceConfigError, match="measurement"):
         ServiceConfig(source="measurement")
 
@@ -168,3 +168,33 @@ def test_snapshot_caller_is_read_only_and_maps_missing_to_not_found():
     for name, args in (("get_user_details", {"user_id": "u"}), ("get_flight_status", {"flight_number": "F1", "date": "2024-05-02"})):
         with pytest.raises(NotFound):
             caller(name, args)
+
+
+# ---------------------------------------------------------------- 모르는 도구 (읽기·쓰기 목록 밖)
+
+
+def test_unknown_tool_is_blocked_by_default_without_gate_record():
+    out = service().check(ToolCall("delete_user_account", {"user_id": "u"}), CTX)
+    assert out.verdict is Verdict.BLOCK and out.unknown_tool and out.message == UNKNOWN_TOOL_TEXT
+    assert not out.checked and out.record is None and out.decision is None
+
+
+def test_unknown_tool_can_be_forwarded_and_record_mode_never_blocks():
+    out = service(on_unknown_tool="forward").check(ToolCall("delete_user_account", {}), CTX)
+    assert out.verdict is Verdict.ALLOW and out.unknown_tool
+    out = service(mode="record").check(ToolCall("delete_user_account", {}), CTX)
+    assert out.verdict is Verdict.ALLOW and out.unknown_tool
+
+
+def test_known_non_write_tools_pass_without_unknown_flag():
+    for name in ("calculate", "transfer_to_human_agents", "search_direct_flight"):
+        out = service().check(ToolCall(name, {}), CTX)
+        assert out.verdict is Verdict.ALLOW and not out.unknown_tool and not out.checked
+
+
+def test_read_and_write_lists_must_not_overlap():
+    reg = GateRegistry({"cancel_reservation"}, on_state_unavailable=StateFailurePolicy.UNDECIDABLE)
+    with pytest.raises(ServiceConfigError, match="같이"):
+        GuardService(reg, lambda: None, ServiceConfig(), read_tools=frozenset({"cancel_reservation"}))
+    with pytest.raises(ValueError):
+        ServiceConfig(on_unknown_tool="maybe")

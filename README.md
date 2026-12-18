@@ -1,5 +1,7 @@
 # Tool Call Guard
 
+[![tests](https://github.com/dahunee1111/Tool-Call-Guard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/dahunee1111/Tool-Call-Guard/actions/workflows/tests.yml)
+
 도구 호출 에이전트가 규칙을 어기는 호출을 하려는 순간, 실행 전에 막고 이유와 수정 힌트를 돌려주는 가드 계층.
 
 > 상태: 1일차 준비 중 (2026-12-18 시작, 2027-01-16 종료 예정)

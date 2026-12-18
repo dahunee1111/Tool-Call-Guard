@@ -394,8 +394,13 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 | 재생 | 기본은 기록 모드 재생(a): 기록된 호출을 모두 실행하고 막았을 것만 기록한다. 차단 모드 재생(b)은 25-27일차에 시간이 남으면 "diverged" 표시와 함께. 모델을 부르지 않는다. |
 | 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). |
 | 의존성 | `service` dependency group (fastapi, uvicorn, httpx, mcp==2.3.0). fastapi, uvicorn, httpx는 τ²-bench 고정 버전과 같다. mcp 추가로 `uv.lock`에 패키지 10개가 새로 생겼고, 기존 패키지 버전은 바뀌지 않았다. |
+| 모르는 도구 | 항공 도구는 쓰기 목록(`AIRLINE_WRITE_TOOLS`, 6개)과 읽기 목록(`AIRLINE_READ_TOOLS`, READ 6개와 GENERIC 2개)으로 나눠 명시한다. 둘을 합치면 고정 커밋의 τ²-bench 항공 도구 14개와 같고, 쓰기 목록은 τ²-bench가 WRITE로 표시한(`mutates_state=True`) 도구와 같다 (`tests/test_airline_tool_lists.py`). 두 목록 밖의 도구는 `on_unknown_tool`(기본 `block`)을 따른다. 쓰기 목록 밖을 모두 읽기로 보면, upstream에 새 쓰기 도구가 생겼을 때 검사 없이 지나가기 때문이다. 게이트를 돌지 않았으므로 판정 기록이 아니라 `unknown_tool_calls` 표에 남긴다 (막든 전달하든). 기록 모드에서는 막지 않는다. 서버 `/v1/check`와 프록시가 같은 설정을 쓴다. 측정은 τ²-bench가 도구를 정하므로 이 설정을 쓰지 않고, 같은 테스트가 쓰기 목록을 지킨다. |
 | 이번에 만들지 않는 것 | `/v1/runs/import`, 재생 실행기, Docker, 승인 시간 초과, 운영자 화면, 서버의 실제 MCP 상태 소스, 프록시의 승인 대기. |
 | 기록의 커밋 | `tool_call_guard.provenance.repo_commit()`: 작업 폴더가 아니라 패키지가 든 저장소에서 git을 부른다. 저장소 최상위가 아니면 None. |
+
+### CI (2026-12-18)
+
+`.github/workflows/tests.yml`: push와 PR마다 Ubuntu와 Windows에서 전체 테스트(`uv sync --frozen` 뒤 `pytest`)를 돌린다. `PYTHONUTF8=1`. τ²-bench는 `eval/tau2_version.py`의 고정 커밋을 받아 `external/tau2-bench`에 둔다. 모델 API와 비밀 값을 쓰지 않는다 (τ²-bench 실행 테스트는 모델 호출을 가짜로 바꾼다). 외부 액션은 커밋 해시로, uv는 버전으로 고정한다.
 
 ### MCP 프록시 (2026-12-18 승인, 뼈대)
 

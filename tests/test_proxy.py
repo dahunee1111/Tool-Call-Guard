@@ -131,6 +131,19 @@ def test_needs_approval_is_not_forwarded():
     assert result.is_error and text(result) == APPROVAL_UNAVAILABLE_TEXT and up.writes() == []
 
 
+def test_unknown_tool_is_blocked_before_upstream_by_default():
+    result, up, rec = run_proxy(call("delete_user_account", user_id="u_1"))
+    assert result.is_error and "not on the guard's list" in text(result)
+    assert up.calls == [] and rec.decisions == []
+    assert rec.unknown[0]["tool_name"] == "delete_user_account" and rec.unknown[0]["verdict"] == "block"
+
+
+def test_unknown_tool_forward_setting_reaches_upstream_and_is_logged():
+    result, up, rec = run_proxy(call("delete_user_account", user_id="u_1"), on_unknown_tool="forward")
+    assert not result.is_error and up.writes() == ["delete_user_account"]
+    assert rec.unknown[0]["verdict"] == "allow" and rec.decisions == []
+
+
 # ---------------------------------------------------------------- 읽기 실패와 멈춤 없음
 
 
@@ -245,9 +258,11 @@ def test_proxy_settings(tmp_path):
     cfg.write_text(json.dumps({"run_name": "d", "upstream": {"command": "x"}, "mode": "record"}), encoding="utf-8")
     s = load_settings(cfg)
     assert s.service.mode.value == "record" and s.service.on_gate_error.value == "fail_closed"
+    assert s.service.on_unknown_tool.value == "block"
     assert (s.proxy.read_timeout, s.proxy.check_timeout) == (5.0, 15.0)
     for bad in ({"run_name": "d"}, {"run_name": "d", "upstream": {"command": "x"}, "feedbak": 1},
-                {"run_name": "d", "upstream": {"command": "x"}, "read_timeout": 20}):
+                {"run_name": "d", "upstream": {"command": "x"}, "read_timeout": 20},
+                {"run_name": "d", "upstream": {"command": "x"}, "on_unknown_tool": "maybe"}):
         cfg.write_text(json.dumps(bad), encoding="utf-8")
         with pytest.raises(ProxyConfigError):
             load_settings(cfg)

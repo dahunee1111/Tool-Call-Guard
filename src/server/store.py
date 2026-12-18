@@ -5,6 +5,8 @@
   측정의 판정 기록(JSON Lines)과 형식이 하나다. 서버가 붙이는 것은 id와 verdict뿐이다.
 - approvals: 사람 승인 대기열. 판정 하나에 승인 하나.
 - guard_errors: 게이트 예외 등 판정이 끝까지 돌지 못한 경우. 응답에는 내보내지 않는 자세한 내용도 남긴다.
+- unknown_tool_calls: 읽기 목록에도 쓰기 목록에도 없는 도구의 호출 (on_unknown_tool). 게이트를 돌지 않았으므로
+  판정 기록이 아니다. 막았든 전달했든 남긴다.
 
 모델 메시지, 대화 내용, API 키는 저장하지 않는다.
 
@@ -63,6 +65,12 @@ class Store:
                 " id INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at TEXT NOT NULL, run_name TEXT, session_id TEXT,"
                 " tool_name TEXT NOT NULL, call_id TEXT, arguments TEXT NOT NULL, error TEXT NOT NULL, detail TEXT,"
                 " on_gate_error TEXT NOT NULL, verdict TEXT NOT NULL)"
+            )
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS unknown_tool_calls ("
+                " id INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at TEXT NOT NULL, run_name TEXT, session_id TEXT,"
+                " tool_name TEXT NOT NULL, call_id TEXT, arguments TEXT NOT NULL, on_unknown_tool TEXT NOT NULL,"
+                " mode TEXT NOT NULL, verdict TEXT NOT NULL)"
             )
             # 같은 DB 파일을 필드가 다른 코드로 열면 바로 알 수 있게 한다
             have = [r[1] for r in self._conn.execute("PRAGMA table_info(decisions)")][2:]
@@ -190,4 +198,24 @@ class Store:
     def list_guard_errors(self) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute("SELECT * FROM guard_errors ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    # ---------------------------------------------------------------- 모르는 도구
+
+    def add_unknown_tool_call(
+        self, *, run_name: str, session_id: str, tool_name: str, call_id: str | None, arguments: dict,
+        on_unknown_tool: str, mode: str, verdict: str,
+    ) -> int:
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "INSERT INTO unknown_tool_calls (recorded_at, run_name, session_id, tool_name, call_id, arguments,"
+                " on_unknown_tool, mode, verdict) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (_now(), run_name, session_id, tool_name, call_id, json.dumps(arguments, ensure_ascii=False, default=str),
+                 on_unknown_tool, mode, verdict),
+            )
+            return int(cur.lastrowid)
+
+    def list_unknown_tool_calls(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM unknown_tool_calls ORDER BY id").fetchall()
         return [dict(r) for r in rows]

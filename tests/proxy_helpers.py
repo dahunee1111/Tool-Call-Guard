@@ -18,6 +18,8 @@ from mcp.server import Server
 from tool_call_guard.core import GateResult
 
 WRITE_TOOLS = ("cancel_reservation", "update_reservation_baggages", "update_reservation_passengers")
+# 항공 도구 목록에 없는 도구 (upstream에 새로 생긴 쓰기 도구 흉내)
+UNKNOWN_TOOLS = ("delete_user_account",)
 READ_TOOLS = ("get_user_details", "get_reservation_details", "get_flight_status")
 
 
@@ -33,20 +35,20 @@ class FakeAirlineUpstream:
         self.read_errors = read_errors or {}  # 읽기 도구 이름 → 돌려줄 is_error 본문
 
     def writes(self) -> list[str]:
-        return [name for name, _ in self.calls if name in WRITE_TOOLS]
+        return [name for name, _ in self.calls if name in WRITE_TOOLS or name in UNKNOWN_TOOLS]
 
     def server(self) -> Server:
         return Server("fake-airline", on_list_tools=self._list, on_call_tool=self._call)
 
     async def _list(self, ctx, params) -> types.ListToolsResult:
         return types.ListToolsResult(tools=[
-            types.Tool(name=n, description=n, input_schema={"type": "object"}) for n in (*READ_TOOLS, *WRITE_TOOLS)
+            types.Tool(name=n, description=n, input_schema={"type": "object"}) for n in (*READ_TOOLS, *WRITE_TOOLS, *UNKNOWN_TOOLS)
         ])
 
     async def _call(self, ctx, params) -> types.CallToolResult:
         args = dict(params.arguments or {})
         self.calls.append((params.name, args))
-        if params.name in WRITE_TOOLS:
+        if params.name in WRITE_TOOLS or params.name in UNKNOWN_TOOLS:
             return _text(json.dumps({"ok": params.name}))
         if self.hang_reads:
             await anyio.sleep_forever()
@@ -96,9 +98,13 @@ class MemoryRecorder:
     def __init__(self):
         self.decisions: list[tuple[Any, str]] = []
         self.errors: list[dict[str, Any]] = []
+        self.unknown: list[dict[str, Any]] = []
 
     def decision(self, record, verdict):
         self.decisions.append((record, verdict))
 
     def guard_error(self, entry):
         self.errors.append(entry)
+
+    def unknown_tool(self, entry):
+        self.unknown.append(entry)
