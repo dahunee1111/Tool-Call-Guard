@@ -61,7 +61,9 @@ def retried_run(tmp_path, monkeypatch):
     sims = list(results.simulations)
     task0 = next(i for i, s in enumerate(sims) if str(s.task_id) == "0")
     sims[task0] = sims[task0].model_copy(update={"messages": [UserMessage(role="user", content="cancel"), out1, UserMessage(role="user", content="thanks"), out2]})
-    results = results.model_copy(update={"simulations": sims})
+    # 결과 파일의 에이전트 이름을 우리 에이전트로 (원래 파일은 내장 에이전트 실행이다)
+    info = results.info.model_copy(update={"agent_info": results.info.agent_info.model_copy(update={"implementation": "tcg_langgraph"})})
+    results = results.model_copy(update={"simulations": sims, "info": info})
     records = DecisionLog(settings.decision_log_path).read()
     return results, records, first.sim_id, second.sim_id
 
@@ -93,13 +95,33 @@ def test_trial_number_comes_from_results_via_sim_id(retried_run):
     assert sim_id_of(sim) == live_sim
 
 
-def test_summary_includes_guard_and_requires_decisions(retried_run):
+def settings_for(records, **overrides):
+    """retried_run에 맞는 실행 설정 파일 내용."""
+    base = {
+        "run_name": "run", "agent": "tcg_langgraph", "condition": "A", "wiring_check": False, "wiring_gates": [],
+        "gates": ["test_block_cancel@1"], "gate_set_fingerprint": records[0].gate_set_fingerprint,
+        "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
+    }
+    return {**base, **overrides}
+
+
+@pytest.fixture
+def test_gate_is_measurement_gate(monkeypatch):
+    """테스트 게이트를 측정용 목록에 있는 것으로 친다 (2겹 검사를 통과시키기 위해)."""
+    import eval.records as records_module
+
+    monkeypatch.setattr(records_module, "measurement_gate_ids", lambda: {"test_block_cancel"})
+
+
+def test_summary_includes_guard_and_requires_decisions(retried_run, test_gate_is_measurement_gate):
     results, records, _, _ = retried_run
-    summary = summarize_results(results, run_name="s", condition="A", source_path=FIXTURE, decisions=records)
+    settings = settings_for(records)
+    summary = summarize_results(results, run_name="s", condition="A", source_path=FIXTURE, decisions=records, run_settings=settings)
     data = summary.to_dict()
     assert data["guard"]["aggregate"]["discarded_records"] == 2
+    assert data["measurement"] is True
     with pytest.raises(RecordError, match="판정 기록이 필요"):
-        summarize_results(results, run_name="s", condition="A", source_path=FIXTURE)
+        summarize_results(results, run_name="s", condition="A", source_path=FIXTURE, run_settings=settings)
     with pytest.raises(RecordError, match="없어야"):
         summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE, decisions=records)
 

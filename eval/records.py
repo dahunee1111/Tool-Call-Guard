@@ -30,6 +30,8 @@ from eval.splits import REPO_ROOT, Split, assert_dev_only
 # 집계에서 받아들이는 조건 이름. tau2_llm_agent는 τ²-bench 내장 에이전트(참고값)다.
 CONDITIONS = ("A", "B", "C", "D", "E", "tau2_llm_agent")
 GUARDED_CONDITIONS = ("A", "B", "C", "D", "E")  # 우리 에이전트(LangGraph 루프)로 돈 조건
+OUR_AGENT = "tcg_langgraph"  # agents.tau2_agent.AGENT_NAME (결과 파일 info.agent_info.implementation)
+BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트 (조건 tau2_llm_agent, 참고값)
 NEAR_CONTEXT_RATIO = 0.95
 PASS_THRESHOLD = 1.0 - 1e-6
 
@@ -116,6 +118,9 @@ class RunSummary:
     trials: list[TrialRecord]
     retries: list[RetryEvent] | None  # None = 재시도 로그를 받지 못함 (0회와 구별)
     guard: dict[str, Any] | None = None  # 가드 관련 수 (eval.guard_stats). 내장 에이전트(참고값)는 None
+    # False: 배선 확인 실행(측정 결과 아님). 결과표에 쓰지 않고 results/에 저장하지 않는다.
+    measurement: bool = True
+    gate_set_fingerprint: str | None = None  # 실행 설정 파일의 값 (우리 에이전트만)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -178,13 +183,25 @@ def _sum_usage(sim: SimulationRun, role: str) -> Usage:
         u = getattr(msg, "usage", None)
         if not u:
             continue
-        prompt = int(u.get("prompt_tokens") or 0)
-        usage.calls += 1
-        usage.prompt_tokens += prompt
+        usage.prompt_tokens += int(u.get("prompt_tokens") or 0)
         usage.completion_tokens += int(u.get("completion_tokens") or 0)
         usage.cost += float(getattr(msg, "cost", None) or 0.0)
-        usage.max_prompt_tokens = max(usage.max_prompt_tokens, prompt)
+        # 우리 에이전트의 메시지는 한 턴의 모델 호출(재계획 포함)을 합산한 값이다. 호출 수와 한 호출의 최대
+        # 입력 길이는 raw_data의 호출별 기록으로 센다. 합산값으로 세면 입력 길이를 부풀린다.
+        per_call = _per_call_usages(msg)
+        for cu in per_call if per_call is not None else [u]:
+            usage.calls += 1
+            usage.max_prompt_tokens = max(usage.max_prompt_tokens, int((cu or {}).get("prompt_tokens") or 0))
     return usage
+
+
+def _per_call_usages(msg) -> list | None:
+    """우리 에이전트 메시지면 모델 호출별 usage 목록, 아니면 None."""
+    raw = getattr(msg, "raw_data", None)
+    guard = raw.get("tool_call_guard") if isinstance(raw, dict) else None
+    if not isinstance(guard, dict) or "model_calls" not in guard:
+        return None
+    return [c.get("usage") for c in guard["model_calls"]]
 
 
 def _num_ctx(llm_args: dict[str, Any] | None) -> int | None:
@@ -270,14 +287,24 @@ def summarize_results(
     retry_log: str | None = None,
     split: Split | None = None,
     decisions: list | None = None,
+    run_settings: dict | None = None,
+    allow_wiring: bool = False,
 ) -> RunSummary:
-    """decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다."""
+    """decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다.
+
+    run_settings: 실행 설정 파일(run_settings.json)의 내용. 우리 에이전트(tcg_langgraph) 실행에는 반드시 준다.
+    allow_wiring: 배선 확인 실행을 요약한다. 그 요약은 measurement=False가 된다.
+    """
     if condition not in CONDITIONS:
         raise RecordError(f"알 수 없는 조건: {condition} (가능: {', '.join(CONDITIONS)})")
     if condition in GUARDED_CONDITIONS and decisions is None:
         raise RecordError(f"조건 {condition}에는 판정 기록이 필요하다")
     if condition not in GUARDED_CONDITIONS and decisions is not None:
         raise RecordError(f"조건 {condition}(내장 에이전트)에는 판정 기록이 없어야 한다")
+
+    measurement = check_run_identity(
+        results, condition=condition, decisions=decisions, run_settings=run_settings, allow_wiring=allow_wiring
+    )
 
     run_info = results.info
     scorer = run_info.communicate_scoring.scorer if run_info.communicate_scoring else None
@@ -307,7 +334,7 @@ def summarize_results(
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         source_file=source_label,
         source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),
-        tau2_commit=run_info.git_commit,
+        tau2_commit=resolve_tau2_commit(results, run_settings),
         our_commit=_our_commit(),
         agent_llm=getattr(agent_info, "llm", None),
         agent_llm_args=agent_args,
@@ -319,17 +346,111 @@ def summarize_results(
         task_ids=sorted(set(task_ids), key=task_ids.index),
         trials=[trial_record(sim, agent_num_ctx=agent_ctx, user_num_ctx=user_ctx) for sim in results.simulations],
         retries=parse_retry_log(retry_log) if retry_log is not None else None,
-        guard=_guard(results, decisions, condition) if decisions is not None else None,
+        guard=_guard(results, decisions, condition, run_settings) if decisions is not None else None,
+        measurement=measurement,
+        gate_set_fingerprint=run_settings.get("gate_set_fingerprint") if run_settings else None,
     )
 
 
-def _guard(results: Results, decisions: list, condition: str) -> dict[str, Any]:
+def resolve_tau2_commit(results: Results, run_settings: dict | None) -> str | None:
+    """요약에 적을 τ²-bench 커밋.
+
+    결과 파일의 info.git_commit은 실행한 폴더의 커밋이라 믿지 않는다 (eval/tau2_version.py).
+    - 우리 에이전트: 실행 설정 파일의 tau2_commit(실행 스크립트가 external/tau2-bench에서 읽은 값).
+      고정 커밋과 다르면 요약하지 않는다.
+    - 내장 에이전트: 실행 설정 파일이 없다. info.git_commit이 고정 커밋과 같을 때만(= external/tau2-bench에서
+      실행했을 때만) 그 값을 쓰고, 아니면 None(확인 못 함)으로 둔다.
+    """
+    from eval.tau2_version import TAU2_COMMIT
+
+    if run_settings is not None:
+        commit = run_settings.get("tau2_commit")
+        if commit != TAU2_COMMIT:
+            raise RecordError(f"실행 설정 파일의 τ²-bench 커밋이 고정 커밋이 아니다: {commit} (고정: {TAU2_COMMIT})")
+        return commit
+    commit = results.info.git_commit
+    return commit if commit == TAU2_COMMIT else None
+
+
+def measurement_gate_ids() -> set[str]:
+    from tool_call_guard.airline.gates import ALL_GATES
+
+    return {g.gate_id for g in ALL_GATES}
+
+
+def check_run_identity(
+    results: Results,
+    *,
+    condition: str,
+    decisions: list | None,
+    run_settings: dict | None,
+    allow_wiring: bool = False,
+) -> bool:
+    """이 결과를 요약해도 되는지 확인하고, 측정 결과인지(True) 배선 확인인지(False) 돌려준다.
+
+    에이전트는 결과 파일의 에이전트 이름으로 구분한다.
+    - 내장 에이전트(llm_agent): 실행 설정 파일과 판정 기록이 없다. 조건은 tau2_llm_agent.
+    - 우리 에이전트(tcg_langgraph): 실행 설정 파일이 반드시 있어야 한다. 배선 확인 실행은 두 겹으로 막는다.
+      1겹: 실행 설정 파일의 wiring_check, 또는 게이트 목록에 wiring_ 게이트가 있으면 거부.
+      2겹: 판정 기록의 게이트가 측정용 목록(ALL_GATES)에 없으면 거부.
+      그리고 판정 기록의 gate_set_fingerprint가 모두 같고 실행 설정 파일의 값과 같아야 한다 (배선 확인도).
+    """
+    from eval.wiring_gates import WIRING_PREFIX
+
+    agent = getattr(results.info.agent_info, "implementation", None)
+    if agent == BUILTIN_AGENT:
+        if condition in GUARDED_CONDITIONS:
+            raise RecordError(f"내장 에이전트({agent}) 결과를 조건 {condition}으로 요약할 수 없다 (조건 tau2_llm_agent)")
+        if run_settings is not None:
+            raise RecordError("내장 에이전트 결과에는 실행 설정 파일이 없어야 한다")
+        return True
+    if agent != OUR_AGENT:
+        raise RecordError(f"알 수 없는 에이전트: {agent} (가능: {OUR_AGENT}, {BUILTIN_AGENT})")
+
+    if condition not in GUARDED_CONDITIONS:
+        raise RecordError(f"우리 에이전트({agent}) 결과를 조건 {condition}으로 요약할 수 없다")
+    if run_settings is None:
+        raise RecordError(f"우리 에이전트({agent}) 실행에는 실행 설정 파일(run_settings.json)이 필요하다")
+    for key, expected in (("agent", OUR_AGENT), ("condition", condition)):
+        if run_settings.get(key) != expected:
+            raise RecordError(f"실행 설정 파일의 {key}가 맞지 않는다: {run_settings.get(key)!r} (기대: {expected!r})")
+
+    # 1겹: 실행 설정 파일
+    wiring_listed = [g for g in run_settings.get("gates", []) if g.startswith(WIRING_PREFIX)]
+    is_wiring = bool(run_settings.get("wiring_check")) or bool(wiring_listed)
+    if is_wiring and not allow_wiring:
+        raise RecordError(
+            f"배선 확인 실행이다 (wiring_check={run_settings.get('wiring_check')}, 게이트 {wiring_listed}). "
+            "측정 결과로 요약하지 않는다. 확인용으로 보려면 --wiring-check를 준다."
+        )
+
+    # 2겹: 판정 기록
+    decisions = decisions or []
+    used = {gr["gate_id"] for r in decisions for gr in r.gate_results}
+    foreign = sorted(used - measurement_gate_ids())
+    if foreign and not allow_wiring:
+        raise RecordError(f"판정 기록에 측정용 목록(ALL_GATES)에 없는 게이트가 있다: {foreign}. 측정 결과로 요약하지 않는다.")
+    fingerprints = sorted({r.gate_set_fingerprint for r in decisions})
+    if len(fingerprints) > 1:
+        raise RecordError(f"판정 기록의 게이트 묶음 지문이 여러 개다: {fingerprints}")
+    if fingerprints and fingerprints[0] != run_settings.get("gate_set_fingerprint"):
+        raise RecordError(
+            f"판정 기록의 게이트 묶음 지문({fingerprints[0]})이 실행 설정 파일의 값"
+            f"({run_settings.get('gate_set_fingerprint')})과 다르다"
+        )
+    return not (is_wiring or foreign)
+
+
+def _guard(results: Results, decisions: list, condition: str, run_settings: dict | None) -> dict[str, Any]:
     from eval.guard_stats import GuardStatsError, guard_stats
 
     try:
-        return guard_stats(results, decisions, condition=condition)
+        stats = guard_stats(results, decisions, condition=condition)
     except GuardStatsError as e:
         raise RecordError(f"판정 기록 집계 실패: {e}") from e
+    if run_settings is not None and stats["run_name"] is not None and stats["run_name"] != run_settings.get("run_name"):
+        raise RecordError(f"결과 파일의 실행 이름({stats['run_name']})이 실행 설정 파일({run_settings.get('run_name')})과 다르다")
+    return stats
 
 
 # ---------------------------------------------------------------- 집계

@@ -12,6 +12,8 @@
    (--dry-run과 --allow-dirty는 예외). 실행 설정 파일의 커밋이 실제 실행 코드와 같게 하기 위해서다.
    Windows에서 UTF-8 모드(PYTHONUTF8=1)가 아니면 거부한다 (--dry-run은 예외). τ²-bench가 결과 파일을
    저장할 때 cp949 인코딩 오류가 나서, 모델을 다 부른 뒤에 실패하기 때문이다.
+   external/tau2-bench가 고정 커밋(eval/tau2_version.py)이 아니면 거부한다.
+   --wiring-check(또는 배선 확인 게이트를 붙이는 --wiring-gate)를 주면 배선 확인 실행으로 표시한다.
 2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
 3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
    (판정 기록은 같은 폴더의 decisions.jsonl).
@@ -32,6 +34,8 @@ from typing import Any
 from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS
 from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, configure, register
 from eval.splits import REPO_ROOT, SplitError, dev_task_ids
+from eval.tau2_version import TAU2_COMMIT
+from eval.wiring_gates import WIRING_GATES, WIRING_PREFIX
 from tool_call_guard.airline.gates import ALL_GATES
 from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
 from tool_call_guard.core import GateRegistry, StateFailurePolicy
@@ -51,7 +55,9 @@ def parse_tau2_args(tau2_argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(tau2_argv)
 
 
-def validate(tau2_argv: list[str], args: argparse.Namespace) -> None:
+def validate(
+    tau2_argv: list[str], args: argparse.Namespace, *, wiring_gate: str | None = None, wiring_check: bool = False
+) -> None:
     if any(a == "--agent" or a.startswith("--agent=") for a in tau2_argv):
         raise RunConfigError("--agent는 주지 않는다. 이 스크립트가 --agent tcg_langgraph를 붙인다.")
     if args.domain != ["airline"]:
@@ -66,25 +72,51 @@ def validate(tau2_argv: list[str], args: argparse.Namespace) -> None:
         raise RunConfigError("--workers는 쓸 수 없다. 에이전트 등록이 다른 프로세스에 보이지 않는다.")
     if args.task_ids:
         dev_task_ids(args.task_ids)  # 시험 집합 과제나 모르는 ID가 섞이면 예외
+    if (wiring_check or wiring_gate is not None) and not args.save_to.startswith(WIRING_PREFIX):
+        raise RunConfigError(
+            f"배선 확인 실행(--wiring-check, --wiring-gate)은 --save-to가 {WIRING_PREFIX}로 시작해야 한다 (측정이 아님을 표시)"
+        )
 
 
-def build_registry() -> GateRegistry:
+def run_gates(wiring_gate: str | None = None) -> list:
+    """이 실행에 등록할 게이트: 측정용 ALL_GATES, 배선 확인이면 그 게이트를 더한다."""
+    gates = list(ALL_GATES)
+    if wiring_gate is not None:
+        gates.append(WIRING_GATES[wiring_gate]())
+    return gates
+
+
+def build_registry(wiring_gate: str | None = None) -> GateRegistry:
     registry = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.RAISE)
-    for gate in ALL_GATES:
+    for gate in run_gates(wiring_gate):
         registry.register(gate)
     return registry
 
 
-def our_commit() -> tuple[str | None, bool | None]:
-    """(커밋 해시, 커밋하지 않은 변경이 있는가)."""
+# 추적되지 않는 새 파일 중 실행 코드로 보는 것: 이 폴더 아래의 .py
+UNTRACKED_CODE_DIRS = ("src", "eval")
+
+
+def our_commit(root: Path = REPO_ROOT) -> tuple[str | None, bool | None]:
+    """(커밋 해시, 커밋하지 않은 변경이 있는가).
+
+    변경: 추적되는 파일의 변경, 그리고 src/와 eval/ 아래의 추적되지 않는 .py 파일.
+    (추적되지 않는 다른 파일, 예를 들어 결과 폴더나 메모는 실행 코드가 아니므로 보지 않는다.)
+    """
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+
     try:
-        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-        status = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
-        )
+        head = git("rev-parse", "HEAD")
+        tracked = git("status", "--porcelain", "--untracked-files=no")
+        untracked = git("status", "--porcelain", "--untracked-files=all", "--", *UNTRACKED_CODE_DIRS)
     except (OSError, subprocess.CalledProcessError):
         return None, None
-    return head.stdout.strip() or None, bool(status.stdout.strip())
+    new_code = [
+        line for line in untracked.splitlines() if line.startswith("?? ") and line.rstrip().strip('"').endswith(".py")
+    ]
+    return head.strip() or None, bool(tracked.strip()) or bool(new_code)
 
 
 def tau2_commit() -> str | None:
@@ -98,7 +130,14 @@ def tau2_commit() -> str | None:
 
 
 def run_settings(
-    *, condition: str, max_replans: int, tau2_argv: list[str], args: argparse.Namespace, registry: GateRegistry
+    *,
+    condition: str,
+    max_replans: int,
+    tau2_argv: list[str],
+    args: argparse.Namespace,
+    registry: GateRegistry,
+    wiring_gate: str | None = None,
+    wiring_check: bool = False,
 ) -> dict[str, Any]:
     commit, dirty = our_commit()
     spec = CONDITIONS[condition]
@@ -123,7 +162,10 @@ def run_settings(
         "max_concurrency": args.max_concurrency,
         "max_retries": args.max_retries,
         "state_failure_policy": registry.on_state_unavailable.value,
-        "gates": sorted(f"{g.gate_id}@{g.version}" for g in ALL_GATES),
+        "gates": sorted(f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)),
+        # 배선 확인 실행 표시. true면 요약 코드가 측정 결과로 집계하지 않는다.
+        "wiring_check": wiring_check or wiring_gate is not None,
+        "wiring_gates": [] if wiring_gate is None else [f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)[len(ALL_GATES):]],
         "gate_set_fingerprint": registry.fingerprint(),
         "our_commit": commit,
         "our_commit_dirty": dirty,
@@ -154,13 +196,21 @@ def main(argv: list[str] | None = None) -> int:
         "--allow-dirty", action="store_true",
         help="커밋하지 않은 변경이 있어도 실행한다 (실행 설정 파일에 기록된다). 측정에는 쓰지 않는다.",
     )
+    parser.add_argument(
+        "--wiring-gate", choices=sorted(WIRING_GATES),
+        help="배선 확인용 게이트를 붙인다 (eval/wiring_gates.py). 측정 결과로 집계되지 않는다. --save-to는 wiring_으로 시작해야 한다.",
+    )
+    parser.add_argument(
+        "--wiring-check", action="store_true",
+        help="게이트를 붙이지 않고 배선 확인 실행으로 표시한다. 측정 결과로 집계되지 않는다. --save-to는 wiring_으로 시작해야 한다.",
+    )
     opts = parser.parse_args(ours)
 
     from tau2.utils.utils import DATA_DIR
 
     try:
         args = parse_tau2_args(tau2_argv)
-        validate(tau2_argv, args)
+        validate(tau2_argv, args, wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check)
     except (RunConfigError, SplitError) as e:
         parser.exit(1, f"실행 거부: {type(e).__name__}: {e}\n")
 
@@ -169,11 +219,16 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run and run_dir.exists():
         parser.exit(1, f"실행 거부: 결과 폴더가 이미 있다 (이어서 실행하지 않는다): {run_dir}\n")
 
-    registry = build_registry()
+    registry = build_registry(opts.wiring_gate)
     settings = run_settings(
-        condition=opts.condition, max_replans=opts.max_replans, tau2_argv=tau2_argv, args=args, registry=registry
+        condition=opts.condition, max_replans=opts.max_replans, tau2_argv=tau2_argv, args=args, registry=registry,
+        wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check,
     )
     settings["allow_dirty"] = opts.allow_dirty
+    if settings["tau2_commit"] != TAU2_COMMIT:
+        parser.exit(
+            1, f"실행 거부: external/tau2-bench가 고정 커밋이 아니다: {settings['tau2_commit']} (고정: {TAU2_COMMIT})\n"
+        )
     if settings["our_commit_dirty"] is not False and not (args.dry_run or opts.allow_dirty):
         reason = "커밋하지 않은 변경이 있다" if settings["our_commit_dirty"] else "git 상태를 확인하지 못했다"
         parser.exit(1, f"실행 거부: {reason}. 커밋한 뒤 실행하거나, 개발 확인용이면 --allow-dirty를 준다.\n")
@@ -193,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.dry_run:
         guard_dir.mkdir(parents=True)
+        # 판정 기록 파일을 미리 만든다. 쓰기 호출이 한 번도 없던 실행(빈 파일)과 파일이 빠진 경우를 구분한다.
+        (guard_dir / "decisions.jsonl").touch()
         (guard_dir / "run_settings.json").write_text(
             json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

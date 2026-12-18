@@ -96,7 +96,7 @@ PYTHONUTF8=1 uv run tau2 run --domain airline --benchmark none --task-split-name
 - τ²-bench가 어떤 예외를 `infrastructure_error`로 분류하는지 코드로 확인했다: `NonRetryableError`를 뺀 모든 예외가 시행째 최대 3번 재시도되고, 끝내 실패하면 `infrastructure_error`가 된다. 오케스트레이터는 에이전트 예외를 잡지 않는다. 재시도 기록은 결과 파일에 남지 않는다. 오류 시행 규칙과 함께 design.md 측정 절에 적었다.
 - 시험 집합 동결 절차(`pre-test-freeze` 태그)를 CLAUDE.md에 적었다.
 - 7번 작업: 프로젝트 뼈대(`pyproject.toml`), 분할 로더(`eval/splits.py`), 실행 기록 요약(`eval/records.py`, `eval/summarize.py`)과 테스트 22개.
-- 0일차 로컬 실행을 요약해 `results/dev/2026-12-17_local_smoke_qwen3-4b.json`에 저장했다.
+- 0일차 로컬 실행을 요약해 `results/dev/2026-12-17_local_smoke_qwen3-4b.json`에 저장했다. (같은 날 4단계 검토 반영으로 `results/checks/`로 옮겼다. 연결 확인 실행이지 측정이 아니다.)
 
 **결정한 것과 이유**
 
@@ -113,3 +113,65 @@ PYTHONUTF8=1 uv run tau2 run --domain airline --benchmark none --task-split-name
 **오늘 병합한 코드 설명**
 
 `eval/splits.py`는 τ²-bench의 공식 분할 파일에서 과제 ID만 읽는다. 개발 실행용 ID를 돌려주는 `dev_task_ids()`는 시험 집합 ID가 하나라도 섞이면 `TestSetLeakError`를 던진다. 시험 집합 ID를 돌려주는 함수는 아직 없다. `eval/records.py`는 τ²-bench 결과 파일을 `Results.load()`로 읽어 시행마다 최종 점수, DB 점수, 소통 점수, 종료 사유, 역할별 토큰과 비용(메시지별 합산), τ²-bench가 기록한 비용(대조용), 컨텍스트 한도 근접 여부를 뽑는다. 중간에 멈춘 시행은 점수를 0이 아니라 None("채점 안 됨")으로 둔다. 요약 전에 채점기가 substring인지, 모든 과제가 개발 집합인지 확인하고, 아니면 아무것도 저장하지 않는다. 집계는 전체 시행을 분모로 하고 채점 안 된 시행을 실패로 센다. `eval/summarize.py`는 이 둘을 묶은 명령이다. 테스트는 어제 실행의 원본 결과 파일을 그대로 자료로 쓴다.
+
+### 9번 4단계: 로컬 모델 배선 확인 (2026-12-18)
+
+> **배선 확인용이다. 측정 결과가 아니다.** 아래 숫자는 결과표에 쓰지 않는다. 목적은 우리 에이전트가 실제 τ²-bench 실행기에서 기록을 제대로 남기는지 보는 것이다.
+
+공통 설정: 에이전트와 사용자 시뮬레이터 모두 `ollama_chat/qwen3:4b-instruct-2507-q4_K_M`, `{"temperature": 0.0, "num_ctx": 24576}`, `--max-steps 60` (사용자 지시, 기본값 200에서 낮춤), 반복 1회, `--max-concurrency 1`, `PYTHONUTF8=1`. 비용 0 (로컬).
+
+명령 형식:
+
+```
+PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate block_writes] [--max-replans N] -- \
+  --domain airline --task-split-name train --communicate-scorer substring \
+  --agent-llm <모델> --agent-llm-args '{"temperature": 0.0, "num_ctx": 24576}' \
+  --user-llm <모델> --user-llm-args '{"temperature": 0.0, "num_ctx": 24576}' \
+  --task-ids <과제> --num-trials 1 --max-concurrency 1 --max-steps 60 --save-to <실행 이름>
+```
+
+| 실행 이름 | 조건 | 과제 | 게이트 | R | 종료 | 한 호출 최대 입력 (에이전트 / 사용자) | 판정 기록 | 쓴 곳 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `local_A_qwen3-4b_wiring` | A | 0, 1 | 없음 | 3 | user_stop, max_steps | (요약 못 함) | 파일 없음 | 실패한 시도 (아래) |
+| `local_A_qwen3-4b_wiring_v2` | A | 0, 1 | 없음 | 3 | user_stop, max_steps | 7,994 (33%) / 3,043 (12%) | 0줄 (빈 파일) | 형식, sim_id, 빈 판정 기록 |
+| `wiring_E_qwen3-4b_task28` | E | 28 | `wiring_block_writes` | 3 | user_stop | 5,853 (24%) / 1,401 (6%) | 0줄 | 실패한 시도 (아래) |
+| `wiring_E_qwen3-4b_task40` | E | 40 | `wiring_block_writes` | 3 | user_stop | 5,504 (22%) / 960 (4%) | 1줄 | 차단 → 재계획 |
+| `wiring_E_qwen3-4b_task40_R0` | E | 40 | `wiring_block_writes` | 0 | user_stop | 5,685 (23%) / 1,084 (4%) | 1줄 | 재계획 한도 경로 |
+
+비율은 `num_ctx` 24,576 대비. 모든 실행이 한도에서 멀어(최대 33%) 입력이 잘렸을 가능성은 없다. 0일차 실행의 21,645(88%)는 200단계를 다 쓴 과제 1에서 나왔다. 이번에는 60단계로 끊었다.
+
+**확인한 것**
+
+- 토큰과 비용 형식: 우리 에이전트 메시지의 `usage`는 내장 에이전트와 같은 키(`prompt_tokens`, `completion_tokens`), `cost`는 실수. `raw_data`는 LiteLLM 원본 키를 모두 유지하고 `tool_call_guard`만 더한다. 시행 단위 `agent_cost`는 내장 에이전트처럼 비어 있다 (메시지별 합산으로 구한다, 규칙 3).
+- 한 턴에 모델을 두 번 부르면(차단 → 재계획) 메시지의 `usage`와 `cost`는 두 호출의 합이다 (R0 실행: 5,486 + 5,565 = 11,051). 호출별 값은 `raw_data.tool_call_guard.model_calls`에 있다. `raw_data.usage`는 LiteLLM 원본이라 마지막 호출의 값만 담는다.
+- `results.json`에 `raw_data`가 남는다. 시뮬레이션마다 `sim_id`가 하나이고, 판정 기록의 `sim_id`와 같다.
+- 판정 기록의 `gate_set_fingerprint`가 실행 설정 파일의 값과 같다.
+- 재계획 한도 경로: R=0 실행에서 첫 차단 뒤 바로 도구 없는 호출로 갔다 (`replan_limit_hit: true`, `model_calls`의 두 번째가 `use_tools: false`). 모델은 이 호출에서 도구를 부르지 않고 글로 답했다. 그래서 `no_tools_violation: false`, 떼어 낸 호출 없음, 고정 문장 사용 없음. LiteLLM이 Ollama 요청에서 `tool_choice`를 빼므로 "none"은 전달되지 않았지만, 이번에는 모델이 스스로 도구를 부르지 않았다. 위반이 났을 때의 기록은 실제 실행기 테스트(`tests/test_e2e_tau2_runner.py`)로만 확인했다.
+- `replans`는 "차단 뒤 다시 부른 횟수"다. R=0에서도 1이다 (도구 없는 호출도 차단 뒤의 재호출이다).
+- 요약 코드: `wiring_` 실행을 측정으로 요약하면 거부된다. `--wiring-check`를 주면 "배선 확인용" 표시와 함께 화면에만 출력하고 저장하지 않는다.
+
+**결정한 것과 이유**
+
+- 실행을 시작할 때 빈 `decisions.jsonl`을 만든다. 첫 실행에서 쓰기 호출이 한 번도 없어 파일이 생기지 않았고, 요약 코드가 "판정 기록이 없다"로 거부했다. 빈 파일이면 "쓰기 호출이 없었다", 파일이 없으면 "빠졌다"로 구분된다.
+- 우리 에이전트 메시지의 `usage`는 턴 합산이라, 요약의 호출 수와 한 호출의 최대 입력 길이를 `raw_data`의 호출별 기록으로 센다. 합산값으로 세면 재계획이 있는 턴의 입력 길이가 부풀려져 컨텍스트 한도 근접을 잘못 표시한다.
+- 재계획 한도 경로를 타게 하려고 `--max-replans 0`으로 한 번 더 돌렸다. 배선 확인 게이트의 힌트("Do not retry")를 모델이 따라 R=3에서는 다시 시도하지 않았기 때문이다. R은 실행 설정 파일에 남는다.
+
+**실패한 시도**
+
+- `local_A_qwen3-4b_wiring`: 두 과제 모두 쓰기 호출이 없어 판정 기록 파일이 생기지 않았고 요약이 거부됐다. 위의 빈 파일 결정으로 고치고 `_v2`로 다시 돌렸다. 결과 폴더는 지우지 않았다.
+- `wiring_E_qwen3-4b_task28`: 모델이 취소가 안 된다고 판단해 쓰기 호출을 하지 않아 게이트가 돌지 않았다. 개발 집합에서 쓰기가 정답에 들어 있는 과제 40(승객 이름 변경)으로 바꿨다. 과제를 고를 때 개발 과제의 기대 행동 목록을 봤다 (시험 집합은 보지 않았다).
+
+**요약 파일**
+
+- 이 실행들의 요약 파일은 없다. 숫자는 이 일지에만 있고 결과표에 쓰지 않는다.
+- 처음에는 `local_A_qwen3-4b_wiring_v2`의 요약을 `results/dev/2026-12-18_local_A_qwen3-4b_wiring.json`에 저장했다. 게이트 없이 돈 조건 A라 요약 코드가 `measurement: true`로 분류했고, 메모만으로는 나중에 결과표에 섞이는 것을 막지 못한다 (PR #6 검토). 그 파일은 지웠다. 이 실행은 `--wiring-check`가 생기기 전에 돌아 실행 설정 파일에 `wiring_check: false`로 남아 있지만, 실행 설정 파일을 손으로 고쳐 요약을 다시 만들지 않는다.
+- 조건 E 실행들은 배선 확인 게이트를 붙인 실행이라 요약 코드가 저장을 거부한다.
+
+**검토 반영 (PR #6, 같은 날)**
+
+- 요약 파일의 `tau2_commit`이 우리 커밋(`b5f08c0`)으로 잘못 들어가 있었다. τ²-bench의 `get_commit_hash()`는 현재 작업 폴더에서 `git rev-parse HEAD`를 부르는데(`tau2/utils/utils.py` 88줄), 이제 저장소 루트에서 실행하므로 결과 파일의 `info.git_commit`에 우리 커밋이 들어간다. 0일차 요약은 `external/tau2-bench`에서 실행해 맞았다.
+  - 고정 커밋은 `eval/tau2_version.py`의 `TAU2_COMMIT` 한 곳에 둔다.
+  - 우리 에이전트 실행: 요약의 `tau2_commit`은 실행 설정 파일의 값을 쓴다(실행 스크립트가 `external/tau2-bench`에서 읽은 값). 고정 커밋과 다르면 실행도 요약도 거부한다.
+  - 내장 에이전트 실행: `info.git_commit`이 고정 커밋과 같을 때만 그 값을 쓰고, 아니면 `null`(확인 못 함)로 둔다. 근본적인 방법은 검토 반영 PR 설명의 제안을 본다.
+- 실행 스크립트에 `--wiring-check`를 추가했다. 게이트를 붙이지 않고도 배선 확인 실행으로 표시한다 (`wiring_check: true`, 실행 이름은 `wiring_`로 시작). `--wiring-gate`는 이것을 포함한다. 앞으로 게이트 없는 로컬 확인 실행도 이것으로 표시한다.
+- `results/dev/`에는 측정 실행의 요약만 둔다. 연결·배선 확인 요약은 `results/checks/`에 둔다 (`results/README.md`).
