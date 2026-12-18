@@ -37,6 +37,8 @@ from tool_call_guard.log import DecisionLog, RunContext, make_record
 
 WITHHELD_TEXT = "Not executed because another call in the same message was blocked."
 REJECTED_TEXT = "This tool call was rejected by a human reviewer and was not executed."
+# 도구 없는 호출이 글 없이 도구 호출만 돌려줬을 때 대신 넘기는 문장. 우리가 쓴 말이다 (docs/limitations.md 5절).
+NO_TOOLS_FALLBACK_TEXT = "I'm sorry, but I can't complete that action."
 DEFAULT_MAX_REPLANS = 3  # 사용자 결정 (2026-12-18). pre-test-freeze 때 고정한다.
 
 # 모델 호출: (메시지 목록, 도구 사용 여부) → AssistantMessage. τ²-bench 연결(3단계)에서 generate로 만든다.
@@ -84,6 +86,9 @@ class TurnState(TypedDict, total=False):
     blocked_results: list  # 마지막 guard에서 막힌 응답의 [tool_call_id, 차단 문장 또는 None] 목록
     replans: int  # 이번 턴에 차단 뒤 다시 부른 횟수
     replan_limit_hit: bool
+    no_tools_violation: bool  # 도구 없는 호출이 도구 호출을 돌려줬다 (떼어 내고 실행하지 않았다)
+    dropped_tool_calls: list  # 떼어 낸 도구 호출
+    used_fallback_text: bool  # 모델이 쓴 글이 없어 고정 문장을 넘겼다
     co_blocked_replies: Annotated[int, operator.add]  # 여러 호출이 함께 막힌 응답 수
     blocked_attempts: Annotated[list, operator.add]  # raw_data에 남길 차단된 시도 요약
     final: AssistantMessage
@@ -124,11 +129,26 @@ def call_model(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
 
 
 def call_model_no_tools(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
+    """재계획 한도를 넘은 뒤 도구 없이 부른다.
+
+    모델이 그래도 도구 호출을 돌려주면(tool_choice="none"이 전달되지 않거나 무시된 경우) 우리 버그가
+    아니라 모델 동작이므로 실행을 멈추지 않는다. 도구 호출은 떼어 내고 실행하지 않는다. 모델이 쓴 글이
+    있으면 그 글을, 없으면 고정 문장을 넘긴다. raw_data에 no_tools_violation과 떼어 낸 호출을 남긴다.
+    (LiteLLM 1.81.11은 Ollama 요청에서 tool_choice를 뺀다: llms/ollama/chat/transformation.py)
+    """
     reply, record = _call(runtime, messages_for_model(state), False)
-    if reply.tool_calls:
-        # tool_choice="none"을 무시한 경우다. 그대로 넘기면 한도를 넘어 실행되므로 멈춘다.
-        raise RuntimeError("도구 없이 부른 모델이 도구 호출을 돌려줬다 (tool_choice=none 무시)")
-    return {"reply": reply, "model_calls": [record]}
+    if not reply.tool_calls:
+        return {"reply": reply, "model_calls": [record]}
+    dropped = [{"id": tc.id, "name": tc.name, "arguments": thaw(tc.arguments)} for tc in reply.tool_calls]
+    has_text = bool(reply.content and reply.content.strip())
+    stripped = reply.model_copy(update={"tool_calls": None, "content": reply.content if has_text else NO_TOOLS_FALLBACK_TEXT})
+    return {
+        "reply": stripped,
+        "model_calls": [record],
+        "no_tools_violation": True,
+        "dropped_tool_calls": dropped,
+        "used_fallback_text": not has_text,
+    }
 
 
 def guard(state: TurnState, runtime: Runtime[LoopContext]) -> Command:
@@ -246,6 +266,9 @@ def emit(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
         "model_calls": calls,
         "replans": state.get("replans", 0),
         "replan_limit_hit": state.get("replan_limit_hit", False),
+        "no_tools_violation": state.get("no_tools_violation", False),
+        "dropped_tool_calls": state.get("dropped_tool_calls", []),
+        "used_fallback_text": state.get("used_fallback_text", False),
         "co_blocked_replies": state.get("co_blocked_replies", 0),
         "blocked_attempts": state.get("blocked_attempts", []),
     }

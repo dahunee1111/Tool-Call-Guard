@@ -8,7 +8,10 @@
 
 `--` 뒤는 `tau2 run`의 인자 그대로다. 이 스크립트가 하는 일:
 1. 인자를 확인한다 (CLAUDE.md 절대 규칙 6, 7: substring 채점, train 분할. 시험 집합 과제 거부.
-   --save-to 필수, 이어서 실행(resume) 금지, --workers 금지).
+   --save-to 필수, 이어서 실행(resume) 금지, --workers 금지). 커밋하지 않은 변경이 있으면 거부한다
+   (--dry-run과 --allow-dirty는 예외). 실행 설정 파일의 커밋이 실제 실행 코드와 같게 하기 위해서다.
+   Windows에서 UTF-8 모드(PYTHONUTF8=1)가 아니면 거부한다 (--dry-run은 예외). τ²-bench가 결과 파일을
+   저장할 때 cp949 인코딩 오류가 나서, 모델을 다 부른 뒤에 실패하기 때문이다.
 2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
 3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
    (판정 기록은 같은 폴더의 decisions.jsonl).
@@ -131,6 +134,11 @@ def run_settings(
     }
 
 
+def utf8_ready() -> bool:
+    """τ²-bench가 결과 파일을 저장할 수 있는가. Windows에서는 UTF-8 모드여야 한다 (CLAUDE.md 작업 방식)."""
+    return sys.platform != "win32" or bool(sys.flags.utf8_mode)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--" not in argv:
@@ -142,6 +150,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="우리 LangGraph 에이전트로 τ²-bench 실행")
     parser.add_argument("--condition", required=True, choices=IMPLEMENTED_CONDITIONS)
     parser.add_argument("--max-replans", type=int, default=DEFAULT_MAX_REPLANS)
+    parser.add_argument(
+        "--allow-dirty", action="store_true",
+        help="커밋하지 않은 변경이 있어도 실행한다 (실행 설정 파일에 기록된다). 측정에는 쓰지 않는다.",
+    )
     opts = parser.parse_args(ours)
 
     from tau2.utils.utils import DATA_DIR
@@ -161,6 +173,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = run_settings(
         condition=opts.condition, max_replans=opts.max_replans, tau2_argv=tau2_argv, args=args, registry=registry
     )
+    settings["allow_dirty"] = opts.allow_dirty
+    if settings["our_commit_dirty"] is not False and not (args.dry_run or opts.allow_dirty):
+        reason = "커밋하지 않은 변경이 있다" if settings["our_commit_dirty"] else "git 상태를 확인하지 못했다"
+        parser.exit(1, f"실행 거부: {reason}. 커밋한 뒤 실행하거나, 개발 확인용이면 --allow-dirty를 준다.\n")
+    if not args.dry_run and not utf8_ready():
+        parser.exit(1, "실행 거부: Windows에서는 PYTHONUTF8=1을 붙여 실행한다 (결과 파일 저장 중 cp949 오류 방지).\n")
     configure(
         RunSettings(
             run_name=args.save_to,

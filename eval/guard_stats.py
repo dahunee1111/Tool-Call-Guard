@@ -61,6 +61,10 @@ def _trial_counts(records: list[DecisionRecord], guard_data: list[dict[str, Any]
         "co_blocked_replies": sum(int(d.get("co_blocked_replies", 0)) for d in guard_data),
         "replans": sum(int(d.get("replans", 0)) for d in guard_data),
         "model_calls": sum(len(d.get("model_calls", [])) for d in guard_data),
+        # 도구 없는 호출이 도구 호출을 돌려준 턴 수, 떼어 낸 호출 수, 고정 문장을 넘긴 턴 수
+        "no_tools_violations": sum(bool(d.get("no_tools_violation")) for d in guard_data),
+        "dropped_tool_calls": sum(len(d.get("dropped_tool_calls", [])) for d in guard_data),
+        "fallback_texts": sum(bool(d.get("used_fallback_text")) for d in guard_data),
     }
 
 
@@ -126,6 +130,8 @@ def guard_stats(
         "n_trials": len(per_trial),
         "n_trials_with_would_block": sum(t["would_block"] > 0 for t in per_trial),
         "n_trials_with_replan_limit_hit": sum(t["replan_limit_hits"] > 0 for t in per_trial),
+        "n_trials_with_no_tools_violation": sum(t["no_tools_violations"] > 0 for t in per_trial),
+        "n_trials_with_fallback_text": sum(t["fallback_texts"] > 0 for t in per_trial),
         "discarded_records": len(discarded),
         "discarded_sim_ids": len({r.sim_id for r in discarded}),
     }

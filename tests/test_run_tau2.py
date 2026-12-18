@@ -82,3 +82,38 @@ def test_existing_run_folder_is_refused(tmp_path, monkeypatch):
     (tmp_path / "simulations" / "tcg_test_run").mkdir(parents=True)
     with pytest.raises(SystemExit):
         main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
+
+
+@pytest.mark.parametrize("dirty", [True, None])  # None: git 상태를 확인하지 못함
+def test_dirty_or_unknown_tree_is_refused(tmp_path, monkeypatch, capsys, dirty):
+    import eval.run_tau2 as run_module
+    import tau2.utils.utils as tau2_utils
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", dirty))
+    with pytest.raises(SystemExit):
+        main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
+    assert "실행 거부" in capsys.readouterr().err
+    assert not (tmp_path / "simulations" / "tcg_test_run").exists()
+
+
+def test_dirty_tree_allowed_for_dry_run(tmp_path, monkeypatch):
+    import eval.run_tau2 as run_module
+    import tau2.utils.utils as tau2_utils
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", True))
+    assert main(["--condition", "A", "--", *BASE, "--task-ids", "0", "--dry-run"]) == 0
+
+
+def test_non_utf8_mode_on_windows_is_refused(tmp_path, monkeypatch, capsys):
+    import eval.run_tau2 as run_module
+    import tau2.utils.utils as tau2_utils
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", False))
+    monkeypatch.setattr(run_module, "utf8_ready", lambda: False)
+    with pytest.raises(SystemExit):
+        main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
+    assert "PYTHONUTF8" in capsys.readouterr().err
+    assert not (tmp_path / "simulations" / "tcg_test_run").exists()

@@ -54,6 +54,9 @@ def format_table(data: dict) -> str:
             f"재계획 {g['replans']}  |  R 한도 도달 {g['replan_limit_hits']} (시행 {g['n_trials_with_replan_limit_hit']}개)"
             f"  |  판정 불가: 게이트 {g['undecidable_gate']}, 상태 읽기 실패 {g['undecidable_state_unavailable']}"
             f"  |  버려진 시도의 기록 {g['discarded_records']}줄 ({g['discarded_sim_ids']}개 시도)",
+            f"도구 없는 호출 위반 {g['no_tools_violations']} (시행 {g['n_trials_with_no_tools_violation']}개,"
+            f" 떼어 낸 호출 {g['dropped_tool_calls']})  |  고정 문장을 넘긴 턴 {g['fallback_texts']}"
+            f" (시행 {g['n_trials_with_fallback_text']}개)",
         ]
     lines += [
         "",
