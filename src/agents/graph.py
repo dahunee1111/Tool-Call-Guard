@@ -1,0 +1,296 @@
+"""LangGraph 에이전트 루프의 한 턴 (9번 2단계). 설계: docs/design.md 4절 "LangGraph 에이전트 루프".
+
+τ²-bench가 에이전트에게 메시지를 하나 줄 때마다 그래프를 한 번 실행한다.
+
+    START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 기록 모드 ──→ emit → END
+                  ▲             ├─ 승인 필요 (시연용 그래프만) ──→ approval ─┬→ emit
+                  │             │                                          └→ replan
+                  │             └─ 차단 (차단 모드) ──→ replan ─┬─ 재계획 R회 이하 ─┘(call_model로)
+                  └─────────────────────────────────────────────┘
+                                                                └─ R회 초과 → call_model_no_tools → emit
+
+- 도구는 이 그래프가 실행하지 않는다. emit이 돌려준 메시지를 τ²-bench 실행기가 실행한다.
+- 차단되면 그 응답은 넘기지 않는다. 내부 기록에 [차단된 응답, 도구 결과 자리의 차단 문장]을 넣고
+  모델을 다시 부른다. 내부 기록은 다음 턴에도 남는다 (`TurnResult.turn_messages`).
+- 한 턴의 모든 모델 호출의 usage와 cost를 합산해 넘기는 메시지에 넣는다.
+- 측정용 그래프(`with_approval=False`)에는 approval 노드와 체크포인터가 없다.
+
+τ²-bench 메시지 자료형을 쓰므로 이 모듈은 τ²-bench에 의존한다. 게이트 라이브러리(tool_call_guard)는 의존하지 않는다.
+"""
+
+import operator
+from dataclasses import dataclass, field
+from typing import Annotated, Any, Callable, Optional, TypedDict
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphRecursionError
+from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
+from langgraph.types import Command, interrupt
+from tau2.data_model.message import AssistantMessage, ToolMessage
+from tau2.utils.errors import NonRetryableError
+
+from tool_call_guard.airline.state import AirlineStateReader, RecordingStateReader
+from tool_call_guard.core import GateRegistry, Mode, ToolCall, thaw
+from tool_call_guard.feedback import FeedbackLevel, render_block
+from tool_call_guard.log import DecisionLog, RunContext, make_record
+
+WITHHELD_TEXT = "Not executed because another call in the same message was blocked."
+REJECTED_TEXT = "This tool call was rejected by a human reviewer and was not executed."
+DEFAULT_MAX_REPLANS = 3  # 사용자 결정 (2026-12-18). pre-test-freeze 때 고정한다.
+
+# 모델 호출: (메시지 목록, 도구 사용 여부) → AssistantMessage. τ²-bench 연결(3단계)에서 generate로 만든다.
+ModelFn = Callable[[list, bool], AssistantMessage]
+
+
+@dataclass(frozen=True)
+class ConditionSpec:
+    name: str
+    mode: Mode
+    feedback_level: Optional[FeedbackLevel]
+
+
+CONDITIONS = {
+    "A": ConditionSpec("A", Mode.RECORD, None),
+    "B": ConditionSpec("B", Mode.RECORD, None),  # 프롬프트 강화는 시스템 프롬프트에서 (12-17일차)
+    "C": ConditionSpec("C", Mode.ENFORCE, FeedbackLevel.BLOCK_ONLY),
+    "D": ConditionSpec("D", Mode.ENFORCE, FeedbackLevel.WITH_REASON),
+    "E": ConditionSpec("E", Mode.ENFORCE, FeedbackLevel.WITH_HINT),
+}
+
+
+@dataclass
+class LoopContext:
+    """한 턴 실행에 필요한 고정 값 (LangGraph runtime context)."""
+
+    condition: ConditionSpec
+    registry: GateRegistry
+    state_reader: AirlineStateReader
+    model: ModelFn
+    run_context: RunContext
+    decision_log: Optional[DecisionLog] = None
+    our_commit: Optional[str] = None
+    turn: Optional[int] = None
+    max_replans: int = DEFAULT_MAX_REPLANS
+    # 시연용만: 차단되지 않은 응답 중 사람 승인을 받을 것을 고른다. 측정용 그래프에서는 None이어야 한다.
+    approval_rule: Optional[Callable[[AssistantMessage], bool]] = None
+
+
+class TurnState(TypedDict, total=False):
+    history: list  # 이번 턴 전까지의 메시지 (시스템 메시지 포함). 노드는 바꾸지 않는다.
+    turn_messages: Annotated[list, operator.add]  # 이번 턴에 내부 기록에 더한 메시지 (차단된 응답, 차단 문장)
+    reply: AssistantMessage  # 가장 최근 모델 응답
+    model_calls: Annotated[list, operator.add]  # 모델 호출마다 {"use_tools", "usage", "cost"}
+    blocked_results: list  # 마지막 guard에서 막힌 응답의 [tool_call_id, 차단 문장 또는 None] 목록
+    replans: int  # 이번 턴에 차단 뒤 다시 부른 횟수
+    replan_limit_hit: bool
+    co_blocked_replies: Annotated[int, operator.add]  # 여러 호출이 함께 막힌 응답 수
+    blocked_attempts: Annotated[list, operator.add]  # raw_data에 남길 차단된 시도 요약
+    final: AssistantMessage
+
+
+class _ModelCallFailed(Exception):
+    """모델 호출의 예외를 표시해 두었다가 원래 예외로 다시 던진다 (τ²-bench 재시도에 맡기기 위해)."""
+
+    def __init__(self, original: BaseException):
+        super().__init__(repr(original))
+        self.original = original
+
+
+def _call(runtime: Runtime[LoopContext], messages: list, use_tools: bool) -> tuple[AssistantMessage, dict]:
+    try:
+        reply = runtime.context.model(messages, use_tools)
+    except Exception as e:
+        raise _ModelCallFailed(e) from e
+    return reply, {"use_tools": use_tools, "usage": reply.usage, "cost": reply.cost}
+
+
+def call_model(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
+    reply, record = _call(runtime, state["history"] + state.get("turn_messages", []), True)
+    return {"reply": reply, "model_calls": [record]}
+
+
+def call_model_no_tools(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
+    reply, record = _call(runtime, state["history"] + state.get("turn_messages", []), False)
+    if reply.tool_calls:
+        raise RuntimeError("도구 없이 부른 모델이 도구 호출을 돌려줬다")
+    return {"reply": reply, "model_calls": [record]}
+
+
+def guard(state: TurnState, runtime: Runtime[LoopContext]) -> Command:
+    ctx = runtime.context
+    reply = state["reply"]
+    tool_calls = reply.tool_calls or []
+    if not tool_calls:
+        return Command(goto="emit")
+
+    enforce = ctx.condition.mode is Mode.ENFORCE
+    results: list[list] = []  # [tool_call_id, 차단 문장 또는 None]
+    for tc in tool_calls:
+        reader = RecordingStateReader(ctx.state_reader)
+        decision = ctx.registry.evaluate(ToolCall(tc.name, tc.arguments, tc.id), reader)
+        message = None
+        if decision.checked:
+            blocked_here = enforce and decision.blocked
+            message = render_block(decision, ctx.condition.feedback_level) if blocked_here else None
+            record = make_record(
+                decision,
+                ctx.run_context,
+                mode=ctx.condition.mode,
+                gate_set_fingerprint=ctx.registry.fingerprint(),
+                state_reads=reader.reads,
+                feedback_level=ctx.condition.feedback_level if blocked_here else None,
+                message_sent=message,
+                turn=ctx.turn,
+                attempt=state.get("replans", 0),
+                our_commit=ctx.our_commit,
+            )
+            if ctx.decision_log is not None:
+                ctx.decision_log.append(record)
+        results.append([tc.id, message])
+
+    if not any(message for _, message in results):
+        if ctx.approval_rule is not None and ctx.approval_rule(reply):
+            return Command(goto="approval")
+        return Command(goto="emit")
+
+    return Command(
+        goto="replan",
+        update={
+            "blocked_results": results,
+            "co_blocked_replies": 1 if len(tool_calls) > 1 else 0,
+            "blocked_attempts": [
+                {
+                    "attempt": state.get("replans", 0),
+                    "tool_calls": [{"id": tc.id, "name": tc.name, "arguments": thaw(tc.arguments)} for tc in tool_calls],
+                    "tool_results": [{"id": tid, "content": message or WITHHELD_TEXT} for tid, message in results],
+                }
+            ],
+        },
+    )
+
+
+def replan(state: TurnState, runtime: Runtime[LoopContext]) -> Command:
+    """차단된 응답과 도구 결과 자리의 차단 문장을 내부 기록에 넣고 모델을 다시 부른다."""
+    tool_messages = [
+        ToolMessage(id=tid, role="tool", content=message or WITHHELD_TEXT, requestor="assistant", error=True)
+        for tid, message in state["blocked_results"]
+    ]
+    replans = state.get("replans", 0) + 1
+    update = {"turn_messages": [state["reply"], *tool_messages], "replans": replans, "blocked_results": []}
+    if replans <= runtime.context.max_replans:
+        return Command(goto="call_model", update=update)
+    return Command(goto="call_model_no_tools", update={**update, "replan_limit_hit": True})
+
+
+def approval(state: TurnState, runtime: Runtime[LoopContext]) -> Command:
+    """시연용: 사람에게 승인을 묻고 멈춘다. Command(resume="approve" | "reject")로 이어 간다."""
+    reply = state["reply"]
+    answer = interrupt(
+        {"tool_calls": [{"id": tc.id, "name": tc.name, "arguments": thaw(tc.arguments)} for tc in reply.tool_calls]}
+    )
+    if answer == "approve":
+        return Command(goto="emit")
+    if answer == "reject":
+        return Command(goto="replan", update={"blocked_results": [[tc.id, REJECTED_TEXT] for tc in reply.tool_calls]})
+    raise ValueError(f"승인 응답은 'approve' 또는 'reject'여야 한다: {answer!r}")
+
+
+def _sum_usage(usages: list[Optional[dict]]) -> Optional[dict]:
+    present = [u for u in usages if u]
+    if not present:
+        return None
+    total: dict[str, Any] = {}
+    for u in present:
+        for key, value in u.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                total[key] = total.get(key, 0) + value
+    return total
+
+
+def _sum_cost(costs: list[Optional[float]]) -> Optional[float]:
+    present = [c for c in costs if c is not None]
+    return sum(present) if present else None
+
+
+def emit(state: TurnState, runtime: Runtime[LoopContext]) -> dict:
+    ctx = runtime.context
+    reply = state["reply"]
+    calls = state.get("model_calls", [])
+    guard_data = {
+        "condition": ctx.condition.name,
+        "model_calls": calls,
+        "replans": state.get("replans", 0),
+        "replan_limit_hit": state.get("replan_limit_hit", False),
+        "co_blocked_replies": state.get("co_blocked_replies", 0),
+        "blocked_attempts": state.get("blocked_attempts", []),
+    }
+    final = reply.model_copy(
+        update={
+            "usage": _sum_usage([c["usage"] for c in calls]),
+            "cost": _sum_cost([c["cost"] for c in calls]),
+            "raw_data": {**(reply.raw_data or {}), "tool_call_guard": guard_data},
+        }
+    )
+    return {"final": final}
+
+
+def build_turn_graph(*, with_approval: bool = False):
+    """한 턴 그래프. 측정용은 with_approval=False (approval 노드와 체크포인터가 없다)."""
+    # Command로 가는 곳은 destinations로 그래프마다 명시한다. 측정용 guard에는 approval이 없다.
+    guard_destinations = ("emit", "replan", "approval") if with_approval else ("emit", "replan")
+    graph = StateGraph(TurnState, context_schema=LoopContext)
+    graph.add_node("call_model", call_model)
+    graph.add_node("guard", guard, destinations=guard_destinations)
+    graph.add_node("replan", replan, destinations=("call_model", "call_model_no_tools"))
+    graph.add_node("call_model_no_tools", call_model_no_tools)
+    graph.add_node("emit", emit)
+    if with_approval:
+        graph.add_node("approval", approval, destinations=("emit", "replan"))
+    graph.add_edge(START, "call_model")
+    graph.add_edge("call_model", "guard")
+    graph.add_edge("call_model_no_tools", "emit")
+    graph.add_edge("emit", END)
+    return graph.compile(checkpointer=InMemorySaver() if with_approval else None)
+
+
+def longest_path_steps(max_replans: int) -> int:
+    """가장 긴 정상 경로의 단계 수: (call_model, guard, replan) × (R+1) + call_model_no_tools + emit."""
+    return 3 * (max_replans + 1) + 2
+
+
+def recursion_limit(max_replans: int) -> int:
+    """LangGraph는 단계 수가 한도에 닿으면 멈춘다. 가장 긴 정상 경로보다 하나 크게 둔다.
+    이보다 길게 돌면 그래프 버그(무한 루프)다."""
+    return longest_path_steps(max_replans) + 1
+
+
+@dataclass
+class TurnResult:
+    final: AssistantMessage  # τ²-bench 실행기에 넘길 메시지 (usage, cost 합산, raw_data에 기록)
+    turn_messages: list = field(default_factory=list)  # 내부 기록에 더할 메시지 (final 앞에 온다)
+
+
+def run_turn(graph, history: list, context: LoopContext) -> TurnResult:
+    """측정용: 한 턴을 실행한다.
+
+    - 모델 호출의 예외는 원래 예외로 다시 던진다 (τ²-bench가 시행째 재시도한다).
+    - 그 밖의 예외(게이트 버그, 측정 모드의 상태 읽기 실패, 그래프 버그)는 NonRetryableError로 감싼다.
+    """
+    if context.approval_rule is not None:
+        raise NonRetryableError("측정용 실행에는 사람 승인 규칙을 쓸 수 없다")
+    try:
+        out = graph.invoke(
+            {"history": list(history), "replans": 0, "replan_limit_hit": False},
+            {"recursion_limit": recursion_limit(context.max_replans)},
+            context=context,
+        )
+    except _ModelCallFailed as e:
+        raise e.original
+    except GraphRecursionError as e:
+        raise NonRetryableError(f"그래프 단계 한도를 넘었다 (버그): {e}") from e
+    except NonRetryableError:
+        raise
+    except Exception as e:
+        raise NonRetryableError(f"에이전트 루프 오류 (버그): {type(e).__name__}: {e}") from e
+    return TurnResult(final=out["final"], turn_messages=list(out.get("turn_messages", [])))

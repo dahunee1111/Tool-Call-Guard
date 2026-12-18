@@ -11,6 +11,8 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
 from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -41,6 +43,7 @@ class DecisionRecord:
     task_id: str
     trial: int | None
     turn: int | None
+    attempt: int | None  # 이번 턴에서 몇 번째 재계획 뒤의 응답인가 (첫 응답은 0)
     call_id: str | None
     recorded_at: str
     tool_name: str
@@ -74,6 +77,7 @@ def make_record(
     feedback_level: FeedbackLevel | None = None,
     message_sent: str | None = None,
     turn: int | None = None,
+    attempt: int | None = None,
     our_commit: str | None = None,
     recorded_at: datetime | None = None,
 ) -> DecisionRecord:
@@ -93,6 +97,7 @@ def make_record(
         task_id=context.task_id,
         trial=context.trial,
         turn=turn,
+        attempt=attempt,
         call_id=call.call_id,
         recorded_at=(recorded_at or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
         tool_name=call.name,
@@ -122,16 +127,36 @@ def make_record(
     )
 
 
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.Lock:
+    """같은 파일에는 같은 잠금을 준다. DecisionLog 객체가 달라도 파일이 같으면 잠금을 공유한다."""
+    key = os.path.normcase(str(path.resolve()))
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(key, threading.Lock())
+
+
 class DecisionLog:
-    """판정 기록 파일 (JSON Lines). 덧붙이기만 한다."""
+    """판정 기록 파일 (JSON Lines). 덧붙이기만 한다.
+
+    τ²-bench는 시행을 여러 스레드에서 동시에 돌린다 (`--max-concurrency`). 여러 시행이 같은 파일에
+    쓰므로, 파일마다 하나인 잠금 안에서 한 줄을 통째로 쓰고 비운다. 줄이 섞이거나 끊기지 않는다.
+    한 프로세스 안의 스레드만 다룬다 (τ²-bench는 스레드를 쓴다).
+    """
 
     def __init__(self, path: Path):
         self.path = Path(path)
+        self._lock = _lock_for(self.path)
 
     def append(self, record: DecisionRecord) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path, "a", encoding="utf-8") as f:
-            f.write(record.to_json_line() + "\n")
+        line = record.to_json_line() + "\n"
+        with self._lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(line)
+                f.flush()
 
     def read(self) -> list[DecisionRecord]:
         if not self.path.exists():
