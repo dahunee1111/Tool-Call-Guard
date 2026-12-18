@@ -93,16 +93,23 @@ PYTHONUTF8=1 uv run tau2 run --domain airline --benchmark none --task-split-name
 
 **한 일**
 
--
+- τ²-bench가 어떤 예외를 `infrastructure_error`로 분류하는지 코드로 확인했다: `NonRetryableError`를 뺀 모든 예외가 시행째 최대 3번 재시도되고, 끝내 실패하면 `infrastructure_error`가 된다. 오케스트레이터는 에이전트 예외를 잡지 않는다. 재시도 기록은 결과 파일에 남지 않는다. 오류 시행 규칙과 함께 design.md 측정 절에 적었다.
+- 시험 집합 동결 절차(`pre-test-freeze` 태그)를 CLAUDE.md에 적었다.
+- 7번 작업: 프로젝트 뼈대(`pyproject.toml`), 분할 로더(`eval/splits.py`), 실행 기록 요약(`eval/records.py`, `eval/summarize.py`)과 테스트 22개.
+- 0일차 로컬 실행을 요약해 `results/dev/2026-12-17_local_smoke_qwen3-4b.json`에 저장했다.
 
 **결정한 것과 이유**
 
--
+- 오류 시행은 실패로 계산하고 종료 사유별 수를 보고한다. 우리 코드의 예외는 `NonRetryableError`로 감싼다 (버그가 API 장애로 보이지 않게). 최종 측정에서 API 장애로 끝난 시행만 같은 시드로 재실행하고 두 결과를 다 보고한다.
+- 결과 파일은 τ²-bench의 `Results.load()`로 읽는다. 형식이 바뀌면 조용히 틀리지 않고 검증 오류가 난다.
+- 시험 집합 ID 함수는 21일차, 동결 태그 뒤에 추가한다.
+- 의존성 버전을 τ²-bench `uv.lock`에 고정했다. 처음 `uv sync`에서 litellm 1.82.6, pydantic 2.14.4가 깔렸는데 τ²-bench가 검증한 버전은 1.81.11, 2.13.5였다.
+- `Results.load()`는 인코딩을 지정하지 않고 파일을 연다. 어제 파일은 전부 ASCII라 문제가 없었지만, ASCII 밖의 문자가 있는 파일을 UTF-8 모드 없이 읽으면 Windows에서 잘못 읽힐 수 있어 그 경우 읽기를 거부하게 했다.
 
 **실패한 시도**
 
--
+- 없음.
 
 **오늘 병합한 코드 설명**
 
-(한 단락)
+`eval/splits.py`는 τ²-bench의 공식 분할 파일에서 과제 ID만 읽는다. 개발 실행용 ID를 돌려주는 `dev_task_ids()`는 시험 집합 ID가 하나라도 섞이면 `TestSetLeakError`를 던진다. 시험 집합 ID를 돌려주는 함수는 아직 없다. `eval/records.py`는 τ²-bench 결과 파일을 `Results.load()`로 읽어 시행마다 최종 점수, DB 점수, 소통 점수, 종료 사유, 역할별 토큰과 비용(메시지별 합산), τ²-bench가 기록한 비용(대조용), 컨텍스트 한도 근접 여부를 뽑는다. 중간에 멈춘 시행은 점수를 0이 아니라 None("채점 안 됨")으로 둔다. 요약 전에 채점기가 substring인지, 모든 과제가 개발 집합인지 확인하고, 아니면 아무것도 저장하지 않는다. 집계는 전체 시행을 분모로 하고 채점 안 된 시행을 실패로 센다. `eval/summarize.py`는 이 둘을 묶은 명령이다. 테스트는 어제 실행의 원본 결과 파일을 그대로 자료로 쓴다.

@@ -48,6 +48,27 @@
 
 아직 없음. 측정 후 이 자리에 과제 수, 반복 횟수, 모델, 비용, 신뢰구간과 함께 싣는다.
 
+## 설치
+
+Windows 10, Python 3.12, uv 기준.
+
+```
+git clone https://github.com/dahunee1111/Tool-Call-Guard.git
+cd Tool-Call-Guard
+git clone https://github.com/sierra-research/tau2-bench external/tau2-bench
+git -C external/tau2-bench checkout c93a1616fa14a7a9fb1a4ff61bb426ba116b4199
+uv sync
+uv run pytest
+```
+
+τ²-bench는 수정하지 않고 편집 가능 설치로만 쓴다. 의존성 버전은 τ²-bench의 `uv.lock`과 같게 고정했다 (`pyproject.toml`의 `constraint-dependencies`). Windows에서 `tau2` 명령과 요약 명령은 `PYTHONUTF8=1`을 붙여 실행한다.
+
+실행 기록 요약:
+
+```
+PYTHONUTF8=1 uv run python -m eval.summarize <τ²-bench results.json> --condition A --run-name <이름>
+```
+
 ## 문서
 
 - [설계 문서](docs/design.md)

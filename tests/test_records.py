@@ -1,0 +1,175 @@
+"""실행 기록 요약 테스트.
+
+자료: tests/fixtures/smoke_qwen3-4b_train_0_1.json
+2026-12-17 로컬 연결 점검 실행(qwen3:4b, train 과제 0과 1)의 τ²-bench 결과 파일 원본이다.
+기대값은 그날 이 파일에서 직접 센 값이다 (docs/experiment-log.md 0일차).
+"""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from tau2.data_model.semantic_communication import CommunicateScoring
+from tau2.data_model.simulation import Results
+from tau2.data_model.tasks import RewardType
+
+from eval import records
+from eval.records import RecordError, aggregate, load_results, parse_retry_log, summarize_results
+from eval.splits import TestSetLeakError, load_split
+from eval.summarize import main
+
+FIXTURE = Path(__file__).parent / "fixtures" / "smoke_qwen3-4b_train_0_1.json"
+
+
+@pytest.fixture(scope="module")
+def smoke() -> Results:
+    return load_results(FIXTURE)
+
+
+def _summary(results: Results, **kwargs):
+    kwargs.setdefault("run_name", "test")
+    kwargs.setdefault("condition", "tau2_llm_agent")
+    return summarize_results(results, source_path=FIXTURE, **kwargs)
+
+
+# ------------------------------------------------ Results.load()로 원본을 제대로 읽는가
+
+
+def test_results_load_reads_the_smoke_run(smoke):
+    assert [s.task_id for s in smoke.simulations] == ["0", "1"]
+    assert [t.id for t in smoke.tasks] == ["0", "1"]
+    assert smoke.info.git_commit == "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199"
+    assert smoke.info.communicate_scoring.scorer.value == "substring"
+    assert smoke.info.agent_info.llm == "ollama_chat/qwen3:4b-instruct-2507-q4_K_M"
+    assert smoke.info.agent_info.llm_args == {"temperature": 0.0, "num_ctx": 24576}
+    assert smoke.info.user_info.llm == "ollama_chat/qwen3:4b-instruct-2507-q4_K_M"
+    assert [len(s.messages) for s in smoke.simulations] == [10, 201]
+
+
+# ------------------------------------------------ 시행별 기록
+
+
+def test_scored_trial_keeps_three_scores_and_summed_usage(smoke):
+    t0 = _summary(smoke).trials[0]
+    assert t0.task_id == "0"
+    assert t0.termination_reason == "user_stop"
+    assert t0.scored is True
+    assert (t0.reward, t0.db, t0.communicate) == (1.0, 1.0, 1.0)
+    assert (t0.agent.calls, t0.agent.prompt_tokens, t0.agent.completion_tokens) == (4, 20647, 292)
+    assert (t0.user.calls, t0.user.prompt_tokens, t0.user.completion_tokens) == (4, 3676, 246)
+    assert t0.agent.cost == 0.0 and t0.user.cost == 0.0
+    # τ²-bench가 시행 단위로 남긴 값은 대조용으로 그대로 둔다 (이 실행에서는 agent_cost가 비어 있었다).
+    assert t0.tau2_agent_cost is None
+    assert t0.tau2_user_cost == 0.0
+
+
+def test_unscored_trial_has_none_scores_not_zero(smoke):
+    t1 = _summary(smoke).trials[1]
+    assert t1.termination_reason == "max_steps"
+    assert t1.scored is False
+    assert t1.reward is None and t1.db is None and t1.communicate is None
+    assert (t1.agent.calls, t1.agent.prompt_tokens, t1.agent.completion_tokens) == (100, 1345150, 5915)
+    assert (t1.user.calls, t1.user.prompt_tokens, t1.user.completion_tokens) == (97, 842298, 9400)
+    assert max(t1.agent.max_prompt_tokens, t1.user.max_prompt_tokens) == 21645
+    assert t1.near_context_limit is False  # 21,645 < 0.95 × 24,576
+
+
+def test_db_pass_with_communicate_fail_is_recorded_separately(smoke):
+    results = smoke.model_copy(deep=True)
+    info = results.simulations[0].reward_info
+    info.reward = 0.0
+    info.reward_breakdown = {RewardType.DB: 1.0, RewardType.COMMUNICATE: 0.0}
+    t0 = _summary(results).trials[0]
+    assert (t0.reward, t0.db, t0.communicate) == (0.0, 1.0, 0.0)
+    assert not t0.passed and t0.db_passed
+
+
+def test_near_context_limit_flag(smoke):
+    results = smoke.model_copy(deep=True)
+    results.info.agent_info.llm_args = {"temperature": 0.0, "num_ctx": 22000}
+    assert _summary(results).trials[1].near_context_limit is True
+
+
+# ------------------------------------------------ 집계
+
+
+def test_aggregate_counts_unscored_as_failure(smoke):
+    agg = aggregate(_summary(smoke).trials)
+    assert agg["n_trials"] == 2
+    assert agg["n_not_scored"] == 1
+    assert agg["n_passed"] == 1 and agg["pass_rate"] == 0.5
+    assert agg["n_db_passed"] == 1 and agg["db_pass_rate"] == 0.5
+    assert agg["termination_counts"] == {"max_steps": 1, "user_stop": 1}
+    assert agg["agent_usage"]["prompt_tokens"] == 20647 + 1345150
+    assert agg["n_retries"] is None  # 로그를 받지 않았다 (0회와 구별)
+
+
+# ------------------------------------------------ 거부해야 하는 경우
+
+
+def test_test_set_task_is_rejected(smoke):
+    results = smoke.model_copy(deep=True)
+    results.simulations[0].task_id = load_split().test[0]
+    with pytest.raises(TestSetLeakError):
+        _summary(results)
+
+
+def test_semantic_scorer_is_rejected(smoke):
+    results = smoke.model_copy(deep=True)
+    results.info.communicate_scoring = CommunicateScoring(scorer="semantic")
+    with pytest.raises(RecordError, match="substring"):
+        _summary(results)
+
+
+def test_unknown_condition_is_rejected(smoke):
+    with pytest.raises(RecordError, match="조건"):
+        _summary(smoke, condition="F")
+
+
+def test_non_ascii_file_needs_utf8_mode(tmp_path, monkeypatch):
+    path = tmp_path / "results.json"
+    path.write_text('{"note": "—"}', encoding="utf-8")
+    monkeypatch.setattr(records, "sys", SimpleNamespace(flags=SimpleNamespace(utf8_mode=0)))
+    with pytest.raises(RecordError, match="PYTHONUTF8"):
+        load_results(path)
+
+
+# ------------------------------------------------ 재시도 로그
+
+
+def test_parse_retry_log_finds_failed_attempts():
+    log = "\n".join(
+        [
+            "2026-12-18 10:00:00.000 | WARNING  | tau2.runner.progress:run_with_retry:102 - "
+            "Task 5 failed (attempt 1/4): Connection reset by peer",
+            "2026-12-18 10:00:05.000 | ERROR    | tau2.runner.progress:run_with_retry:106 - "
+            "Task 5 failed after 4 attempts: Connection reset by peer",
+            "unrelated line",
+        ]
+    )
+    events = parse_retry_log(log)
+    assert len(events) == 1
+    assert (events[0].task_id, events[0].attempt, events[0].max_attempts) == ("5", 1, 4)
+    assert events[0].error == "Connection reset by peer"
+
+
+# ------------------------------------------------ 명령줄: 저장과 거부
+
+
+def test_cli_writes_summary_and_refuses_overwrite(tmp_path):
+    args = [str(FIXTURE), "--condition", "tau2_llm_agent", "--run-name", "smoke", "--out-dir", str(tmp_path)]
+    assert main(args) == 0
+    assert (tmp_path / "smoke.json").exists()
+    with pytest.raises(SystemExit):
+        main(args)
+
+
+def test_cli_saves_nothing_when_test_task_present(tmp_path, smoke):
+    results = smoke.model_copy(deep=True)
+    results.simulations[0].task_id = load_split().test[0]
+    leaked = tmp_path / "leaked.json"
+    leaked.write_text(results.model_dump_json(), encoding="utf-8")
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit):
+        main([str(leaked), "--condition", "A", "--run-name", "leak", "--out-dir", str(out)])
+    assert not out.exists()

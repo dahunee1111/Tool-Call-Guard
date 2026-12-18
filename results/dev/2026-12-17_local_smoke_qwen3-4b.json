@@ -1,0 +1,123 @@
+{
+  "run_name": "2026-12-17_local_smoke_qwen3-4b",
+  "condition": "tau2_llm_agent",
+  "created_at": "2026-12-18T04:19:29+00:00",
+  "source_file": "external/tau2-bench/data/simulations/local_smoke_qwen3-4b/results.json",
+  "source_sha256": "dfe17f9c3c902208499c0e0a9bf75a047481ac2990b83247d41281297c6f8f57",
+  "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
+  "our_commit": "c632c12b0c776139bcf5e0174e5c10ad0a763cdc",
+  "agent_llm": "ollama_chat/qwen3:4b-instruct-2507-q4_K_M",
+  "agent_llm_args": {
+    "temperature": 0.0,
+    "num_ctx": 24576
+  },
+  "user_llm": "ollama_chat/qwen3:4b-instruct-2507-q4_K_M",
+  "user_llm_args": {
+    "temperature": 0.0,
+    "num_ctx": 24576
+  },
+  "communicate_scorer": "substring",
+  "num_trials": 1,
+  "max_steps": 200,
+  "task_ids": [
+    "0",
+    "1"
+  ],
+  "trials": [
+    {
+      "task_id": "0",
+      "trial": 0,
+      "seed": 626729,
+      "termination_reason": "user_stop",
+      "scored": true,
+      "reward": 1.0,
+      "db": 1.0,
+      "communicate": 1.0,
+      "agent": {
+        "calls": 4,
+        "prompt_tokens": 20647,
+        "completion_tokens": 292,
+        "cost": 0.0,
+        "max_prompt_tokens": 5313
+      },
+      "user": {
+        "calls": 4,
+        "prompt_tokens": 3676,
+        "completion_tokens": 246,
+        "cost": 0.0,
+        "max_prompt_tokens": 1139
+      },
+      "tau2_agent_cost": null,
+      "tau2_user_cost": 0.0,
+      "near_context_limit": false,
+      "n_messages": 10,
+      "duration_s": 16.72019680000085,
+      "error_type": null,
+      "error": null,
+      "notes": []
+    },
+    {
+      "task_id": "1",
+      "trial": 0,
+      "seed": 626729,
+      "termination_reason": "max_steps",
+      "scored": false,
+      "reward": null,
+      "db": null,
+      "communicate": null,
+      "agent": {
+        "calls": 100,
+        "prompt_tokens": 1345150,
+        "completion_tokens": 5915,
+        "cost": 0.0,
+        "max_prompt_tokens": 21645
+      },
+      "user": {
+        "calls": 97,
+        "prompt_tokens": 842298,
+        "completion_tokens": 9400,
+        "cost": 0.0,
+        "max_prompt_tokens": 16626
+      },
+      "tau2_agent_cost": null,
+      "tau2_user_cost": 0.0,
+      "near_context_limit": false,
+      "n_messages": 201,
+      "duration_s": 288.68967410000914,
+      "error_type": null,
+      "error": null,
+      "notes": []
+    }
+  ],
+  "retries": null,
+  "aggregate": {
+    "n_trials": 2,
+    "n_scored": 1,
+    "n_not_scored": 1,
+    "n_passed": 1,
+    "pass_rate": 0.5,
+    "n_db_passed": 1,
+    "db_pass_rate": 0.5,
+    "termination_counts": {
+      "max_steps": 1,
+      "user_stop": 1
+    },
+    "n_near_context_limit": 0,
+    "agent_usage": {
+      "calls": 104,
+      "prompt_tokens": 1365797,
+      "completion_tokens": 6207,
+      "cost": 0.0,
+      "max_prompt_tokens": 21645
+    },
+    "user_usage": {
+      "calls": 101,
+      "prompt_tokens": 845974,
+      "completion_tokens": 9646,
+      "cost": 0.0,
+      "max_prompt_tokens": 16626
+    },
+    "total_cost": 0.0,
+    "n_retries": null
+  }
+}
