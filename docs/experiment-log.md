@@ -96,7 +96,7 @@ PYTHONUTF8=1 uv run tau2 run --domain airline --benchmark none --task-split-name
 - τ²-bench가 어떤 예외를 `infrastructure_error`로 분류하는지 코드로 확인했다: `NonRetryableError`를 뺀 모든 예외가 시행째 최대 3번 재시도되고, 끝내 실패하면 `infrastructure_error`가 된다. 오케스트레이터는 에이전트 예외를 잡지 않는다. 재시도 기록은 결과 파일에 남지 않는다. 오류 시행 규칙과 함께 design.md 측정 절에 적었다.
 - 시험 집합 동결 절차(`pre-test-freeze` 태그)를 CLAUDE.md에 적었다.
 - 7번 작업: 프로젝트 뼈대(`pyproject.toml`), 분할 로더(`eval/splits.py`), 실행 기록 요약(`eval/records.py`, `eval/summarize.py`)과 테스트 22개.
-- 0일차 로컬 실행을 요약해 `results/dev/2026-12-17_local_smoke_qwen3-4b.json`에 저장했다.
+- 0일차 로컬 실행을 요약해 `results/dev/2026-12-17_local_smoke_qwen3-4b.json`에 저장했다. (같은 날 4단계 검토 반영으로 `results/checks/`로 옮겼다. 연결 확인 실행이지 측정이 아니다.)
 
 **결정한 것과 이유**
 
@@ -163,5 +163,15 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 
 **요약 파일**
 
-- `results/dev/2026-12-18_local_A_qwen3-4b_wiring.json` (`local_A_qwen3-4b_wiring_v2` 요약). 배선 확인 게이트 없이 돈 조건 A라 요약 코드는 측정으로 분류하지만, 로컬 모델 배선 확인용이므로 결과표에 쓰지 않는다.
-- 조건 E 실행들은 배선 확인 실행이라 요약 파일이 없다 (요약 코드가 저장을 거부한다).
+- 이 실행들의 요약 파일은 없다. 숫자는 이 일지에만 있고 결과표에 쓰지 않는다.
+- 처음에는 `local_A_qwen3-4b_wiring_v2`의 요약을 `results/dev/2026-12-18_local_A_qwen3-4b_wiring.json`에 저장했다. 게이트 없이 돈 조건 A라 요약 코드가 `measurement: true`로 분류했고, 메모만으로는 나중에 결과표에 섞이는 것을 막지 못한다 (PR #6 검토). 그 파일은 지웠다. 이 실행은 `--wiring-check`가 생기기 전에 돌아 실행 설정 파일에 `wiring_check: false`로 남아 있지만, 실행 설정 파일을 손으로 고쳐 요약을 다시 만들지 않는다.
+- 조건 E 실행들은 배선 확인 게이트를 붙인 실행이라 요약 코드가 저장을 거부한다.
+
+**검토 반영 (PR #6, 같은 날)**
+
+- 요약 파일의 `tau2_commit`이 우리 커밋(`b5f08c0`)으로 잘못 들어가 있었다. τ²-bench의 `get_commit_hash()`는 현재 작업 폴더에서 `git rev-parse HEAD`를 부르는데(`tau2/utils/utils.py` 88줄), 이제 저장소 루트에서 실행하므로 결과 파일의 `info.git_commit`에 우리 커밋이 들어간다. 0일차 요약은 `external/tau2-bench`에서 실행해 맞았다.
+  - 고정 커밋은 `eval/tau2_version.py`의 `TAU2_COMMIT` 한 곳에 둔다.
+  - 우리 에이전트 실행: 요약의 `tau2_commit`은 실행 설정 파일의 값을 쓴다(실행 스크립트가 `external/tau2-bench`에서 읽은 값). 고정 커밋과 다르면 실행도 요약도 거부한다.
+  - 내장 에이전트 실행: `info.git_commit`이 고정 커밋과 같을 때만 그 값을 쓰고, 아니면 `null`(확인 못 함)로 둔다. 근본적인 방법은 검토 반영 PR 설명의 제안을 본다.
+- 실행 스크립트에 `--wiring-check`를 추가했다. 게이트를 붙이지 않고도 배선 확인 실행으로 표시한다 (`wiring_check: true`, 실행 이름은 `wiring_`로 시작). `--wiring-gate`는 이것을 포함한다. 앞으로 게이트 없는 로컬 확인 실행도 이것으로 표시한다.
+- `results/dev/`에는 측정 실행의 요약만 둔다. 연결·배선 확인 요약은 `results/checks/`에 둔다 (`results/README.md`).

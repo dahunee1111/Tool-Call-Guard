@@ -166,3 +166,39 @@ def test_wiring_gate_is_not_a_measurement_gate():
 
     assert all(not g.gate_id.startswith("wiring_") for g in ALL_GATES)
     assert all(cls.gate_id.startswith("wiring_") for cls in WIRING_GATES.values())
+
+
+# ---------------------------------------------------------------- τ²-bench 커밋
+
+
+PINNED = "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199"
+
+
+def _with_git_commit(results, commit):
+    return results.model_copy(update={"info": results.info.model_copy(update={"git_commit": commit})})
+
+
+def test_our_agent_tau2_commit_comes_from_settings_not_results_info(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    results = _with_git_commit(results, "b5f08c0" + "0" * 33)  # 저장소 루트에서 실행하면 우리 커밋이 들어간다
+    assert summarize(results, records, settings_for(records)).tau2_commit == PINNED
+
+
+def test_our_agent_unpinned_tau2_commit_is_refused(retried_run, test_gate_is_measurement_gate):
+    results, records, _, _ = retried_run
+    for commit in ("f" * 40, None):
+        with pytest.raises(RecordError, match="고정 커밋"):
+            summarize(results, records, settings_for(records, tau2_commit=commit))
+
+
+@pytest.mark.parametrize("git_commit, expected", [(PINNED, PINNED), ("b5f08c0" + "0" * 33, None), (None, None)])
+def test_builtin_agent_tau2_commit_is_trusted_only_if_pinned(git_commit, expected):
+    results = _with_git_commit(load_results(FIXTURE), git_commit)
+    summary = summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
+    assert summary.tau2_commit == expected
+
+
+def test_pinned_commit_lives_in_one_place():
+    from eval.tau2_version import TAU2_COMMIT
+
+    assert TAU2_COMMIT == PINNED

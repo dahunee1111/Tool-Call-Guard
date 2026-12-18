@@ -209,3 +209,54 @@ def test_real_run_creates_empty_decision_log_up_front(tmp_path, monkeypatch):
     main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
     log = tmp_path / "simulations" / "tcg_test_run" / "tool_call_guard" / "decisions.jsonl"
     assert log.exists() and DecisionLog(log).read() == []
+
+
+# ---------------------------------------------------------------- τ²-bench 고정 커밋, --wiring-check
+
+
+def test_unpinned_tau2_is_refused(tmp_path, monkeypatch, capsys):
+    import eval.run_tau2 as run_module
+    import tau2.utils.utils as tau2_utils
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", False))
+    monkeypatch.setattr(run_module, "tau2_commit", lambda: "f" * 40)
+    with pytest.raises(SystemExit):
+        main(["--condition", "A", "--", *BASE, "--task-ids", "0"])
+    assert "고정 커밋" in capsys.readouterr().err
+    assert not (tmp_path / "simulations" / "tcg_test_run").exists()
+
+
+def test_installed_tau2_is_the_pinned_commit():
+    from eval.run_tau2 import tau2_commit
+    from eval.tau2_version import TAU2_COMMIT
+
+    assert tau2_commit() == TAU2_COMMIT
+
+
+def test_wiring_check_without_gate_requires_wiring_run_name_and_is_marked():
+    argv = BASE + ["--task-ids", "0"]
+    with pytest.raises(RunConfigError, match="wiring_"):
+        validate(argv, parse_tau2_args(argv), wiring_check=True)
+    ok = [a if a != "tcg_test_run" else "wiring_test_run" for a in argv]
+    validate(ok, parse_tau2_args(ok), wiring_check=True)
+    reg = build_registry()
+    s = run_settings(condition="A", max_replans=3, tau2_argv=ok, args=parse_tau2_args(ok), registry=reg, wiring_check=True)
+    assert s["wiring_check"] is True and s["wiring_gates"] == []
+    assert s["gate_set_fingerprint"] == build_registry().fingerprint()  # 게이트는 측정용 그대로
+
+
+def test_wiring_check_flag_reaches_run_settings_file(tmp_path, monkeypatch):
+    import eval.run_tau2 as run_module
+    import tau2.cli
+    import tau2.utils.utils as tau2_utils
+
+    monkeypatch.setattr(tau2_utils, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(run_module, "our_commit", lambda: ("abc", False))
+    monkeypatch.setattr(run_module, "utf8_ready", lambda: True)
+    monkeypatch.setattr(tau2.cli, "main", lambda: None)
+    monkeypatch.setattr("sys.argv", ["x"])
+    argv = [a if a != "tcg_test_run" else "wiring_test_run" for a in BASE]
+    main(["--condition", "A", "--wiring-check", "--", *argv, "--task-ids", "0"])
+    s = json.loads((tmp_path / "simulations" / "wiring_test_run" / "tool_call_guard" / "run_settings.json").read_text(encoding="utf-8"))
+    assert s["wiring_check"] is True

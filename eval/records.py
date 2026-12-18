@@ -334,7 +334,7 @@ def summarize_results(
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         source_file=source_label,
         source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),
-        tau2_commit=run_info.git_commit,
+        tau2_commit=resolve_tau2_commit(results, run_settings),
         our_commit=_our_commit(),
         agent_llm=getattr(agent_info, "llm", None),
         agent_llm_args=agent_args,
@@ -350,6 +350,26 @@ def summarize_results(
         measurement=measurement,
         gate_set_fingerprint=run_settings.get("gate_set_fingerprint") if run_settings else None,
     )
+
+
+def resolve_tau2_commit(results: Results, run_settings: dict | None) -> str | None:
+    """요약에 적을 τ²-bench 커밋.
+
+    결과 파일의 info.git_commit은 실행한 폴더의 커밋이라 믿지 않는다 (eval/tau2_version.py).
+    - 우리 에이전트: 실행 설정 파일의 tau2_commit(실행 스크립트가 external/tau2-bench에서 읽은 값).
+      고정 커밋과 다르면 요약하지 않는다.
+    - 내장 에이전트: 실행 설정 파일이 없다. info.git_commit이 고정 커밋과 같을 때만(= external/tau2-bench에서
+      실행했을 때만) 그 값을 쓰고, 아니면 None(확인 못 함)으로 둔다.
+    """
+    from eval.tau2_version import TAU2_COMMIT
+
+    if run_settings is not None:
+        commit = run_settings.get("tau2_commit")
+        if commit != TAU2_COMMIT:
+            raise RecordError(f"실행 설정 파일의 τ²-bench 커밋이 고정 커밋이 아니다: {commit} (고정: {TAU2_COMMIT})")
+        return commit
+    commit = results.info.git_commit
+    return commit if commit == TAU2_COMMIT else None
 
 
 def measurement_gate_ids() -> set[str]:

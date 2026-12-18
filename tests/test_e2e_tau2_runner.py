@@ -86,6 +86,10 @@ def test_block_and_replan_through_real_runner(run, monkeypatch):
         results, run_name="e2e", condition="E", source_path=path, decisions=decisions, run_settings=settings
     )
     assert summary.measurement is True
+    # 저장소 루트에서 실행하므로 결과 파일의 info.git_commit은 우리 커밋이다. 요약은 실행 설정 파일의 값을 쓴다.
+    from eval.tau2_version import TAU2_COMMIT
+
+    assert results.info.git_commit != TAU2_COMMIT and summary.tau2_commit == TAU2_COMMIT
     assert summary.trials[0].agent.cost == pytest.approx(0.007)
     # 호출 수와 한 호출의 최대 입력은 호출별로 센다 (턴 합산값 2000이 아니라 1000)
     assert (summary.trials[0].agent.calls, summary.trials[0].agent.max_prompt_tokens) == (3, 1000)

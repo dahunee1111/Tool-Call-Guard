@@ -100,6 +100,7 @@ def settings_for(records, **overrides):
     base = {
         "run_name": "run", "agent": "tcg_langgraph", "condition": "A", "wiring_check": False, "wiring_gates": [],
         "gates": ["test_block_cancel@1"], "gate_set_fingerprint": records[0].gate_set_fingerprint,
+        "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
     }
     return {**base, **overrides}
 
