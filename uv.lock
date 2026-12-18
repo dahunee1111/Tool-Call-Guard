@@ -1733,6 +1733,7 @@ wheels = [
 name = "tool-call-guard"
 version = "0.1.0"
 source = { virtual = "." }
+default-groups = ["dev", "service"]
 dependencies = [
     { name = "langgraph" },
     { name = "tau2" },
@@ -1741,6 +1742,11 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
+]
+service = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -1751,6 +1757,11 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
+service = [
+    { name = "fastapi", specifier = "==0.121.2" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "uvicorn", specifier = "==0.38.0" },
+]
 
 [[package]]
 name = "tqdm"

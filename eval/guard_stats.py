@@ -103,6 +103,8 @@ def guard_stats(
 
     # 2) 판정 기록 나누기: 남은 시뮬레이션의 것과 버려진 시도의 것
     for r in records:
+        if r.source != "measurement":
+            raise GuardStatsError(f"측정 기록이 아니다 (출처 {r.source}, 조건 {r.condition}). 가드 서버·프록시 기록은 집계하지 않는다.")
         if r.run_name != run_name or r.condition != condition:
             raise GuardStatsError(f"판정 기록에 다른 실행/조건의 줄이 있다: {r.run_name}/{r.condition}")
     used: dict[str, list[DecisionRecord]] = {sid: [] for sid in kept}

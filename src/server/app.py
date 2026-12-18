@@ -1,0 +1,161 @@
+"""가드 서버 (FastAPI). 판정 서비스(GuardService)와 저장소(Store)를 HTTP로 감싼다.
+
+판정 로직은 없다. /v1/check는 요청을 ToolCall로 바꿔 GuardService.check()에 넘기고, 결과를 저장하고 돌려준다.
+판정 동작(모드, 응답 수준, 실패 처리, 승인 도구)은 서버 설정이다. 요청은 맥락(context)과 호출(call)만 준다.
+
+인증이 없다. 그래서 기본 바인드는 127.0.0.1이다 (docs/limitations.md).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from server.store import ApprovalStateError, NotFoundError, Store
+from tool_call_guard.core import ToolCall
+from tool_call_guard.service import CheckRequestContext, GuardService, Verdict
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # 모르는 항목(예: mode, feedback_level)은 422로 거부한다
+
+
+class ContextIn(_Strict):
+    run_name: str = Field(min_length=1)
+    session_id: str = Field(min_length=1)
+    task_id: str = ""
+    turn: int | None = None
+
+
+class CallIn(_Strict):
+    name: str = Field(min_length=1)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    call_id: str | None = None
+
+
+class CheckIn(_Strict):
+    context: ContextIn
+    call: CallIn
+
+
+class DecideIn(_Strict):
+    by: str = Field(min_length=1, description="승인자 이름. 자기 신고이며 확인하지 않는다 (인증 없음).")
+    note: str | None = None
+
+
+def _record_out(item: dict[str, Any]) -> dict[str, Any]:
+    return {"id": item["id"], "verdict": item["verdict"], "record": item["record"].to_dict()}
+
+
+def create_app(service: GuardService, store: Store) -> FastAPI:
+    app = FastAPI(title="Tool Call Guard server", version="0.1.0")
+    cfg = service.config
+
+    @app.get("/health")
+    def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "gates": sorted(f"{g.gate_id}@{g.version}" for t in sorted(service.registry.write_tools) for g in service.registry.gates_for(t)),
+            "gate_set_fingerprint": service.gate_set_fingerprint,
+            "state_failure_policy": service.registry.on_state_unavailable.value,
+            "mode": cfg.mode.value,
+            "feedback_level": cfg.feedback_level.value,
+            "on_gate_error": cfg.on_gate_error.value,
+            "on_undecidable": cfg.on_undecidable.value,
+            "approval_tools": sorted(cfg.approval_tools),
+            "source": cfg.source.value,
+            "our_commit": service.our_commit,
+        }
+
+    @app.post("/v1/check")
+    def check(body: CheckIn) -> dict[str, Any]:
+        call = ToolCall(body.call.name, body.call.arguments, body.call.call_id)
+        ctx = CheckRequestContext(body.context.run_name, body.context.session_id, body.context.task_id, body.context.turn)
+        out = service.check(call, ctx)
+
+        decision_id = approval_id = None
+        if out.guard_error is not None:
+            store.add_guard_error(
+                run_name=ctx.run_name, session_id=ctx.session_id, tool_name=call.name, call_id=call.call_id,
+                arguments=body.call.arguments, error=out.guard_error, detail=out.guard_error_detail,
+                on_gate_error=cfg.on_gate_error.value, verdict=out.verdict.value,
+            )
+        if out.record is not None:
+            decision_id = store.add_decision(out.record, out.verdict.value)
+            if out.verdict is Verdict.NEEDS_APPROVAL:
+                approval_id = store.add_approval(decision_id, list(out.approval_reasons))
+        decision = out.decision
+        return {
+            "verdict": out.verdict.value,
+            "checked": out.checked,
+            "would_block": bool(decision and decision.blocked),
+            "blocking_gates": [r.gate_id for r in decision.blocking_results] if decision else [],
+            "undecidable": [
+                {"gate_id": r.gate_id, "source": r.undecidable_source.value if r.undecidable_source else None}
+                for r in (decision.undecidable_results if decision else ())
+            ],
+            "message": out.message,
+            "guard_error": out.guard_error is not None,  # 자세한 내용은 내보내지 않는다 (guard_errors 표에만)
+            "decision_id": decision_id,
+            "approval_id": approval_id,
+            "approval_reasons": list(out.approval_reasons),
+        }
+
+    @app.get("/v1/decisions")
+    def list_decisions(
+        run_name: str | None = None,
+        session_id: str | None = None,
+        verdict: Literal["allow", "block", "needs_approval"] | None = None,
+        after_id: int = Query(0, ge=0),
+        limit: int = Query(100, ge=1, le=500),
+    ) -> dict[str, Any]:
+        items = store.list_decisions(run_name=run_name, session_id=session_id, verdict=verdict, after_id=after_id, limit=limit)
+        return {"items": [_record_out(i) for i in items], "next_after_id": items[-1]["id"] if len(items) == limit else None}
+
+    @app.get("/v1/decisions/{decision_id}")
+    def get_decision(decision_id: int) -> dict[str, Any]:
+        try:
+            return _record_out(store.get_decision(decision_id))
+        except NotFoundError:
+            raise HTTPException(404, "decision not found") from None
+
+    @app.get("/v1/approvals")
+    def list_approvals(status: Literal["pending", "approved", "rejected", "expired"] | None = None) -> dict[str, Any]:
+        items = store.list_approvals(status)
+        for item in items:
+            item["call"] = _call_of(item["decision_id"])
+        return {"items": items}
+
+    def _call_of(decision_id: int) -> dict[str, Any]:
+        rec = store.get_decision(decision_id)["record"]
+        return {"name": rec.tool_name, "arguments": rec.arguments, "call_id": rec.call_id,
+                "run_name": rec.run_name, "session_id": rec.sim_id}
+
+    @app.get("/v1/approvals/{approval_id}")
+    def get_approval(approval_id: str) -> dict[str, Any]:
+        try:
+            item = store.get_approval(approval_id)
+        except NotFoundError:
+            raise HTTPException(404, "approval not found") from None
+        item["call"] = _call_of(item["decision_id"])
+        return item
+
+    def _decide(approval_id: str, body: DecideIn, approve: bool) -> dict[str, Any]:
+        try:
+            return store.decide_approval(approval_id, approve=approve, by=body.by, note=body.note)
+        except NotFoundError:
+            raise HTTPException(404, "approval not found") from None
+        except ApprovalStateError as e:
+            raise HTTPException(409, str(e)) from None
+
+    @app.post("/v1/approvals/{approval_id}/approve")
+    def approve(approval_id: str, body: DecideIn) -> dict[str, Any]:
+        return _decide(approval_id, body, True)
+
+    @app.post("/v1/approvals/{approval_id}/reject")
+    def reject(approval_id: str, body: DecideIn) -> dict[str, Any]:
+        return _decide(approval_id, body, False)
+
+    return app
