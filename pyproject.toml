@@ -19,6 +19,7 @@ service = [
     "fastapi==0.121.2",
     "uvicorn==0.38.0",
     "httpx==0.28.1",  # FastAPI TestClient
+    "mcp==2.3.0",  # MCP 프록시 (SDK 2.x, 정확한 버전)
 ]
 
 [tool.uv]

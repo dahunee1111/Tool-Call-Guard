@@ -393,8 +393,23 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 | 승인 대기열 | 차단 모드에서, 허용 판정인데 (1) 승인 도구 목록에 있거나 (2) 판정 불가이고 `on_undecidable=needs_approval`이면 대기열로 간다. 막힌 호출은 대기열로 가지 않는다. 기록 모드는 실행에 끼어들지 않으므로 승인도 묻지 않는다. 시간 초과(expired)는 25-27일차. |
 | 재생 | 기본은 기록 모드 재생(a): 기록된 호출을 모두 실행하고 막았을 것만 기록한다. 차단 모드 재생(b)은 25-27일차에 시간이 남으면 "diverged" 표시와 함께. 모델을 부르지 않는다. |
 | 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). |
-| 의존성 | `service` dependency group (fastapi, uvicorn, httpx). 버전은 τ²-bench 고정 버전과 같다. 추가 전후 `uv.lock`의 패키지 버전 변화 없음. |
-| 이번에 만들지 않는 것 | `/v1/runs/import`, 재생 실행기, Docker, 승인 시간 초과, 운영자 화면, 실제 MCP 상태 소스. |
+| 의존성 | `service` dependency group (fastapi, uvicorn, httpx, mcp==2.3.0). fastapi, uvicorn, httpx는 τ²-bench 고정 버전과 같다. mcp 추가로 `uv.lock`에 패키지 10개가 새로 생겼고, 기존 패키지 버전은 바뀌지 않았다. |
+| 이번에 만들지 않는 것 | `/v1/runs/import`, 재생 실행기, Docker, 승인 시간 초과, 운영자 화면, 서버의 실제 MCP 상태 소스, 프록시의 승인 대기. |
+| 기록의 커밋 | `tool_call_guard.provenance.repo_commit()`: 작업 폴더가 아니라 패키지가 든 저장소에서 git을 부른다. 저장소 최상위가 아니면 None. |
+
+### MCP 프록시 (2026-12-18 승인, 뼈대)
+
+| 결정 | 내용 |
+| --- | --- |
+| 구성 | 에이전트 쪽에는 MCP 서버(저수준 `Server`), upstream 쪽에는 MCP `Client`. `tools/list`는 그대로 전달, `tools/call`은 판정 후 허용만 전달한다. 막힘과 승인 필요는 `is_error` 결과로 돌려주고 upstream에 보내지 않는다. |
+| 동기-비동기 연결 (`src/proxy/bridge.py`) | 게이트는 동기로 둔다 (측정과 같은 코드). 판정 전체를 `anyio.to_thread.run_sync`로 작업 스레드에서 돌리고, 게이트가 상태를 읽을 때만 `anyio.from_thread.run`으로 이벤트 루프에 돌아가 upstream을 비동기로 부른다. 이벤트 루프는 막히지 않는다. 이벤트 루프 스레드에서 동기 읽기를 부르면 멈추지 않고 `RuntimeError`가 난다. |
+| 제한 시간 두 겹 | 읽기마다 `read_timeout`(기본 5초): 넘기면 `StateUnavailable` → 판정 불가. 판정 전체 `check_timeout`(기본 15초): 넘기면 `on_gate_error`(기본 막음). 작업 스레드는 `abandon_on_cancel=True`로 버린다. 판정 기록은 이벤트 루프 쪽에서 `run_check`의 반환값으로만 쓰므로, 버린 스레드가 나중에 끝나도 기록되지 않는다. |
+| upstream 결과 해석 (`src/proxy/airline_upstream.py`, 항공 전용) | NotFound는 `is_error` 본문이 τ²-bench 항공 도구의 문장(`User {id} not found`, `Reservation {id} not found`, `Flight {n} not found[ on date {d}]`, 앞에 `Error: `는 있어도 됨)과 인자까지 정확히 같을 때만. 그 밖의 `is_error`, JSON이 아닌 결과, 게이트가 쓰는 항목이 빠진 결과, 알 수 없는 항공편 상태는 모두 `StateUnavailable`. 없는 항목은 게이트 판정을 바꾸므로 확실할 때만 "없음"으로 본다. |
+| 설정과 기록 | 시작할 때 JSON 설정 하나 (`src/proxy/config.py`): 판정 동작(서버와 같은 항목), 제한 시간, `run_name`, upstream 실행 명령. 기록은 가드 서버와 같은 SQLite 저장소(`server.store.Store`), 출처 `live`, 조건 `service`. |
+
+실행: `PYTHONPATH=src uv run python -m proxy --config <설정 JSON>`.
+
+### 가드 서버 엔드포인트
 
 엔드포인트: `GET /health`, `POST /v1/check`, `GET /v1/decisions`, `GET /v1/decisions/{id}`, `GET /v1/approvals`, `GET /v1/approvals/{id}`, `POST /v1/approvals/{id}/approve`, `POST /v1/approvals/{id}/reject`. 실행: `PYTHONPATH=src uv run python -m server --config <설정 JSON>` (`src/server/config.py`의 예).
 
