@@ -52,8 +52,34 @@ class RegistryError(ValueError):
     """게이트 등록이 규칙에 맞지 않는다."""
 
 
+def deep_freeze(value: Any) -> Any:
+    """중첩 값까지 바꿀 수 없게 만든다. 사전은 읽기 전용 사전으로, 목록은 튜플로 바꾼다.
+
+    게이트가 인자나 facts의 안쪽 값을 바꾸려 하면 TypeError/AttributeError가 나고,
+    등록기가 이를 GateBugError로 올려 보낸다. 원본은 복사해 두므로 호출한 쪽의 값도 보호된다.
+    """
+    if isinstance(value, Mapping):
+        return MappingProxyType({str(k): deep_freeze(v) for k, v in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(deep_freeze(v) for v in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(deep_freeze(v) for v in value)
+    return copy.deepcopy(value)
+
+
+def thaw(value: Any) -> Any:
+    """deep_freeze의 반대. JSON으로 바꿀 때(지문, 판정 기록) 보통 사전과 목록으로 되돌린다."""
+    if isinstance(value, Mapping):
+        return {k: thaw(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [thaw(v) for v in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted((thaw(v) for v in value), key=repr)
+    return value
+
+
 def _freeze_mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
-    return MappingProxyType(copy.deepcopy(dict(value or {})))
+    return deep_freeze(dict(value or {}))
 
 
 @dataclass(frozen=True)
@@ -74,13 +100,14 @@ class ToolCall:
     call_id: str | None = None
 
     def __post_init__(self) -> None:
-        # 게이트가 인자를 바꿔도 원래 호출에 영향이 없도록 복사해 읽기 전용으로 둔다.
+        # 중첩 값까지 읽기 전용으로 복사해 둔다. 게이트가 인자를 바꿀 수 없으므로
+        # 뒤에 도는 게이트와 지문은 항상 처음 제안된 호출을 본다.
         object.__setattr__(self, "arguments", _freeze_mapping(self.arguments))
 
     def fingerprint(self) -> str:
         """도구 이름과 인자로 만든 지문. 같은 호출이 반복 차단됐는지 세는 데 쓴다."""
         canonical = json.dumps(
-            {"name": self.name, "arguments": dict(self.arguments)},
+            {"name": self.name, "arguments": thaw(self.arguments)},
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,

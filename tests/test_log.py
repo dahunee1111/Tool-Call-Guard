@@ -26,13 +26,18 @@ def setup(cabin="basic_economy"):
 
 
 def call(reservation_id="RES001", call_id="c1"):
-    return ToolCall("update_reservation_flights", {"reservation_id": reservation_id, "flights": []}, call_id)
+    return ToolCall(
+        "update_reservation_flights",
+        {"reservation_id": reservation_id, "flights": [{"flight_number": "HAT001", "date": "2024-05-20"}]},
+        call_id,
+    )
 
 
-def record(decision, reader, reg, *, mode, task_id="0", trial=0, level=None, message=None):
+def record(decision, reader, reg, *, mode, task_id="0", trial=0, level=None, message=None, run_name="run", condition=None):
+    condition = condition or ("E" if mode is Mode.ENFORCE else "A")
     return make_record(
         decision,
-        RunContext("run", "E" if mode is Mode.ENFORCE else "A", task_id, trial),
+        RunContext(run_name, condition, task_id, trial),
         mode=mode,
         gate_set_fingerprint=reg.fingerprint(),
         state_reads=reader.reads,
@@ -56,6 +61,8 @@ def test_enforced_record_has_everything_and_round_trips(tmp_path):
     assert rec.gate_results[0]["facts"] == {"cabin": "basic_economy"}
     assert rec.state_reads == [{"method": "get_reservation", "key": ["RES001"], "found": True}]
     assert rec.call_fingerprint == call().fingerprint()
+    # 중첩 인자는 읽기 전용 자료형이 아니라 보통 JSON 목록·사전으로 기록된다
+    assert rec.arguments["flights"] == [{"flight_number": "HAT001", "date": "2024-05-20"}]
     assert rec.gate_set_fingerprint == reg.fingerprint()
 
     log = DecisionLog(tmp_path / "decisions.jsonl")
@@ -105,6 +112,24 @@ def test_count_blocks_per_trial_and_repeats():
     records.append(record(reg2.evaluate(call(), reader2), reader2, reg2, mode=Mode.RECORD, task_id="5", trial=0))
 
     counts = count_blocks(records)
-    assert counts[("0", 0)] == {"blocked": 3, "repeated": 2}
-    assert counts[("0", 1)] == {"blocked": 1, "repeated": 0}
-    assert ("5", 0) not in counts  # 차단이 없던 시행
+    assert counts[("run", "A", "0", 0)] == {"blocked": 3, "repeated": 2}
+    assert counts[("run", "A", "0", 1)] == {"blocked": 1, "repeated": 0}
+    assert ("run", "A", "5", 0) not in counts  # 차단이 없던 시행
+
+
+def test_count_blocks_keeps_runs_and_conditions_apart():
+    reg, reader = setup()
+    decision = reg.evaluate(call(), reader)  # 모든 기록이 같은 과제·시행·호출 지문
+    message = render_block(decision, FeedbackLevel.BLOCK_ONLY)
+    records = [
+        record(decision, reader, reg, mode=Mode.RECORD, condition="A"),
+        record(decision, reader, reg, mode=Mode.RECORD, condition="A"),
+        record(decision, reader, reg, mode=Mode.ENFORCE, condition="C", level=FeedbackLevel.BLOCK_ONLY, message=message),
+        record(decision, reader, reg, mode=Mode.RECORD, condition="A", run_name="run_2"),
+    ]
+    counts = count_blocks(records)
+    assert counts == {
+        ("run", "A", "0", 0): {"blocked": 2, "repeated": 1},
+        ("run", "C", "0", 0): {"blocked": 1, "repeated": 0},
+        ("run_2", "A", "0", 0): {"blocked": 1, "repeated": 0},
+    }

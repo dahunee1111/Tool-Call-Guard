@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from tool_call_guard.core import Decision, Mode, StateRead
+from tool_call_guard.core import Decision, Mode, StateRead, thaw
 from tool_call_guard.feedback import FeedbackLevel
 
 
@@ -96,7 +96,7 @@ def make_record(
         call_id=call.call_id,
         recorded_at=(recorded_at or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
         tool_name=call.name,
-        arguments=json.loads(json.dumps(dict(call.arguments), default=str)),
+        arguments=json.loads(json.dumps(thaw(call.arguments), default=str)),
         call_fingerprint=call.fingerprint(),
         gate_results=[
             {
@@ -105,7 +105,7 @@ def make_record(
                 "rule_refs": list(r.rule_refs),
                 "reason": r.reason,
                 "hint": r.hint,
-                "facts": json.loads(json.dumps(dict(r.facts), default=str)),
+                "facts": json.loads(json.dumps(thaw(r.facts), default=str)),
                 "undecidable_reason": r.undecidable_reason,
             }
             for r in decision.results
@@ -139,16 +139,23 @@ class DecisionLog:
             return [DecisionRecord.from_json_line(line) for line in f if line.strip()]
 
 
-def count_blocks(records: Iterable[DecisionRecord]) -> dict[tuple[str, int | None], dict[str, int]]:
-    """시행(task_id, trial)별로 차단 판정 수와, 같은 호출(같은 지문)이 다시 차단된 횟수를 센다.
+TrialKey = tuple[str, str, str, int | None]  # (run_name, condition, task_id, trial)
+
+
+def count_blocks(records: Iterable[DecisionRecord]) -> dict[TrialKey, dict[str, int]]:
+    """시행별로 차단 판정 수와, 같은 호출(같은 지문)이 다시 차단된 횟수를 센다.
+
+    시행은 (run_name, condition, task_id, trial)로 구분한다. 여러 실행이나 조건의 기록이
+    한 목록에 섞여 있어도 서로 합쳐지지 않는다.
 
     blocked: 차단 판정 수 (기록 모드에서는 "막았을" 수)
     repeated: 같은 시행에서 이미 차단된 지문이 다시 차단된 횟수 (첫 차단은 세지 않는다)
     """
-    per_trial: dict[tuple[str, int | None], Counter[str]] = {}
+    per_trial: dict[TrialKey, Counter[str]] = {}
     for r in records:
         if r.would_block:
-            per_trial.setdefault((r.task_id, r.trial), Counter())[r.call_fingerprint] += 1
+            key = (r.run_name, r.condition, r.task_id, r.trial)
+            per_trial.setdefault(key, Counter())[r.call_fingerprint] += 1
     return {
         key: {"blocked": sum(c.values()), "repeated": sum(n - 1 for n in c.values())}
         for key, c in per_trial.items()

@@ -66,6 +66,99 @@ def test_tool_call_copies_arguments():
     assert len(call.arguments["flights"]) == 1
 
 
+NESTED_ARGS = {
+    "reservation_id": "RES001",
+    "cabin": "economy",
+    "flights": [{"flight_number": "HAT001", "date": "2024-05-20"}],
+}
+
+
+def test_nested_arguments_cannot_be_modified():
+    call = ToolCall("update_reservation_flights", NESTED_ARGS)
+    with pytest.raises(TypeError):
+        call.arguments["flights"][0]["flight_number"] = "HAT999"  # 안쪽 사전
+    with pytest.raises(AttributeError):
+        call.arguments["flights"].append({"flight_number": "HAT999"})  # 안쪽 목록
+    assert call.arguments["flights"][0]["flight_number"] == "HAT001"
+
+
+class MutatingGate:
+    """테스트 전용: 인자의 안쪽 값을 바꾸려 시도한다. swallow=True면 실패를 삼키고 허용한다."""
+
+    version = 1
+    tool_names = frozenset({"update_reservation_flights"})
+    rule_refs = ("policy.md:0",)
+
+    def __init__(self, gate_id, swallow):
+        self.gate_id = gate_id
+        self.swallow = swallow
+
+    def check(self, call, state):
+        try:
+            call.arguments["flights"][0]["flight_number"] = "HAT999"
+            call.arguments["flights"].append({"flight_number": "HAT998"})
+        except (TypeError, AttributeError):
+            if not self.swallow:
+                raise
+        return GateResult.allow(self.gate_id, self.rule_refs)
+
+
+class SeeingGate:
+    """테스트 전용: 자기가 본 인자를 기억한다."""
+
+    version = 1
+    tool_names = frozenset({"update_reservation_flights"})
+    rule_refs = ("policy.md:0",)
+
+    def __init__(self, gate_id):
+        self.gate_id = gate_id
+        self.seen = None
+
+    def check(self, call, state):
+        self.seen = [dict(f) for f in call.arguments["flights"]]
+        return GateResult.allow(self.gate_id, self.rule_refs, facts={"flights": self.seen})
+
+
+def test_gate_mutation_attempt_does_not_reach_next_gate_or_fingerprint():
+    call = ToolCall("update_reservation_flights", NESTED_ARGS)
+    before = call.fingerprint()
+    seeing = SeeingGate("b_sees")  # gate_id 순서상 a_mutates 뒤에 돈다
+    registry(MutatingGate("a_mutates", swallow=True), seeing).evaluate(call, state())
+    assert seeing.seen == [{"flight_number": "HAT001", "date": "2024-05-20"}]
+    assert call.fingerprint() == before
+
+
+def test_gate_mutation_attempt_is_a_bug():
+    with pytest.raises(GateBugError, match="a_mutates"):
+        registry(MutatingGate("a_mutates", swallow=False)).evaluate(ToolCall("update_reservation_flights", NESTED_ARGS), state())
+
+
+def test_caller_changes_after_creation_do_not_affect_call():
+    args = {"flights": [{"flight_number": "HAT001"}]}
+    call = ToolCall("update_reservation_flights", args)
+    before = call.fingerprint()
+    args["flights"][0]["flight_number"] = "HAT999"
+    assert call.arguments["flights"][0]["flight_number"] == "HAT001"
+    assert call.fingerprint() == before
+
+
+def test_nested_facts_cannot_be_modified():
+    source = {"segments": [{"flight_number": "HAT001", "status": "landed"}]}
+    result = GateResult.allow("g", ["policy.md:1"], facts=source)
+    with pytest.raises(TypeError):
+        result.facts["segments"][0]["status"] = "available"
+    with pytest.raises(AttributeError):
+        result.facts["segments"].append({})
+    source["segments"][0]["status"] = "available"  # 만든 뒤 원본을 바꿔도
+    assert result.facts["segments"][0]["status"] == "landed"  # 결과는 그대로
+
+
+def test_fingerprint_same_for_list_and_tuple_input():
+    a = ToolCall("update_reservation_flights", {"flights": [{"flight_number": "HAT001"}]})
+    b = ToolCall("update_reservation_flights", {"flights": ({"flight_number": "HAT001"},)})
+    assert a.fingerprint() == b.fingerprint()
+
+
 def test_fingerprint_ignores_key_order_and_call_id():
     a = ToolCall("cancel_reservation", {"reservation_id": "X", "reason": "r"}, "c1")
     b = ToolCall("cancel_reservation", {"reason": "r", "reservation_id": "X"}, "c2")
