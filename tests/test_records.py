@@ -17,6 +17,7 @@ from eval import records
 from eval.records import RecordError, aggregate, load_results, parse_retry_log, summarize_results
 from eval.splits import TestSetLeakError, load_split
 from eval.summarize import main
+from tests.run_settings_helpers import builtin_settings
 
 FIXTURE = Path(__file__).parent / "fixtures" / "smoke_qwen3-4b_train_0_1.json"
 
@@ -29,6 +30,7 @@ def smoke() -> Results:
 def _summary(results: Results, **kwargs):
     kwargs.setdefault("run_name", "test")
     kwargs.setdefault("condition", "tau2_llm_agent")
+    kwargs.setdefault("run_settings", builtin_settings())
     return summarize_results(results, source_path=FIXTURE, **kwargs)
 
 
@@ -156,8 +158,17 @@ def test_parse_retry_log_finds_failed_attempts():
 # ------------------------------------------------ 명령줄: 저장과 거부
 
 
+def _settings_file(tmp_path, **overrides):
+    import json
+
+    path = tmp_path / "run_settings.json"
+    path.write_text(json.dumps(builtin_settings(**overrides)), encoding="utf-8")
+    return path
+
+
 def test_cli_writes_summary_and_refuses_overwrite(tmp_path):
-    args = [str(FIXTURE), "--condition", "tau2_llm_agent", "--run-name", "smoke", "--out-dir", str(tmp_path)]
+    args = [str(FIXTURE), "--condition", "tau2_llm_agent", "--run-name", "smoke", "--out-dir", str(tmp_path),
+            "--run-settings", str(_settings_file(tmp_path))]
     assert main(args) == 0
     assert (tmp_path / "smoke.json").exists()
     with pytest.raises(SystemExit):
@@ -171,5 +182,14 @@ def test_cli_saves_nothing_when_test_task_present(tmp_path, smoke):
     leaked.write_text(results.model_dump_json(), encoding="utf-8")
     out = tmp_path / "out"
     with pytest.raises(SystemExit):
-        main([str(leaked), "--condition", "A", "--run-name", "leak", "--out-dir", str(out)])
+        main([str(leaked), "--condition", "tau2_llm_agent", "--run-name", "leak", "--out-dir", str(out),
+              "--run-settings", str(_settings_file(tmp_path))])
     assert not out.exists()
+
+
+def test_cli_refuses_results_without_settings_file(tmp_path, capsys):
+    """모든 실행에 실행 설정 파일이 필요하다 (내장 에이전트 포함)."""
+    with pytest.raises(SystemExit):
+        main([str(FIXTURE), "--condition", "tau2_llm_agent", "--run-name", "x", "--out-dir", str(tmp_path / "o")])
+    assert "실행 설정 파일이 없다" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()

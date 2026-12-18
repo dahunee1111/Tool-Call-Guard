@@ -5,8 +5,8 @@
         [--decisions <판정 기록>] [--retry-log <실행 로그>] [--out-dir results/dev] [--force]
 
 조건 A-E는 판정 기록이 필요하다. 주지 않으면 결과 파일 옆의 tool_call_guard/decisions.jsonl을 쓴다.
-우리 에이전트(tcg_langgraph) 실행은 결과 파일 옆의 tool_call_guard/run_settings.json도 필요하다.
-내장 에이전트(llm_agent) 실행은 둘 다 없다.
+모든 실행은 결과 파일 옆의 tool_call_guard/run_settings.json이 필요하다 (eval.run_tau2가 만든다.
+내장 에이전트도 eval.run_tau2 --builtin-agent로 실행한다). 내장 에이전트 실행에는 판정 기록이 없다.
 
 배선 확인 실행(--wiring-gate로 돈 실행)은 측정 결과로 요약하지 않는다. --wiring-check를 주면 화면에만
 출력하고 파일로 저장하지 않는다.
@@ -18,7 +18,7 @@ import argparse
 import json
 from pathlib import Path
 
-from eval.records import CONDITIONS, GUARDED_CONDITIONS, OUR_AGENT, RecordError, load_results, summarize_results
+from eval.records import CONDITIONS, GUARDED_CONDITIONS, RecordError, load_results, summarize_results
 from eval.splits import REPO_ROOT, SplitError
 
 DEFAULT_OUT_DIR = REPO_ROOT / "results" / "dev"
@@ -107,12 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     saved = None
     try:
         results = load_results(args.results)
-        run_settings = None
-        if getattr(results.info.agent_info, "implementation", None) == OUR_AGENT:
-            settings_path = args.run_settings or args.results.parent / "tool_call_guard" / "run_settings.json"
-            if not settings_path.exists():
-                raise RecordError(f"실행 설정 파일이 없다: {settings_path}")
-            run_settings = json.loads(settings_path.read_text(encoding="utf-8"))
+        settings_path = args.run_settings or args.results.parent / "tool_call_guard" / "run_settings.json"
+        if not settings_path.exists():
+            raise RecordError(f"실행 설정 파일이 없다: {settings_path}. eval.run_tau2로 실행한 결과만 요약한다.")
+        run_settings = json.loads(settings_path.read_text(encoding="utf-8"))
         decisions = None
         if args.condition in GUARDED_CONDITIONS:
             from tool_call_guard.log import DecisionLog

@@ -292,7 +292,7 @@ def summarize_results(
 ) -> RunSummary:
     """decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다.
 
-    run_settings: 실행 설정 파일(run_settings.json)의 내용. 우리 에이전트(tcg_langgraph) 실행에는 반드시 준다.
+    run_settings: 실행 설정 파일(run_settings.json)의 내용. 모든 실행에 반드시 준다 (eval.run_tau2가 만든다).
     allow_wiring: 배선 확인 실행을 요약한다. 그 요약은 measurement=False가 된다.
     """
     if condition not in CONDITIONS:
@@ -356,20 +356,15 @@ def resolve_tau2_commit(results: Results, run_settings: dict | None) -> str | No
     """요약에 적을 τ²-bench 커밋.
 
     결과 파일의 info.git_commit은 실행한 폴더의 커밋이라 믿지 않는다 (eval/tau2_version.py).
-    - 우리 에이전트: 실행 설정 파일의 tau2_commit(실행 스크립트가 external/tau2-bench에서 읽은 값).
-      고정 커밋과 다르면 요약하지 않는다.
-    - 내장 에이전트: 실행 설정 파일이 없다. info.git_commit이 고정 커밋과 같을 때만(= external/tau2-bench에서
-      실행했을 때만) 그 값을 쓰고, 아니면 None(확인 못 함)으로 둔다.
+    실행 설정 파일의 tau2_commit(실행 스크립트가 external/tau2-bench에서 읽은 값)을 쓰고,
+    고정 커밋과 다르면 요약하지 않는다. 모든 실행에 실행 설정 파일이 있다 (check_run_identity가 먼저 확인).
     """
     from eval.tau2_version import TAU2_COMMIT
 
-    if run_settings is not None:
-        commit = run_settings.get("tau2_commit")
-        if commit != TAU2_COMMIT:
-            raise RecordError(f"실행 설정 파일의 τ²-bench 커밋이 고정 커밋이 아니다: {commit} (고정: {TAU2_COMMIT})")
-        return commit
-    commit = results.info.git_commit
-    return commit if commit == TAU2_COMMIT else None
+    commit = (run_settings or {}).get("tau2_commit")
+    if commit != TAU2_COMMIT:
+        raise RecordError(f"실행 설정 파일의 τ²-bench 커밋이 고정 커밋이 아니다: {commit} (고정: {TAU2_COMMIT})")
+    return commit
 
 
 def measurement_gate_ids() -> set[str]:
@@ -388,9 +383,11 @@ def check_run_identity(
 ) -> bool:
     """이 결과를 요약해도 되는지 확인하고, 측정 결과인지(True) 배선 확인인지(False) 돌려준다.
 
-    에이전트는 결과 파일의 에이전트 이름으로 구분한다.
-    - 내장 에이전트(llm_agent): 실행 설정 파일과 판정 기록이 없다. 조건은 tau2_llm_agent.
-    - 우리 에이전트(tcg_langgraph): 실행 설정 파일이 반드시 있어야 한다. 배선 확인 실행은 두 겹으로 막는다.
+    모든 실행은 실행 설정 파일이 있어야 한다 (내장 에이전트도 eval.run_tau2 --builtin-agent로 실행한다).
+    에이전트는 결과 파일의 에이전트 이름으로 구분하고, 실행 설정 파일의 에이전트·조건과 맞아야 한다.
+    배선 확인 실행(wiring_check)은 어느 에이전트든 측정으로 요약하지 않는다.
+    - 내장 에이전트(llm_agent): 조건은 tau2_llm_agent. 판정 기록이 없다.
+    - 우리 에이전트(tcg_langgraph): 배선 확인 실행을 두 겹으로 막는다.
       1겹: 실행 설정 파일의 wiring_check, 또는 게이트 목록에 wiring_ 게이트가 있으면 거부.
       2겹: 판정 기록의 게이트가 측정용 목록(ALL_GATES)에 없으면 거부.
       그리고 판정 기록의 gate_set_fingerprint가 모두 같고 실행 설정 파일의 값과 같아야 한다 (배선 확인도).
@@ -401,17 +398,19 @@ def check_run_identity(
     if agent == BUILTIN_AGENT:
         if condition in GUARDED_CONDITIONS:
             raise RecordError(f"내장 에이전트({agent}) 결과를 조건 {condition}으로 요약할 수 없다 (조건 tau2_llm_agent)")
-        if run_settings is not None:
-            raise RecordError("내장 에이전트 결과에는 실행 설정 파일이 없어야 한다")
-        return True
-    if agent != OUR_AGENT:
+        if decisions is not None:
+            raise RecordError("내장 에이전트 결과에는 판정 기록이 없어야 한다")
+    elif agent == OUR_AGENT:
+        if condition not in GUARDED_CONDITIONS:
+            raise RecordError(f"우리 에이전트({agent}) 결과를 조건 {condition}으로 요약할 수 없다")
+    else:
         raise RecordError(f"알 수 없는 에이전트: {agent} (가능: {OUR_AGENT}, {BUILTIN_AGENT})")
 
-    if condition not in GUARDED_CONDITIONS:
-        raise RecordError(f"우리 에이전트({agent}) 결과를 조건 {condition}으로 요약할 수 없다")
     if run_settings is None:
-        raise RecordError(f"우리 에이전트({agent}) 실행에는 실행 설정 파일(run_settings.json)이 필요하다")
-    for key, expected in (("agent", OUR_AGENT), ("condition", condition)):
+        raise RecordError(
+            f"실행 설정 파일(run_settings.json)이 필요하다 ({agent}). eval.run_tau2로 실행한 결과만 요약한다."
+        )
+    for key, expected in (("agent", agent), ("condition", condition)):
         if run_settings.get(key) != expected:
             raise RecordError(f"실행 설정 파일의 {key}가 맞지 않는다: {run_settings.get(key)!r} (기대: {expected!r})")
 
@@ -423,6 +422,9 @@ def check_run_identity(
             f"배선 확인 실행이다 (wiring_check={run_settings.get('wiring_check')}, 게이트 {wiring_listed}). "
             "측정 결과로 요약하지 않는다. 확인용으로 보려면 --wiring-check를 준다."
         )
+
+    if agent == BUILTIN_AGENT:
+        return not is_wiring
 
     # 2겹: 판정 기록
     decisions = decisions or []

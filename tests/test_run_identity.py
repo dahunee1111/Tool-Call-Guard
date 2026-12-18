@@ -1,7 +1,8 @@
 """요약 코드가 배선 확인 실행을 측정 결과로 집계하지 못하게 막는 검사 (9번 4단계).
 
-에이전트는 결과 파일의 에이전트 이름으로 구분한다. 우리 에이전트 실행은 실행 설정 파일이 필요하고,
-배선 확인 실행은 두 겹(실행 설정 파일, 판정 기록)으로 막는다. 내장 에이전트 실행은 지금처럼 요약된다.
+모든 실행은 실행 설정 파일이 필요하다 (내장 에이전트도 eval.run_tau2 --builtin-agent로 실행한다).
+에이전트는 결과 파일의 에이전트 이름으로 구분하고, 실행 설정 파일과 맞아야 한다.
+우리 에이전트의 배선 확인 실행은 두 겹(실행 설정 파일, 판정 기록)으로 막는다.
 """
 
 import dataclasses
@@ -12,6 +13,7 @@ import pytest
 from eval.records import RecordError, load_results, summarize_results
 from eval.summarize import main as summarize_main
 from eval.wiring_gates import WIRING_GATES, BlockAllWrites
+from tests.run_settings_helpers import builtin_settings
 from tests.test_guard_stats import FIXTURE, retried_run, settings_for, test_gate_is_measurement_gate  # noqa: F401
 from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
 from tool_call_guard.core import GateRegistry, StateFailurePolicy, ToolCall
@@ -26,10 +28,37 @@ def summarize(results, records, settings, **kw):
 # ---------------------------------------------------------------- 에이전트 이름으로 구분
 
 
-def test_builtin_agent_run_needs_no_settings_file():
-    results = load_results(FIXTURE)  # 내장 에이전트(llm_agent) 실행
-    summary = summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
+def builtin(results=None, **kw):
+    results = results if results is not None else load_results(FIXTURE)  # 내장 에이전트(llm_agent) 실행
+    kw.setdefault("run_settings", builtin_settings())
+    return summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE, **kw)
+
+
+def test_builtin_agent_run_with_settings_file_is_summarized():
+    summary = builtin()
     assert summary.measurement is True and summary.guard is None
+
+
+def test_builtin_agent_run_requires_settings_file():
+    with pytest.raises(RecordError, match="run_settings.json"):
+        builtin(run_settings=None)
+
+
+@pytest.mark.parametrize("overrides", [{"agent": "tcg_langgraph"}, {"condition": "A"}], ids=["agent", "condition"])
+def test_builtin_agent_settings_file_must_match(overrides):
+    with pytest.raises(RecordError, match="맞지 않는다"):
+        builtin(run_settings=builtin_settings(**overrides))
+
+
+def test_builtin_agent_wiring_check_is_not_measurement():
+    with pytest.raises(RecordError, match="배선 확인"):
+        builtin(run_settings=builtin_settings(wiring_check=True))
+    assert builtin(run_settings=builtin_settings(wiring_check=True), allow_wiring=True).measurement is False
+
+
+def test_builtin_agent_run_has_no_decision_log():
+    with pytest.raises(RecordError, match="없어야"):
+        builtin(decisions=[])
 
 
 def test_builtin_agent_run_cannot_be_summarized_as_our_condition():
@@ -46,7 +75,9 @@ def test_our_agent_run_requires_settings_file(retried_run):
 def test_our_agent_run_cannot_be_summarized_as_builtin(retried_run):
     results, _, _, _ = retried_run
     with pytest.raises(RecordError, match="우리 에이전트"):
-        summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
+        summarize_results(
+            results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE, run_settings=builtin_settings()
+        )
 
 
 def test_settings_file_must_match_condition(retried_run, test_gate_is_measurement_gate):
@@ -191,11 +222,12 @@ def test_our_agent_unpinned_tau2_commit_is_refused(retried_run, test_gate_is_mea
             summarize(results, records, settings_for(records, tau2_commit=commit))
 
 
-@pytest.mark.parametrize("git_commit, expected", [(PINNED, PINNED), ("b5f08c0" + "0" * 33, None), (None, None)])
-def test_builtin_agent_tau2_commit_is_trusted_only_if_pinned(git_commit, expected):
-    results = _with_git_commit(load_results(FIXTURE), git_commit)
-    summary = summarize_results(results, run_name="s", condition="tau2_llm_agent", source_path=FIXTURE)
-    assert summary.tau2_commit == expected
+def test_builtin_agent_tau2_commit_comes_from_settings_not_results_info():
+    results = _with_git_commit(load_results(FIXTURE), "b5f08c0" + "0" * 33)
+    assert builtin(results).tau2_commit == PINNED
+    for commit in ("f" * 40, None):
+        with pytest.raises(RecordError, match="고정 커밋"):
+            builtin(results, run_settings=builtin_settings(tau2_commit=commit))
 
 
 def test_pinned_commit_lives_in_one_place():

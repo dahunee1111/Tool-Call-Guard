@@ -175,3 +175,12 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
   - 내장 에이전트 실행: `info.git_commit`이 고정 커밋과 같을 때만 그 값을 쓰고, 아니면 `null`(확인 못 함)로 둔다. 근본적인 방법은 검토 반영 PR 설명의 제안을 본다.
 - 실행 스크립트에 `--wiring-check`를 추가했다. 게이트를 붙이지 않고도 배선 확인 실행으로 표시한다 (`wiring_check: true`, 실행 이름은 `wiring_`로 시작). `--wiring-gate`는 이것을 포함한다. 앞으로 게이트 없는 로컬 확인 실행도 이것으로 표시한다.
 - `results/dev/`에는 측정 실행의 요약만 둔다. 연결·배선 확인 요약은 `results/checks/`에 둔다 (`results/README.md`).
+
+### 내장 에이전트 실행 경로 정리 (2026-12-18)
+
+**결정한 것과 이유**
+
+- 내장 에이전트도 `eval.run_tau2 --builtin-agent`로 실행한다. 결과 파일의 `info.git_commit`은 실행한 폴더의 커밋이라 τ²-bench 버전을 믿을 수 없고, 실행 설정 파일이 있어야 버전과 설정을 확인할 수 있다. 같은 인자 검사(규칙 6, 7, 시험 과제 거부, 커밋하지 않은 변경, UTF-8)도 받는다.
+- 요약 코드는 이제 모든 실행에 실행 설정 파일을 요구한다. PR #6에서 넣은 내장 에이전트용 임시 처리(`info.git_commit`이 고정 커밋일 때만 믿기)는 지웠다.
+- `external/tau2-bench`의 추적되는 파일에 변경이 있으면 실행을 거부한다 (`--dry-run` 예외). "τ²-bench 원본은 수정하지 않는다"는 규칙을 코드로 확인한다. τ²-bench가 쓰는 결과 파일처럼 추적되지 않는 파일은 보지 않는다.
+- 12-17 로컬 연결 확인 실행(`results/checks/`)은 실행 설정 파일이 없어서 이제 요약 코드로 다시 요약할 수 없다. 연결 확인 기록이라 다시 요약할 일은 없다. 테스트에서는 그 결과 파일에 테스트용 실행 설정 내용을 붙여 쓴다(`tests/run_settings_helpers.py`).
