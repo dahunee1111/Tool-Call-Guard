@@ -103,4 +103,4 @@ tau2 = { path = "external/tau2-bench", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "src"]
