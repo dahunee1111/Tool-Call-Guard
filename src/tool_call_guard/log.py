@@ -1,0 +1,155 @@
+"""판정 기록 (JSON Lines). 검사한 쓰기 호출마다 한 줄을 남긴다.
+
+담는 것 (docs/design.md 7절 "판정 기록"):
+- 실행 맥락, 호출(이름, 인자, 지문), 게이트별 결과, 상태 조회, 종합 판정,
+  에이전트에게 실제로 보낸 차단 문장, 우리 커밋과 게이트 묶음 지문.
+- 호출 지문으로 시행별 차단 횟수와 같은 호출이 반복 차단된 횟수를 센다 (count_blocks).
+
+가드 서버(25~27일차)도 같은 형식을 SQLite에 저장한다.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable
+
+from tool_call_guard.core import Decision, Mode, StateRead
+from tool_call_guard.feedback import FeedbackLevel
+
+
+class DecisionRecordError(ValueError):
+    """판정 기록의 항목이 서로 맞지 않는다."""
+
+
+@dataclass(frozen=True)
+class RunContext:
+    run_name: str
+    condition: str
+    task_id: str
+    trial: int | None = None
+
+
+@dataclass(frozen=True)
+class DecisionRecord:
+    run_name: str
+    condition: str
+    mode: str
+    task_id: str
+    trial: int | None
+    turn: int | None
+    call_id: str | None
+    recorded_at: str
+    tool_name: str
+    arguments: dict[str, Any]
+    call_fingerprint: str
+    gate_results: list[dict[str, Any]]
+    state_reads: list[dict[str, Any]]
+    would_block: bool  # 종합 판정이 차단인가 (기록 모드에서도 계산한다)
+    enforced: bool  # 실제로 실행을 막았는가 (차단 모드이고 차단 판정일 때만 True)
+    blocking_gates: list[str]
+    feedback_level: str | None
+    message_sent: str | None  # 에이전트에게 보낸 차단 문장 전체. 막지 않았으면 None
+    our_commit: str | None
+    gate_set_fingerprint: str
+
+    def to_json_line(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
+
+    @classmethod
+    def from_json_line(cls, line: str) -> "DecisionRecord":
+        return cls(**json.loads(line))
+
+
+def make_record(
+    decision: Decision,
+    context: RunContext,
+    *,
+    mode: Mode,
+    gate_set_fingerprint: str,
+    state_reads: Iterable[StateRead] = (),
+    feedback_level: FeedbackLevel | None = None,
+    message_sent: str | None = None,
+    turn: int | None = None,
+    our_commit: str | None = None,
+    recorded_at: datetime | None = None,
+) -> DecisionRecord:
+    if not decision.checked:
+        raise DecisionRecordError("쓰기 호출이 아니어서 검사하지 않은 호출은 기록하지 않는다")
+    enforced = mode is Mode.ENFORCE and decision.blocked
+    if enforced and (feedback_level is None or not message_sent):
+        raise DecisionRecordError("실제로 막았으면 응답 수준과 보낸 차단 문장이 있어야 한다")
+    if not enforced and (feedback_level is not None or message_sent is not None):
+        raise DecisionRecordError("막지 않았으면 응답 수준과 차단 문장이 없어야 한다")
+
+    call = decision.call
+    return DecisionRecord(
+        run_name=context.run_name,
+        condition=context.condition,
+        mode=mode.value,
+        task_id=context.task_id,
+        trial=context.trial,
+        turn=turn,
+        call_id=call.call_id,
+        recorded_at=(recorded_at or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
+        tool_name=call.name,
+        arguments=json.loads(json.dumps(dict(call.arguments), default=str)),
+        call_fingerprint=call.fingerprint(),
+        gate_results=[
+            {
+                "gate_id": r.gate_id,
+                "outcome": r.outcome.value,
+                "rule_refs": list(r.rule_refs),
+                "reason": r.reason,
+                "hint": r.hint,
+                "facts": json.loads(json.dumps(dict(r.facts), default=str)),
+                "undecidable_reason": r.undecidable_reason,
+            }
+            for r in decision.results
+        ],
+        state_reads=[{"method": s.method, "key": list(s.key), "found": s.found} for s in state_reads],
+        would_block=decision.blocked,
+        enforced=enforced,
+        blocking_gates=[r.gate_id for r in decision.blocking_results],
+        feedback_level=feedback_level.value if feedback_level is not None else None,
+        message_sent=message_sent,
+        our_commit=our_commit,
+        gate_set_fingerprint=gate_set_fingerprint,
+    )
+
+
+class DecisionLog:
+    """판정 기록 파일 (JSON Lines). 덧붙이기만 한다."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+
+    def append(self, record: DecisionRecord) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(record.to_json_line() + "\n")
+
+    def read(self) -> list[DecisionRecord]:
+        if not self.path.exists():
+            return []
+        with open(self.path, encoding="utf-8") as f:
+            return [DecisionRecord.from_json_line(line) for line in f if line.strip()]
+
+
+def count_blocks(records: Iterable[DecisionRecord]) -> dict[tuple[str, int | None], dict[str, int]]:
+    """시행(task_id, trial)별로 차단 판정 수와, 같은 호출(같은 지문)이 다시 차단된 횟수를 센다.
+
+    blocked: 차단 판정 수 (기록 모드에서는 "막았을" 수)
+    repeated: 같은 시행에서 이미 차단된 지문이 다시 차단된 횟수 (첫 차단은 세지 않는다)
+    """
+    per_trial: dict[tuple[str, int | None], Counter[str]] = {}
+    for r in records:
+        if r.would_block:
+            per_trial.setdefault((r.task_id, r.trial), Counter())[r.call_fingerprint] += 1
+    return {
+        key: {"blocked": sum(c.values()), "repeated": sum(n - 1 for n in c.values())}
+        for key, c in per_trial.items()
+    }
