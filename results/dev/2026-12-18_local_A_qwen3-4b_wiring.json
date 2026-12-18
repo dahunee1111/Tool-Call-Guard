@@ -1,0 +1,191 @@
+{
+  "run_name": "2026-12-18_local_A_qwen3-4b_wiring",
+  "condition": "A",
+  "created_at": "2026-12-18T07:35:22+00:00",
+  "source_file": "external/tau2-bench/data/simulations/local_A_qwen3-4b_wiring_v2/results.json",
+  "source_sha256": "f83c3cc4122e10d6abaa1091700bc84271f8ae26a481b2e8b63326946ea8d83e",
+  "tau2_commit": "b5f08c0e356d118d56a9f39b3076672a591c2dad",
+  "our_commit": "b5f08c0e356d118d56a9f39b3076672a591c2dad",
+  "agent_llm": "ollama_chat/qwen3:4b-instruct-2507-q4_K_M",
+  "agent_llm_args": {
+    "temperature": 0.0,
+    "num_ctx": 24576
+  },
+  "user_llm": "ollama_chat/qwen3:4b-instruct-2507-q4_K_M",
+  "user_llm_args": {
+    "temperature": 0.0,
+    "num_ctx": 24576
+  },
+  "communicate_scorer": "substring",
+  "num_trials": 1,
+  "max_steps": 60,
+  "task_ids": [
+    "0",
+    "1"
+  ],
+  "trials": [
+    {
+      "task_id": "0",
+      "trial": 0,
+      "seed": 626729,
+      "termination_reason": "user_stop",
+      "scored": true,
+      "reward": 1.0,
+      "db": 1.0,
+      "communicate": 1.0,
+      "agent": {
+        "calls": 4,
+        "prompt_tokens": 20831,
+        "completion_tokens": 321,
+        "cost": 0.0,
+        "max_prompt_tokens": 5386
+      },
+      "user": {
+        "calls": 4,
+        "prompt_tokens": 3825,
+        "completion_tokens": 281,
+        "cost": 0.0,
+        "max_prompt_tokens": 1212
+      },
+      "tau2_agent_cost": null,
+      "tau2_user_cost": 0.0,
+      "near_context_limit": false,
+      "n_messages": 10,
+      "duration_s": 14.72554400000081,
+      "error_type": null,
+      "error": null,
+      "notes": []
+    },
+    {
+      "task_id": "1",
+      "trial": 0,
+      "seed": 626729,
+      "termination_reason": "max_steps",
+      "scored": false,
+      "reward": null,
+      "db": null,
+      "communicate": null,
+      "agent": {
+        "calls": 30,
+        "prompt_tokens": 211371,
+        "completion_tokens": 823,
+        "cost": 0.0,
+        "max_prompt_tokens": 7994
+      },
+      "user": {
+        "calls": 27,
+        "prompt_tokens": 61036,
+        "completion_tokens": 1353,
+        "cost": 0.0,
+        "max_prompt_tokens": 3043
+      },
+      "tau2_agent_cost": null,
+      "tau2_user_cost": 0.0,
+      "near_context_limit": false,
+      "n_messages": 61,
+      "duration_s": 42.39628200000152,
+      "error_type": null,
+      "error": null,
+      "notes": []
+    }
+  ],
+  "retries": [],
+  "guard": {
+    "run_name": "local_A_qwen3-4b_wiring_v2",
+    "per_trial": [
+      {
+        "task_id": "0",
+        "trial": 0,
+        "sim_id": "27ca77cf5dfb4b06ba87c3ce983a413f",
+        "checked_calls": 0,
+        "would_block": 0,
+        "repeated_blocks": 0,
+        "enforced": 0,
+        "withheld": 0,
+        "undecidable_gate": 0,
+        "undecidable_state_unavailable": 0,
+        "replan_limit_hits": 0,
+        "co_blocked_replies": 0,
+        "replans": 0,
+        "model_calls": 4,
+        "no_tools_violations": 0,
+        "dropped_tool_calls": 0,
+        "fallback_texts": 0
+      },
+      {
+        "task_id": "1",
+        "trial": 0,
+        "sim_id": "af7c6019ac8f419c9c3c8b5ed138a7e1",
+        "checked_calls": 0,
+        "would_block": 0,
+        "repeated_blocks": 0,
+        "enforced": 0,
+        "withheld": 0,
+        "undecidable_gate": 0,
+        "undecidable_state_unavailable": 0,
+        "replan_limit_hits": 0,
+        "co_blocked_replies": 0,
+        "replans": 0,
+        "model_calls": 30,
+        "no_tools_violations": 0,
+        "dropped_tool_calls": 0,
+        "fallback_texts": 0
+      }
+    ],
+    "aggregate": {
+      "checked_calls": 0,
+      "would_block": 0,
+      "repeated_blocks": 0,
+      "enforced": 0,
+      "withheld": 0,
+      "undecidable_gate": 0,
+      "undecidable_state_unavailable": 0,
+      "replan_limit_hits": 0,
+      "co_blocked_replies": 0,
+      "replans": 0,
+      "model_calls": 34,
+      "no_tools_violations": 0,
+      "dropped_tool_calls": 0,
+      "fallback_texts": 0,
+      "n_trials": 2,
+      "n_trials_with_would_block": 0,
+      "n_trials_with_replan_limit_hit": 0,
+      "n_trials_with_no_tools_violation": 0,
+      "n_trials_with_fallback_text": 0,
+      "discarded_records": 0,
+      "discarded_sim_ids": 0
+    }
+  },
+  "measurement": true,
+  "gate_set_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "aggregate": {
+    "n_trials": 2,
+    "n_scored": 1,
+    "n_not_scored": 1,
+    "n_passed": 1,
+    "pass_rate": 0.5,
+    "n_db_passed": 1,
+    "db_pass_rate": 0.5,
+    "termination_counts": {
+      "max_steps": 1,
+      "user_stop": 1
+    },
+    "n_near_context_limit": 0,
+    "agent_usage": {
+      "calls": 34,
+      "prompt_tokens": 232202,
+      "completion_tokens": 1144,
+      "cost": 0.0,
+      "max_prompt_tokens": 7994
+    },
+    "user_usage": {
+      "calls": 31,
+      "prompt_tokens": 64861,
+      "completion_tokens": 1634,
+      "cost": 0.0,
+      "max_prompt_tokens": 3043
+    },
+    "total_cost": 0.0,
+    "n_retries": 0
+  }
+}

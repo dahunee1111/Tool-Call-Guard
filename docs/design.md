@@ -243,7 +243,9 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 | 시뮬레이션 ID | 에이전트 객체마다 고유 `sim_id`를 만들어 판정 기록의 모든 줄과 넘기는 메시지의 `raw_data`에 넣는다. τ²-bench는 시행 번호를 에이전트에게 주지 않고, API 장애로 재시도할 때 에이전트를 새로 만든다. 요약(`eval/guard_stats.py`)은 결과 파일에 남은 시뮬레이션의 `sim_id`와 일치하는 판정 기록만 집계하고, 끊긴 시도의 기록 수는 따로 보고한다. 시행 번호는 결과 파일에서 `sim_id`로 찾는다. |
 | 모델 호출 경계 | 그래프는 모델 호출 함수에서 난 예외를 모두 모델 장애로 보고 τ²-bench 재시도에 맡긴다. 그래서 모델 호출 함수(`GuardedLangGraphAgent.call_model`)에는 `generate` 호출만 두고, 메시지 조립(`messages_for_model`), 입력 처리, 결과 확인은 그 밖에 둔다. 그 밖의 버그는 `NonRetryableError`가 된다. |
 | 도구 없는 호출 | 재계획 한도를 넘었을 때의 호출도 `tools`는 그대로 보내고 `tool_choice="none"`만 바꾼다. Claude 문서가 한 요청에서 도구를 끄는 방법으로 권하고(preserved thinking), 도구 정의와 시스템 프롬프트 캐시도 유지된다. 그래도 모델이 도구 호출을 돌려주면(LiteLLM은 Ollama 요청에서 `tool_choice`를 뺀다) 실행을 멈추지 않고 도구 호출을 떼어 낸다. 글이 있으면 그 글을, 없으면 고정 문장을 넘기고 `raw_data`에 `no_tools_violation`을 남긴다 (`docs/limitations.md` 5절). |
-| 커밋하지 않은 변경 | 커밋하지 않은 변경이 있거나 git 상태를 확인할 수 없으면 실행을 거부한다. `--dry-run`과 `--allow-dirty`는 예외이고, `--allow-dirty`를 썼는지는 실행 설정 파일에 남는다. 측정에는 쓰지 않는다. |
+| 커밋하지 않은 변경 | 커밋하지 않은 변경(추적되는 파일의 변경, 그리고 `src/`와 `eval/` 아래의 추적되지 않는 `.py`)이 있거나 git 상태를 확인할 수 없으면 실행을 거부한다. `--dry-run`과 `--allow-dirty`는 예외이고, `--allow-dirty`를 썼는지는 실행 설정 파일에 남는다. 측정에는 쓰지 않는다. |
+| 배선 확인 실행 | 배선 확인용 게이트는 `eval/wiring_gates.py`에 두고 `ALL_GATES`와 게이트 라이브러리에 넣지 않는다. `--wiring-gate`로만 붙고, 실행 이름은 `wiring_`으로 시작해야 하며, 실행 설정 파일에 `wiring_check`가 남는다. 요약 코드는 두 겹으로 막는다: (1) 실행 설정 파일의 `wiring_check`나 `wiring_` 게이트, (2) 판정 기록에 `ALL_GATES` 밖의 게이트. 그리고 판정 기록의 `gate_set_fingerprint`가 하나이고 실행 설정 파일의 값과 같아야 한다. `--wiring-check`로 읽으면 `measurement: false`로 화면에만 출력한다. |
+| 요약의 에이전트 구분 | 결과 파일의 에이전트 이름(`info.agent_info.implementation`)으로 구분한다. 우리 에이전트(`tcg_langgraph`)는 실행 설정 파일과 판정 기록이 필요하고, 내장 에이전트(`llm_agent`)는 둘 다 없다. 판정 기록 파일은 실행 시작 때 빈 파일로 만든다. |
 | 실행 설정 파일 | 실행마다 `<결과 폴더>/tool_call_guard/run_settings.json`에 저장한다: 조건, 모드, 응답 수준, 에이전트·시뮬레이터 모델과 인자, R, `max_steps`, 시행 수, seed, 과제 ID, 채점기, 상태 읽기 실패 정책, 게이트 목록과 묶음 지문, 우리 커밋과 커밋하지 않은 변경 여부, τ²-bench 커밋, langgraph 버전, tau2 인자 전체. 판정 기록은 같은 폴더의 `decisions.jsonl`. |
 
 #### 구현 단계 (단계마다 PR)
