@@ -170,3 +170,41 @@ def test_count_undecidable_separates_source_and_condition():
         ("run", "A"): {"gate": 2, "state_unavailable": 1},
         ("run", "B"): {"gate": 1, "state_unavailable": 0},
     }
+
+
+def test_concurrent_appends_from_many_threads_keep_every_line_intact(tmp_path):
+    """τ²-bench처럼 여러 스레드(시행)가 각자 DecisionLog 객체로 같은 파일에 쓴다."""
+    import threading
+
+    reg, reader = setup()
+    decision = reg.evaluate(call(), reader)
+    path = tmp_path / "decisions.jsonl"
+    threads_n, per_thread = 32, 300  # 잠금 없이 돌리면 이 규모에서 줄이 사라진다 (2026-12-18 확인: 9600줄 중 8638줄만 남음)
+    start = threading.Barrier(threads_n)
+
+    def worker(i):
+        log = DecisionLog(path)  # 시행마다 따로 만든 객체
+        rec = record(decision, reader, reg, mode=Mode.RECORD, task_id=str(i), trial=0)
+        start.wait()
+        for _ in range(per_thread):
+            log.append(rec)
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(threads_n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == threads_n * per_thread
+    records = DecisionLog(path).read()  # 모든 줄이 온전한 JSON
+    counts = count_blocks(records)
+    assert all(counts[("run", "A", str(i), 0)]["blocked"] == per_thread for i in range(threads_n))
+
+
+def test_same_file_shares_one_lock(tmp_path):
+    a = DecisionLog(tmp_path / "x.jsonl")
+    b = DecisionLog(tmp_path / "sub" / ".." / "x.jsonl")
+    c = DecisionLog(tmp_path / "y.jsonl")
+    assert a._lock is b._lock
+    assert a._lock is not c._lock
