@@ -107,6 +107,7 @@ def make_record(
                 "hint": r.hint,
                 "facts": json.loads(json.dumps(thaw(r.facts), default=str)),
                 "undecidable_reason": r.undecidable_reason,
+                "undecidable_source": r.undecidable_source.value if r.undecidable_source else None,
             }
             for r in decision.results
         ],
@@ -160,3 +161,22 @@ def count_blocks(records: Iterable[DecisionRecord]) -> dict[TrialKey, dict[str, 
         key: {"blocked": sum(c.values()), "repeated": sum(n - 1 for n in c.values())}
         for key, c in per_trial.items()
     }
+
+
+ConditionKey = tuple[str, str]  # (run_name, condition)
+
+
+def count_undecidable(records: Iterable[DecisionRecord]) -> dict[ConditionKey, dict[str, int]]:
+    """실행·조건별로 판정 불가 결과 수를 출처에 따라 따로 센다 (게이트 결과 단위).
+
+    gate: 게이트가 스스로 판정 불가를 냈다 (정책이 모호함, 필요한 항목이 없음 등)
+    state_unavailable: 상태 읽기 실패를 등록기가 판정 불가로 바꿨다.
+        측정 모드(StateFailurePolicy.RAISE)에서는 실행이 멈추므로 항상 0이어야 한다.
+    """
+    out: dict[ConditionKey, dict[str, int]] = {}
+    for r in records:
+        counts = out.setdefault((r.run_name, r.condition), {"gate": 0, "state_unavailable": 0})
+        for g in r.gate_results:
+            if g["outcome"] == "undecidable":
+                counts[g.get("undecidable_source") or "gate"] += 1
+    return out

@@ -13,14 +13,18 @@ from tool_call_guard.core import (
     GateResultError,
     Outcome,
     RegistryError,
+    StateFailurePolicy,
+    StateReadFailure,
+    StateUnavailable,
     ToolCall,
+    UndecidableSource,
 )
 
 FLIGHT_CALL = ToolCall("update_reservation_flights", {"reservation_id": "RES001", "cabin": "economy", "flights": []}, "c1")
 
 
-def registry(*gates):
-    reg = GateRegistry(AIRLINE_WRITE_TOOLS)
+def registry(*gates, policy=StateFailurePolicy.UNDECIDABLE):
+    reg = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=policy)
     for g in gates:
         reg.register(g)
     return reg
@@ -211,18 +215,84 @@ def test_one_block_among_allows_blocks_the_call_and_all_reasons_kept():
     assert [r.reason for r in decision.blocking_results] == ["b reason", "c reason"]
 
 
-def test_state_unavailable_becomes_undecidable_and_allowed():
-    decision = registry(CabinGate()).evaluate(FLIGHT_CALL, state(unavailable=True))
-    assert not decision.blocked
-    assert decision.results[0].outcome is Outcome.UNDECIDABLE
-    assert "state unavailable" in decision.results[0].undecidable_reason
+def test_registry_requires_explicit_state_failure_policy():
+    with pytest.raises(TypeError):
+        GateRegistry(AIRLINE_WRITE_TOOLS)
 
 
-def test_missing_data_returns_undecidable_from_gate():
-    decision = registry(CabinGate()).evaluate(
-        ToolCall("update_reservation_flights", {"reservation_id": "NOPE"}), state()
+def test_server_mode_state_unavailable_becomes_undecidable_and_allowed():
+    decision = registry(CabinGate(), policy=StateFailurePolicy.UNDECIDABLE).evaluate(
+        FLIGHT_CALL, state(unavailable=True)
     )
-    assert decision.undecidable_results and not decision.blocked
+    assert not decision.blocked
+    result = decision.results[0]
+    assert result.outcome is Outcome.UNDECIDABLE
+    assert result.undecidable_source is UndecidableSource.STATE_UNAVAILABLE
+    assert "state unavailable" in result.undecidable_reason
+
+
+def test_measurement_mode_state_unavailable_stops_the_run():
+    reg = registry(CabinGate(), policy=StateFailurePolicy.RAISE)
+    with pytest.raises(StateReadFailure, match="test_cabin"):
+        reg.evaluate(FLIGHT_CALL, state(unavailable=True))
+    assert issubclass(StateReadFailure, GateBugError)  # 우리 버그로 취급된다
+
+
+def test_measurement_mode_normal_read_is_unaffected():
+    decision = registry(CabinGate(), policy=StateFailurePolicy.RAISE).evaluate(FLIGHT_CALL, state(cabin="basic_economy"))
+    assert decision.blocked
+
+
+def test_missing_data_returns_undecidable_from_gate_in_both_modes():
+    call = ToolCall("update_reservation_flights", {"reservation_id": "NOPE"})
+    for policy in StateFailurePolicy:
+        decision = registry(CabinGate(), policy=policy).evaluate(call, state())
+        assert decision.undecidable_results and not decision.blocked
+        assert decision.results[0].undecidable_source is UndecidableSource.GATE
+
+
+class SwallowingGate:
+    """테스트 전용: 상태 읽기 실패를 잡아 삼키고 스스로 판정 불가를 낸다 (하면 안 되는 일)."""
+
+    gate_id = "test_swallow"
+    version = 1
+    tool_names = frozenset({"update_reservation_flights"})
+    rule_refs = ("policy.md:0",)
+
+    def check(self, call, state):
+        try:
+            state.get_reservation(call.arguments["reservation_id"])
+        except StateUnavailable:
+            return GateResult.undecidable(self.gate_id, self.rule_refs, why="could not read")
+        return GateResult.allow(self.gate_id, self.rule_refs)
+
+
+def test_gate_swallowing_state_unavailable_is_a_bug_in_both_modes():
+    for policy in StateFailurePolicy:
+        with pytest.raises(GateBugError, match="삼켰다"):
+            registry(SwallowingGate(), policy=policy).evaluate(FLIGHT_CALL, state(unavailable=True))
+    # 읽기가 성공하면 같은 게이트도 정상이다
+    assert not registry(SwallowingGate(), policy=StateFailurePolicy.RAISE).evaluate(FLIGHT_CALL, state()).blocked
+
+
+def test_gate_cannot_claim_state_unavailable_source():
+    class Claiming(SwallowingGate):
+        gate_id = "test_claim"
+
+        def check(self, call, state):
+            return GateResult(
+                self.gate_id, Outcome.UNDECIDABLE, self.rule_refs,
+                undecidable_reason="x", undecidable_source=UndecidableSource.STATE_UNAVAILABLE,
+            )
+
+    with pytest.raises(GateBugError, match="출처"):
+        registry(Claiming()).evaluate(FLIGHT_CALL, state())
+
+
+def test_undecidable_source_defaults_to_gate_and_only_on_undecidable():
+    assert GateResult.undecidable("g", ["policy.md:1"], why="ambiguous").undecidable_source is UndecidableSource.GATE
+    with pytest.raises(GateResultError):
+        GateResult("g", Outcome.ALLOW, ("policy.md:1",), undecidable_source=UndecidableSource.GATE)
 
 
 def test_gate_exception_is_a_bug_not_an_allow():

@@ -4,7 +4,7 @@ import pytest
 
 from tests.fakes import CabinGate, FakeAirlineState, reservation
 from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS, RecordingStateReader
-from tool_call_guard.core import GateRegistry, Mode, ToolCall
+from tool_call_guard.core import GateRegistry, GateResult, Mode, StateFailurePolicy, StateUnavailable, ToolCall
 from tool_call_guard.feedback import FeedbackLevel, render_block
 from tool_call_guard.log import (
     DecisionLog,
@@ -12,6 +12,7 @@ from tool_call_guard.log import (
     DecisionRecordError,
     RunContext,
     count_blocks,
+    count_undecidable,
     make_record,
 )
 
@@ -19,7 +20,7 @@ FIXED_TIME = datetime(2026, 12, 18, 0, 0, 0, tzinfo=timezone.utc)
 
 
 def setup(cabin="basic_economy"):
-    reg = GateRegistry(AIRLINE_WRITE_TOOLS)
+    reg = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.UNDECIDABLE)
     reg.register(CabinGate())
     reader = RecordingStateReader(FakeAirlineState(reservations={"RES001": reservation(cabin=cabin)}))
     return reg, reader
@@ -132,4 +133,40 @@ def test_count_blocks_keeps_runs_and_conditions_apart():
         ("run", "A", "0", 0): {"blocked": 2, "repeated": 1},
         ("run", "C", "0", 0): {"blocked": 1, "repeated": 0},
         ("run_2", "A", "0", 0): {"blocked": 1, "repeated": 0},
+    }
+
+
+class AmbiguousGate:
+    """테스트 전용: 항상 스스로 판정 불가를 낸다 (정책이 모호한 경우)."""
+
+    gate_id = "test_ambiguous"
+    version = 1
+    tool_names = frozenset({"update_reservation_flights"})
+    rule_refs = ("policy.md:7",)
+
+    def check(self, call, state):
+        return GateResult.undecidable(self.gate_id, self.rule_refs, why="policy line is ambiguous")
+
+
+def test_count_undecidable_separates_source_and_condition():
+    reg = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.UNDECIDABLE)
+    reg.register(CabinGate())
+    reg.register(AmbiguousGate())
+    ok = RecordingStateReader(FakeAirlineState(reservations={"RES001": reservation(cabin="economy")}))
+    down = RecordingStateReader(FakeAirlineState(unavailable=True))
+
+    both = reg.evaluate(call(), down)  # CabinGate: 읽기 실패, AmbiguousGate: 스스로 판정 불가
+    only_gate = reg.evaluate(call(), ok)  # CabinGate: 허용, AmbiguousGate: 스스로 판정 불가
+    records = [
+        record(both, down, reg, mode=Mode.RECORD, condition="A"),
+        record(only_gate, ok, reg, mode=Mode.RECORD, condition="A"),
+        record(only_gate, ok, reg, mode=Mode.RECORD, condition="B"),
+    ]
+    sources = {g["gate_id"]: g["undecidable_source"] for g in records[0].gate_results}
+    assert sources == {"test_cabin": "state_unavailable", "test_ambiguous": "gate"}
+    assert DecisionRecord.from_json_line(records[0].to_json_line()) == records[0]
+
+    assert count_undecidable(records) == {
+        ("run", "A"): {"gate": 2, "state_unavailable": 1},
+        ("run", "B"): {"gate": 1, "state_unavailable": 0},
     }

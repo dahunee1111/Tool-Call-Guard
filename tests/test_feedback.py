@@ -2,14 +2,14 @@ import pytest
 
 from tests.fakes import FixedGate
 from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
-from tool_call_guard.core import Decision, GateRegistry, GateResult, ToolCall
+from tool_call_guard.core import Decision, GateRegistry, GateResult, StateFailurePolicy, ToolCall
 from tool_call_guard.feedback import BLOCKED_TEXT, FeedbackLevel, render_block
 
 CALL = ToolCall("update_reservation_flights", {"reservation_id": "RES001"})
 
 
 def blocked_decision() -> Decision:
-    reg = GateRegistry(AIRLINE_WRITE_TOOLS)
+    reg = GateRegistry(AIRLINE_WRITE_TOOLS, on_state_unavailable=StateFailurePolicy.UNDECIDABLE)
     reg.register(FixedGate("gate_one", outcome="block"))
     reg.register(FixedGate("gate_two", outcome="block"))
     reg.register(FixedGate("gate_three"))
