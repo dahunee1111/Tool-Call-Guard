@@ -251,7 +251,7 @@ def test_library_does_not_import_tau2():
     src = str(Path(__file__).resolve().parent.parent / "src")
     code = (
         f"import sys; sys.path.insert(0, {src!r});"
-        "import tool_call_guard.core, tool_call_guard.feedback, tool_call_guard.log, tool_call_guard.airline.state;"
+        "import tool_call_guard.core, tool_call_guard.feedback, tool_call_guard.log, tool_call_guard.airline.state, tool_call_guard.airline.tool_backed;"
         "print('tau2' in sys.modules)"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
