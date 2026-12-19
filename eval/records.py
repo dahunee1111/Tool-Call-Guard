@@ -122,6 +122,8 @@ class RunSummary:
     measurement: bool = True
     gate_set_fingerprint: str | None = None  # 실행 설정 파일의 값 (우리 에이전트만)
     measured_code_sha256: str | None = None  # 실행 설정 파일의 값 (eval/code_hash.py). 이 값이 없던 때의 실행은 None
+    seed: int | None = None  # 결과 파일의 info.seed (τ²-bench가 실제로 쓴 값)
+    max_replans: int | None = None  # 실행 설정 파일의 값. 내장 에이전트와 이 값이 없던 때의 실행은 None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -351,6 +353,8 @@ def summarize_results(
         measurement=measurement,
         gate_set_fingerprint=run_settings.get("gate_set_fingerprint") if run_settings else None,
         measured_code_sha256=run_settings.get("measured_code_sha256") if run_settings else None,
+        seed=run_info.seed,
+        max_replans=run_settings.get("max_replans") if run_settings else None,
     )
 
 
