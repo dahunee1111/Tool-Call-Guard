@@ -28,7 +28,7 @@
 
 | 후보 | 원문 | 대상 도구 | (가) | (나) | (다) | 결정 |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 수하물 감소 금지 | 123 | `update_reservation_baggages` | ○ | ○ | ○ | 1차 |
+| G1 수하물 감소 금지 | 123 | `update_reservation_baggages` | ○ | ○ | ○ | 1차, 구현 (`baggage_no_removal` v1, 2026-12-19). 유료 개수(`nonfree_baggages`)는 보지 않는다 (B8/G2 보류) |
 | X3 비행한 구간이 있으면 취소 금지 | 141 | `cancel_reservation` | ○ | ○ | ○ | 1차 |
 | M2 basic economy 항공편 변경 금지 | 110, 117 | `update_reservation_flights` | 새 등급도 basic economy일 때만 ○ | ○ | ○ | 1차 (새 등급이 다르면 판정 불가) |
 | M5 비행한 구간이 있으면 등급 변경 금지 | 116 | `update_reservation_flights` | ○ | ○ | ○ | 1차 |
