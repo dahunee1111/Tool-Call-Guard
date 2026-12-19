@@ -96,7 +96,9 @@ def test_gate_is_registered_for_measurement_and_targets_only_baggage_tool():
     assert GATE.tool_names == {"update_reservation_baggages"} <= AIRLINE_WRITE_TOOLS
     from eval.run_tau2 import build_registry
     assert [g.gate_id for g in build_registry().gates_for("update_reservation_baggages")] == ["baggage_no_removal"]
-    assert build_registry().gates_for("cancel_reservation") == []
+    reg = build_registry()
+    for tool in AIRLINE_WRITE_TOOLS - {"update_reservation_baggages"}:
+        assert not any(isinstance(g, BaggageNoRemoval) for g in reg.gates_for(tool))
 
 
 def test_reads_real_tau2_reservation_through_measurement_path():
