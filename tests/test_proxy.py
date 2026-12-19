@@ -21,7 +21,7 @@ from proxy.config import ProxyConfigError, load_settings
 from proxy.proxy import APPROVAL_UNAVAILABLE_TEXT, ProxyConfig, build_airline_proxy
 from server.store import Store
 from tests.proxy_helpers import FakeAirlineUpstream, MemoryRecorder, SleepGate
-from tests.service_helpers import BASIC_ECONOMY_RES, ECONOMY_RES, Exploding, NoBasicEconomyCancel, load_db
+from tests.service_helpers import BASIC_ECONOMY_RES, BUSINESS_RES, ECONOMY_RES, Exploding, NoBasicEconomyCancel, load_db
 from tool_call_guard.airline.tool_backed import NotFound, ToolBackedAirlineState
 from tool_call_guard.core import StateUnavailable
 from tool_call_guard.service import GUARD_ERROR_TEXT, ServiceConfig
@@ -283,7 +283,8 @@ def test_proxy_process_over_stdio_with_stdio_upstream(tmp_path):
             params = StdioServerParameters(command=sys.executable, args=["-m", "proxy", "--config", str(cfg)], cwd=str(ROOT), env=env)
             async with Client(params) as client:
                 names = [t.name for t in (await client.list_tools()).tools]
-                result = await client.call_tool("cancel_reservation", {"reservation_id": ECONOMY_RES})
+                # 실제 게이트 묶음(ALL_GATES)을 쓰므로 허용되는 예약을 쓴다. VAAOXJ는 X4가 막는다.
+                result = await client.call_tool("cancel_reservation", {"reservation_id": BUSINESS_RES})
                 return names, result
 
     names, result = anyio.run(main)

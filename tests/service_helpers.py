@@ -12,6 +12,7 @@ from tool_call_guard.core import GateResult
 DB_PATH = Path(__file__).resolve().parents[1] / "external" / "tau2-bench" / "data" / "tau2" / "domains" / "airline" / "db.json"
 BASIC_ECONOMY_RES = "1OWO6T"  # cabin basic_economy
 ECONOMY_RES = "VAAOXJ"  # cabin economy
+BUSINESS_RES = "4WQ150"  # cabin business, 구간 모두 available: 실제 게이트 묶음이 취소를 허용한다
 
 
 def load_db() -> dict:

@@ -119,7 +119,8 @@ def test_gate_is_registered_for_measurement_and_targets_only_cancel():
 
     assert any(isinstance(g, CancelNoFlownSegment) for g in ALL_GATES)
     assert GATE.tool_names == {"cancel_reservation"} <= AIRLINE_WRITE_TOOLS
-    assert [g.gate_id for g in build_registry().gates_for("cancel_reservation")] == ["cancel_no_flown_segment"]
+    ids = [g.gate_id for g in build_registry().gates_for("cancel_reservation")]
+    assert set(ids) == {"cancel_no_flown_segment", "cancel_eligibility"}
 
 
 @pytest.mark.parametrize("rid,expected", [
