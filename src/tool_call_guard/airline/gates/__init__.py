@@ -4,7 +4,7 @@ ALL_GATES: 측정 실행에 등록하는 게이트 목록. 바꾸면 게이트 �
 """
 
 from tool_call_guard.airline.gates.baggage import BaggageNoRemoval
-from tool_call_guard.airline.gates.cancel import CancelNoFlownSegment
+from tool_call_guard.airline.gates.cancel import CancelEligibility, CancelNoFlownSegment
 from tool_call_guard.airline.gates.flights import BasicEconomyNoFlightChange, NoCabinChangeAfterFlown
 
 ALL_GATES: tuple = (
@@ -12,4 +12,5 @@ ALL_GATES: tuple = (
     CancelNoFlownSegment(),
     BasicEconomyNoFlightChange(),
     NoCabinChangeAfterFlown(),
+    CancelEligibility(),
 )

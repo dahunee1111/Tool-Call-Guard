@@ -32,7 +32,7 @@
 | X3 비행한 구간이 있으면 취소 금지 | 141 | `cancel_reservation` | ○ | ○ | ○ | 1차, 구현 (`cancel_no_flown_segment` v1, 2026-12-19). 비행한 구간 판정은 `gates/segments.py`(M5와 공용) |
 | M2 basic economy 항공편 변경 금지 | 110, 117 | `update_reservation_flights` | 새 등급도 basic economy일 때만 ○ | ○ | ○ | 1차, 구현 (`basic_economy_no_flight_change` v1, 2026-12-19). 새 등급이 다르면 판정 불가 |
 | M5 비행한 구간이 있으면 등급 변경 금지 | 116 | `update_reservation_flights` | ○ | ○ | ○ | 1차, 구현 (`no_cabin_change_after_flown` v1, 2026-12-19). 비행한 구간 판정은 X3과 공용 |
-| X4 취소 가능 조건 | 143-149 | `cancel_reservation` | ○ | ○ | 보험이 있을 때만 대화 필요 | 1차 (보험이 있으면 판정 불가, 비행한 구간이 있으면 X3에 맡김) |
+| X4 취소 가능 조건 | 143-149 | `cancel_reservation` | ○ | ○ | 보험이 있을 때만 대화 필요 | 1차, 구현 (`cancel_eligibility` v1, 2026-12-19). 보험이 있으면 판정 불가, 비행한 구간이 있으면 X3에 맡김 |
 | B6 결제 수단 개수 | 78 | `book_reservation` | ○ | ○ | ○ | 2차 |
 | B3 탑승객 최대 5명 | 73 | `book_reservation` | ○ | ○ (읽기 없음) | ○ | 2차 |
 | B8/G2 무료 수하물 | 83-95 | `book_reservation`, `update_reservation_baggages` | 해석 두 가지 | ○ | ○ | 보류 |
