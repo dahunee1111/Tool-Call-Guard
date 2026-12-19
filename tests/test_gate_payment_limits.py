@@ -82,7 +82,7 @@ def test_counts_use_the_profile_source_not_the_id_prefix():
         PaymentMethodView("card_a", "credit_card"), PaymentMethodView("credit_card_b", "gift_card", 10.0)))})
     assert GATE.check(book("card_a", "credit_card_b"), st).outcome is Outcome.ALLOW
     result = GATE.check(book("card_a", "credit_card_b"), st)
-    assert dict(result.facts["counts"]) == {"credit_card": 1, "gift_card": 1}
+    assert dict(result.facts["distinct_counts"]) == {"credit_card": 1, "gift_card": 1}
 
 
 # ---------------------------------------------------------------- 판정 불가
@@ -94,11 +94,32 @@ def test_unknown_id_without_a_confirmed_violation_is_undecidable():
     assert list(result.facts["unknown_payment_ids"]) == ["nope_1"]
 
 
-@pytest.mark.parametrize("ids", [("credit_card_1", "credit_card_1"), ("certificate_1", "certificate_1"),
-                                 ("gift_card_1", "gift_card_1", "gift_card_2")])
-def test_duplicated_id_without_a_distinct_violation_is_undecidable(ids):
+# ---------------------------------------------------------------- 같은 ID가 두 번 이상: 두 방식으로 센다
+
+
+@pytest.mark.parametrize("ids,outcome", [
+    # 서로 다른 수단 수로 위반: 차단
+    (("credit_card_1", "credit_card_2", "credit_card_1"), Outcome.BLOCK),
+    # 항목 수로 세어도 위반 아님: 허용
+    (("gift_card_1", "gift_card_1"), Outcome.ALLOW),
+    (("gift_card_1", "gift_card_1", "gift_card_2"), Outcome.ALLOW),
+    # 서로 다른 수단 수로는 아니고 항목 수로만 위반: 판정 불가
+    (("credit_card_1", "credit_card_1"), Outcome.UNDECIDABLE),
+    (("certificate_1", "certificate_1"), Outcome.UNDECIDABLE),
+    (("gift_card_1", "gift_card_2", "gift_card_3", "gift_card_3"), Outcome.UNDECIDABLE),
+])
+def test_duplicated_ids_are_judged_by_both_counting_methods(ids, outcome):
     result = GATE.check(book(*ids), STATE)
-    assert result.outcome is Outcome.UNDECIDABLE and "more than once" in result.undecidable_reason
+    assert result.outcome is outcome
+    if outcome is Outcome.UNDECIDABLE:
+        assert result.undecidable_reason == "over the limit only when the same payment method is counted once per entry"
+
+
+def test_facts_keep_both_counts():
+    result = GATE.check(book("gift_card_1", "gift_card_1", "credit_card_1"), STATE)
+    assert dict(result.facts["distinct_counts"]) == {"gift_card": 1, "credit_card": 1}
+    assert dict(result.facts["entry_counts"]) == {"gift_card": 2, "credit_card": 1}
+    assert list(result.facts["duplicated_payment_ids"]) == ["gift_card_1"]
 
 
 def test_missing_user_is_undecidable():
@@ -134,7 +155,8 @@ def test_gate_is_registered_for_measurement_and_targets_only_booking():
 
     assert any(isinstance(g, PaymentMethodLimits) for g in ALL_GATES)
     assert GATE.tool_names == {"book_reservation"} <= AIRLINE_WRITE_TOOLS
-    assert [g.gate_id for g in build_registry().gates_for("book_reservation")] == ["payment_method_limits"]
+    ids = [g.gate_id for g in build_registry().gates_for("book_reservation")]
+    assert set(ids) == {"payment_method_limits", "passenger_limit"}
 
 
 @pytest.mark.parametrize("user_id,ids,expected", [
