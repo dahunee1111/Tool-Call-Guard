@@ -18,7 +18,8 @@ from mcp import Client, StdioServerParameters
 from proxy.airline_upstream import UpstreamResultError, interpret
 from proxy.bridge import sync_caller
 from proxy.config import ProxyConfigError, load_settings
-from proxy.proxy import APPROVAL_UNAVAILABLE_TEXT, ProxyConfig, build_airline_proxy
+from proxy.airline import build_airline_proxy
+from proxy.proxy import APPROVAL_UNAVAILABLE_TEXT, ProxyConfig
 from server.store import Store
 from tests.proxy_helpers import FakeAirlineUpstream, MemoryRecorder, SleepGate
 from tests.service_helpers import BASIC_ECONOMY_RES, BUSINESS_RES, ECONOMY_RES, Exploding, NoBasicEconomyCancel, load_db

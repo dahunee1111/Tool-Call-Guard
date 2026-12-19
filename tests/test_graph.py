@@ -4,22 +4,22 @@ import pytest
 from langgraph.types import Command
 from tau2.data_model.message import AssistantMessage, SystemMessage, ToolMessage, UserMessage
 from tau2.data_model.message import ToolCall as Tau2ToolCall
-from tau2.utils.errors import NonRetryableError
-
 from agents.graph import (
     CONDITIONS,
     DEFAULT_MAX_REPLANS,
     NO_TOOLS_FALLBACK_TEXT,
     REJECTED_TEXT,
     WITHHELD_TEXT,
+    LoopBugError,
     LoopContext,
     build_turn_graph,
     longest_path_steps,
     recursion_limit,
     run_turn,
 )
+from agents.tau2_messages import TAU2_MESSAGES
 from tests.fakes import BuggyGate, CabinGate, FakeAirlineState, reservation
-from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS
+from tool_call_guard.airline.state import AIRLINE_WRITE_TOOLS, record_airline_reads
 from tool_call_guard.core import GateRegistry, GateResult, StateFailurePolicy
 from tool_call_guard.feedback import BLOCKED_TEXT
 from tool_call_guard.log import DecisionLog, RunContext
@@ -88,6 +88,8 @@ def context(model, condition="E", reg=None, state=None, log=None, **kwargs):
         state_reader=state or FakeAirlineState(reservations={"RES001": reservation(cabin="basic_economy")}),
         model=model,
         run_context=RunContext("run", condition, "0", "sim-test"),
+        record_reads=record_airline_reads,
+        messages=TAU2_MESSAGES,
         decision_log=log,
         turn=1,
         **kwargs,
@@ -255,13 +257,13 @@ def test_model_error_after_block_is_raised_as_is():
 
 def test_gate_bug_becomes_non_retryable():
     reg = registry(BuggyGate())
-    with pytest.raises(NonRetryableError, match="test_buggy"):
+    with pytest.raises(LoopBugError, match="test_buggy"):
         run(ScriptedModel(reply(tc("update_reservation_flights", reservation_id="RES001"))), reg=reg)
 
 
 def test_measurement_state_failure_becomes_non_retryable():
     reg = registry(CabinGate(), policy=StateFailurePolicy.RAISE)
-    with pytest.raises(NonRetryableError, match="상태 읽기"):
+    with pytest.raises(LoopBugError, match="상태 읽기"):
         run(
             ScriptedModel(reply(tc("update_reservation_flights", reservation_id="RES001"))),
             reg=reg,
@@ -320,7 +322,7 @@ def test_measurement_graph_has_no_approval_path():
 
 
 def test_measurement_run_rejects_approval_rule():
-    with pytest.raises(NonRetryableError, match="승인"):
+    with pytest.raises(LoopBugError, match="승인"):
         run(ScriptedModel(reply(content="hi")), approval_rule=lambda r: True)
 
 

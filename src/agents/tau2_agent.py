@@ -22,8 +22,10 @@ from tau2.registry import registry as tau2_registry
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import generate
 
-from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS, LoopContext, build_turn_graph, run_turn
+from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS, LoopBugError, LoopContext, build_turn_graph, run_turn
+from agents.tau2_messages import TAU2_MESSAGES
 from agents.tau2_state import tau2_airline_state
+from tool_call_guard.airline.state import record_airline_reads
 from tool_call_guard.core import GateRegistry, StateFailurePolicy
 from tool_call_guard.log import DecisionLog, RunContext
 
@@ -128,6 +130,8 @@ class GuardedLangGraphAgent(LLMConfigMixin, HalfDuplexAgent[LLMAgentState]):
             state_reader=self.state_reader,
             model=self.call_model,
             run_context=self.run_context,
+            record_reads=record_airline_reads,
+            messages=TAU2_MESSAGES,
             decision_log=self.decision_log,
             our_commit=self.settings.our_commit,
             turn=self.turn,
@@ -145,8 +149,12 @@ class GuardedLangGraphAgent(LLMConfigMixin, HalfDuplexAgent[LLMAgentState]):
         except Exception as e:
             raise NonRetryableError(f"{AGENT_NAME}: 입력 메시지 처리 오류 (버그): {type(e).__name__}: {e}") from e
 
-        # 모델 장애는 원래 예외로, 우리 버그는 NonRetryableError로 나온다 (agents.graph.run_turn).
-        result = run_turn(_graph, history, context)
+        # 모델 장애는 원래 예외 그대로 나간다 (τ²-bench가 재시도). 그래프의 버그(LoopBugError)는
+        # 여기서 NonRetryableError로 바꾼다. 메시지는 그대로 둔다 (오류 경로 표: tests/test_error_paths.py).
+        try:
+            result = run_turn(_graph, history, context)
+        except LoopBugError as e:
+            raise NonRetryableError(str(e)) from e
 
         try:
             state.messages.extend(result.turn_messages)  # 차단된 시도와 차단 문장: 다음 턴에도 남긴다

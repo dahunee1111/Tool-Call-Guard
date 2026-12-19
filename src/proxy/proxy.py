@@ -9,23 +9,22 @@
   결과는 기록되지 않는다.
 
 판정 동작(모드, 응답 수준, on_gate_error, on_undecidable, 승인 도구)은 시작할 때 받은 설정이다.
+이 모듈은 도메인을 모른다 (tests/test_layering.py). 항공 조립은 proxy.airline.build_airline_proxy.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Protocol
+from typing import Any, Protocol
 
 import mcp.types as types
 from mcp.server import Server
 
-from proxy.airline_upstream import AirlineUpstreamReader
-from proxy.bridge import run_check, sync_caller
-from tool_call_guard.airline.service import build_airline_service
+from proxy.bridge import run_check
 from tool_call_guard.core import ToolCall
 from tool_call_guard.log import DecisionRecord
-from tool_call_guard.service import CheckOutcome, CheckRequestContext, GuardService, ServiceConfig, Verdict
+from tool_call_guard.service import CheckOutcome, CheckRequestContext, GuardService, Verdict
 
 # 승인이 필요한데 프록시가 사람에게 물을 수 없을 때 에이전트에게 보내는 문장 (영어)
 APPROVAL_UNAVAILABLE_TEXT = "This tool call requires human approval, which is not available here. It was not executed."
@@ -117,17 +116,3 @@ class GuardProxy:
         if outcome.record is not None:
             self.recorder.decision(outcome.record, outcome.verdict.value)
 
-
-def build_airline_proxy(
-    upstream: Any,
-    service_config: ServiceConfig,
-    proxy_config: ProxyConfig,
-    recorder: Recorder,
-    *,
-    gates: Iterable[Any] | None = None,
-    our_commit: str | None = None,
-) -> GuardProxy:
-    """항공 upstream용 프록시. 상태는 upstream의 읽기 도구로 읽는다 (서버와 같은 build_airline_service)."""
-    caller = sync_caller(AirlineUpstreamReader(upstream), read_timeout=proxy_config.read_timeout)
-    service = build_airline_service(caller, service_config, gates=gates, our_commit=our_commit)
-    return GuardProxy(upstream, service, proxy_config, recorder)
