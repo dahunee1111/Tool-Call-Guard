@@ -25,6 +25,7 @@ from typing import Any, Iterable
 
 from eval.run_tau2 import build_registry
 from eval.splits import assert_dev_only, dev_task_ids
+from tool_call_guard.airline.gates.common import MALFORMED_ARGUMENTS
 
 # (과제 ID, 정답 행동 순번(0부터), 게이트 ID). 하나씩 사용자 승인을 받아 넣는다. 승인 기록은 docs/limitations.md.
 KNOWN_CONFLICTS: frozenset[tuple[str, int, str]] = frozenset()
@@ -43,6 +44,7 @@ class ReplayedCall:
     blocking_gates: tuple[str, ...]
     undecidable_gates: tuple[str, ...]
     tool_error: str | None  # 정답 행동 실행이 도구 오류로 끝났으면 그 내용 (τ²-bench 평가기도 무시하고 계속한다)
+    undecidable_reasons: tuple[str, ...] = ()  # undecidable_gates와 같은 순서
 
 
 @dataclass
@@ -65,6 +67,16 @@ class ReplayReport:
 
     def undecidable(self) -> list[tuple[str, int, str]]:
         return [(c.task_id, c.index, g) for c in self.calls for g in c.undecidable_gates]
+
+    def malformed_argument_undecidables(self) -> list[tuple[str, int, str, str]]:
+        """인자 형식 때문에 판정 불가가 된 정답 행동. 정답 행동의 인자는 도구가 받아들인 형식이므로,
+        이것이 나오면 게이트가 인자를 잘못 읽는 것이다 (예: 얼린 인자의 tuple을 list로만 받음)."""
+        return [
+            (c.task_id, c.index, g, why)
+            for c in self.calls
+            for g, why in zip(c.undecidable_gates, c.undecidable_reasons)
+            if why.startswith(MALFORMED_ARGUMENTS)
+        ]
 
 
 def load_dev_tasks() -> list[Any]:
@@ -112,6 +124,7 @@ def replay_task(task: Any, registry: Any, db: Any = None) -> tuple[list[Replayed
                 blocking_gates=tuple(r.gate_id for r in decision.blocking_results),
                 undecidable_gates=tuple(r.gate_id for r in decision.undecidable_results),
                 tool_error=tool_error,
+                undecidable_reasons=tuple(r.undecidable_reason or "" for r in decision.undecidable_results),
             ))
     return calls, env.get_db_hash()
 
@@ -144,11 +157,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  과제 {c.task_id} #{c.index} {c.tool_name}: 막음 {list(c.blocking_gates)}"
                   f" 판정 불가 {list(c.undecidable_gates)} 도구 오류 {c.tool_error}")
     unexpected, unused = report.unexpected_blocks(), report.unused_exceptions()
+    malformed = report.malformed_argument_undecidables()
+    for m in malformed:
+        print(f"인자를 잘못 읽은 판정 불가: {m}")
     for b in unexpected:
         print(f"승인되지 않은 막음: {b}")
     for b in unused:
         print(f"더는 막히지 않는 예외 (목록에서 빼야 한다): {b}")
-    return 1 if unexpected or unused else 0
+    return 1 if unexpected or unused or malformed else 0
 
 
 if __name__ == "__main__":
