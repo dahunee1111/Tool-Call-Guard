@@ -20,6 +20,11 @@ def test_measurement_gates_do_not_block_gold_actions(report):
     assert report.unused_exceptions() == [], "더는 막히지 않는 예외가 KNOWN_CONFLICTS에 남아 있다."
 
 
+def test_gates_read_gold_arguments_without_malformed_undecidables(report):
+    # 정답 행동의 인자는 도구가 받아들인 형식이다. 여기서 "형식 이상"으로 판정 불가가 나오면 게이트가 인자를 잘못 읽는다.
+    assert report.malformed_argument_undecidables() == []
+
+
 def test_replay_uses_measurement_registry_and_covers_all_dev_write_actions(report):
     assert report.n_tasks == 30
     assert report.gate_set_fingerprint == build_registry().fingerprint()

@@ -7,6 +7,7 @@ X3 비행한 구간이 있으면 취소 금지 (policy.md 141줄):
 
 from __future__ import annotations
 
+from tool_call_guard.airline.gates.common import malformed
 from tool_call_guard.airline.gates.segments import segment_statuses
 from tool_call_guard.airline.state import AirlineStateReader
 from tool_call_guard.core import GateResult, ToolCall
@@ -29,7 +30,7 @@ class CancelNoFlownSegment:
     def check(self, call: ToolCall, state: AirlineStateReader) -> GateResult:
         reservation_id = call.arguments.get("reservation_id")
         if not isinstance(reservation_id, str):
-            return GateResult.undecidable(self.gate_id, self.rule_refs, why="reservation_id is missing or not a string")
+            return GateResult.undecidable(self.gate_id, self.rule_refs, why=malformed("reservation_id is missing or not a string"))
         reservation = state.get_reservation(reservation_id)
         if reservation is None:
             return GateResult.undecidable(

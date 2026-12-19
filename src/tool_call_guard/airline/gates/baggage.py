@@ -6,6 +6,7 @@ G1 수하물 감소 금지 (policy.md 123줄): "The user can add but not remove 
 
 from __future__ import annotations
 
+from tool_call_guard.airline.gates.common import malformed
 from tool_call_guard.airline.state import AirlineStateReader
 from tool_call_guard.core import GateResult, ToolCall
 
@@ -34,10 +35,10 @@ class BaggageNoRemoval:
         reservation_id = call.arguments.get("reservation_id")
         new_total = _count(call.arguments.get("total_baggages"))
         if not isinstance(reservation_id, str):
-            return GateResult.undecidable(self.gate_id, self.rule_refs, why="reservation_id is missing or not a string")
+            return GateResult.undecidable(self.gate_id, self.rule_refs, why=malformed("reservation_id is missing or not a string"))
         if new_total is None:
             return GateResult.undecidable(
-                self.gate_id, self.rule_refs, why="total_baggages is missing or not a non-negative integer"
+                self.gate_id, self.rule_refs, why=malformed("total_baggages is missing or not a non-negative integer")
             )
 
         reservation = state.get_reservation(reservation_id)
