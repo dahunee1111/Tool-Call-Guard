@@ -62,6 +62,9 @@ def test_run_settings_have_everything_needed_to_identify_the_condition():
         assert key in s
     assert (s["condition"], s["mode"], s["feedback_level"], s["max_replans"], s["max_steps"]) == ("E", "enforce", "with_hint", 3, 200)
     assert s["gate_set_fingerprint"] == reg.fingerprint()
+    from eval.code_hash import measured_code_sha256
+
+    assert s["measured_code_sha256"] == measured_code_sha256()
     json.dumps(s)  # 파일로 저장할 수 있다
 
 

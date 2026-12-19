@@ -40,6 +40,7 @@ from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, c
 
 BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트
 BUILTIN_CONDITION = "tau2_llm_agent"  # 요약 코드의 조건 이름 (eval/records.py CONDITIONS)
+from eval.code_hash import measured_code_sha256
 from eval.splits import REPO_ROOT, SplitError, dev_task_ids
 from eval.tau2_version import TAU2_COMMIT
 from eval.wiring_gates import WIRING_GATES, WIRING_PREFIX
@@ -190,6 +191,8 @@ def run_settings(
         "wiring_check": wiring_check or wiring_gate is not None,
         "wiring_gates": [] if wiring_gate is None else [f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)[len(ALL_GATES):]],
         "gate_set_fingerprint": None if builtin else registry.fingerprint(),
+        # 측정에 쓰이는 코드(src/tool_call_guard, src/agents)의 해시. 조건 간 비교는 이 값이 같은 실행끼리만 한다.
+        "measured_code_sha256": measured_code_sha256(),
         "our_commit": commit,
         "our_commit_dirty": dirty,
         "tau2_commit": tau2_commit(),

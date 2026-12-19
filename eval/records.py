@@ -121,6 +121,7 @@ class RunSummary:
     # False: 배선 확인 실행(측정 결과 아님). 결과표에 쓰지 않고 results/에 저장하지 않는다.
     measurement: bool = True
     gate_set_fingerprint: str | None = None  # 실행 설정 파일의 값 (우리 에이전트만)
+    measured_code_sha256: str | None = None  # 실행 설정 파일의 값 (eval/code_hash.py). 이 값이 없던 때의 실행은 None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -349,6 +350,7 @@ def summarize_results(
         guard=_guard(results, decisions, condition, run_settings) if decisions is not None else None,
         measurement=measurement,
         gate_set_fingerprint=run_settings.get("gate_set_fingerprint") if run_settings else None,
+        measured_code_sha256=run_settings.get("measured_code_sha256") if run_settings else None,
     )
 
 
