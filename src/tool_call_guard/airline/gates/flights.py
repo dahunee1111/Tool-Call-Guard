@@ -5,6 +5,10 @@ M2 basic economy 항공편 변경 금지 (policy.md 110줄, 117줄과 함께 읽
   117 "In other cases, all reservations, including basic economy, can change cabin without changing the flights."
   113 "The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!"
 해석 (docs/limitations.md 4절): 어느 해석으로도 위반일 때만 막는다.
+
+M5 비행한 구간이 있으면 좌석 등급 변경 금지 (policy.md 116줄):
+  116 "Cabin cannot be changed if any flight in the reservation has already been flown."
+비행한 구간의 정의는 gates/segments.py (X3과 같다).
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from tool_call_guard.airline.gates.common import malformed
+from tool_call_guard.airline.gates.segments import segment_statuses
 from tool_call_guard.airline.state import AirlineStateReader
 from tool_call_guard.core import GateResult, ToolCall
 
@@ -113,3 +118,62 @@ class BasicEconomyNoFlightChange:
             ),
             facts=facts,
         )
+
+
+class NoCabinChangeAfterFlown:
+    """M5: 새 등급이 현재 등급과 다르고, 현재 예약의 구간 중 하나라도 비행했으면(flying, landed) 차단한다.
+
+    - "any flight in the reservation"은 호출 전 예약에 있는 구간이다 (새 flights 인자가 아니다).
+    - 등급이 같으면 허용하고 구간 상태를 읽지 않는다.
+    - 일부 구간의 상태를 찾지 못했을 때: 다른 구간이 비행했으면 차단, 아니면 판정 불가 (결정 7)
+    - 읽는 상태: get_reservation(reservation_id), 등급이 바뀔 때 구간마다 get_flight_status
+    - 판정 불가: reservation_id나 cabin이 문자열이 아님, 예약이 없음, 위의 경우
+    """
+
+    gate_id = "no_cabin_change_after_flown"
+    version = 1
+    tool_names = frozenset({"update_reservation_flights"})
+    rule_refs = ("policy.md:116",)
+
+    def check(self, call: ToolCall, state: AirlineStateReader) -> GateResult:
+        reservation_id, new_cabin = call.arguments.get("reservation_id"), call.arguments.get("cabin")
+        if not isinstance(reservation_id, str) or not isinstance(new_cabin, str):
+            return GateResult.undecidable(
+                self.gate_id, self.rule_refs, why=malformed("reservation_id or cabin is missing or not a string")
+            )
+        reservation = state.get_reservation(reservation_id)
+        if reservation is None:
+            return GateResult.undecidable(
+                self.gate_id, self.rule_refs, why="reservation not found", facts={"reservation_id": reservation_id}
+            )
+
+        facts = {
+            "reservation_id": reservation_id,
+            "reservation_status": reservation.status,
+            "current_cabin": reservation.cabin,
+            "requested_cabin": new_cabin,
+        }
+        if new_cabin == reservation.cabin:
+            return GateResult.allow(self.gate_id, self.rule_refs, facts=facts)
+
+        statuses = segment_statuses(reservation, state)
+        facts["segments"] = [s.as_fact() for s in statuses]
+        flown = [s for s in statuses if s.flown]
+        if flown:
+            first = flown[0]
+            return GateResult.block(
+                self.gate_id,
+                self.rule_refs,
+                reason=(
+                    f"Flight {first.flight_number} on {first.date} in this reservation has already been flown "
+                    f"(status: {first.status}), so the cabin cannot be changed. The call would change the cabin "
+                    f"from {reservation.cabin} to {new_cabin}."
+                ),
+                hint=f"Keep the cabin as {reservation.cabin}.",
+                facts=facts,
+            )
+        if any(s.unknown for s in statuses):
+            return GateResult.undecidable(
+                self.gate_id, self.rule_refs, why="status of some flight segments not found", facts=facts
+            )
+        return GateResult.allow(self.gate_id, self.rule_refs, facts=facts)
