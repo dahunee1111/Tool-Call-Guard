@@ -8,15 +8,23 @@
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
 | 에이전트 모델 | `claude-haiku-5-5` | CLAUDE.md "가장 작은 Claude 모델" |
-| 에이전트 모델 인자 | `{"thinking": {"type": "disabled"}}` | 아래 "추론(thinking)을 끄는 이유" |
+| 에이전트 모델 인자 | `{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"}` | 아래 "추론(thinking)을 끄는 이유", "재시도 설정" |
 | 사용자 시뮬레이터 | 2단계에서 정한다 (후보 `claude-haiku-5-5`, `claude-sonnet-5-5`) | 모든 조건에서 같은 모델로 고정 |
-| 사용자 시뮬레이터 인자 | Haiku: `{"thinking": {"type": "disabled"}}`, Sonnet: `{}` | Sonnet 5.5는 `disabled`를 400으로 거부한다 |
+| 사용자 시뮬레이터 인자 | Haiku: `{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"}`, Sonnet: `{"num_retries": 16, "retry_strategy": "exponential_backoff_retry"}` | Sonnet 5.5는 `disabled`를 400으로 거부한다 |
+| 시행 단위 재시도 | `--max-retries 0` | 아래 "재시도 설정". `eval.run_tau2`가 없으면 거부한다 |
 | `temperature` | 보내지 않는다 | τ²-bench 기본값은 `temperature: 0.0`을 보내는데(dry-run 확인), Claude 5.5 모델은 기본값이 아닌 `temperature`를 거부한다. 모델 인자를 명시하면 기본값이 빠진다 (dry-run 확인). |
 | 채점 | `--communicate-scorer substring` | 절대 규칙 6 |
 | 분할 | `--task-split-name train` | 절대 규칙 7 |
 | `max_steps`, 시드 | τ²-bench 기본값 (200, 300) | 모든 실행에 같게 |
 
-같은 설정을 모든 조건(A-E)과 내장 에이전트 참고값에 똑같이 쓴다. 실행 설정 파일에 모델 인자가 남고, `check_comparable`이 모델 설정이 다른 실행을 한 표로 비교하지 않는다.
+같은 설정을 모든 조건(A-E)과 내장 에이전트 참고값에 똑같이 쓴다. 실행 설정 파일에 모델 인자와 `max_retries`가 남고, `check_comparable`이 이 값이 다른 실행을 한 표로 비교하지 않는다.
+
+### 재시도 설정 (사용자 결정 2026-12-21, 근거: `docs/design.md` 8절 "오류로 끝난 시행과 재시도")
+
+- 원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 예외는 전송 장애뿐이고, 그때는 실행 전체를 새 이름으로 다시 돌린다.
+- 시행 단위 재시도를 끈다 (`--max-retries 0`). τ²-bench의 시행 재시도는 빈 응답처럼 모델 출력 때문에 실패한 시행도 다시 돌려, 재시도에서 성공하면 그 실패를 지운다.
+- 전송 장애(429, 5xx, 시간 초과)는 호출 단위 재시도로 버틴다: `num_retries` 16, `retry_strategy` `exponential_backoff_retry`. 재시도 간격 합 125초. 빈 응답과 깨진 도구 인자는 호출 단위에서 다시 보내지 않는다 (로컬 가짜 서버로 확인, 2026-12-21).
+- 400도 호출 단위로 16번 다시 보낸다 (가짜 서버 확인). 400은 과금되지 않지만, 400이 나면 오류가 보일 때까지 2분쯤 걸린다.
 
 ### 추론(thinking)을 끄는 이유
 
@@ -59,7 +67,10 @@
 
 ## 실행이 깨졌을 때
 
-- `infrastructure_error` 시행이 하나라도 있는 실행은 표에 쓰지 않는다. 시행을 골라 다시 돌리지 않고, **실행 전체를 새 이름으로 다시 돌린다** (이름 끝에 `_r2`, `_r3`).
+- `infrastructure_error`는 결과 파일의 예외 유형으로 나눈다 (`docs/design.md` 8절 5번의 표).
+  - 모델 출력(에이전트 빈 응답, 시뮬레이터 빈 응답, 형식 깨짐): 그 시행을 실패로 센다. 실행은 버리지 않는다.
+  - 구분 불가: 결과표가 거부한다. 멈추고 사용자와 함께 traceback을 읽어 분류표에 한 줄을 PR로 더한다.
+- 전송 장애 `infrastructure_error`가 하나라도 있는 실행은 표에 쓰지 않는다. 시행을 골라 다시 돌리지 않고, **실행 전체를 새 이름으로 다시 돌린다** (이름 끝에 `_r2`, `_r3`).
 - 두 번 다시 돌려도 남으면 그 시행은 실패로 세고 따로 보고한다.
 - 중간에 끊긴 실행(Ctrl+C, 컴퓨터 꺼짐 등)도 버리고 새 이름으로 다시 돌린다. 이어서 돌리지 않는다 (`eval.run_tau2`가 기존 결과 폴더를 거부한다).
 - 버린 실행도 이름, 이유, 비용을 실험 일지에 남긴다.
@@ -78,13 +89,13 @@
 ```
 PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
   --domain airline --task-split-name train --communicate-scorer substring \
-  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}}' \
+  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"}' \
   --user-llm <사용자 모델> --user-llm-args '<사용자 인자>' \
-  --task-ids <과제 ID> --num-trials <N> --max-concurrency <C> --save-to <이름> \
+  --task-ids <과제 ID> --num-trials <N> --max-concurrency <C> --max-retries 0 --save-to <이름> \
   2>&1 | tee external/tau2-bench/data/simulations/<이름>.console.log
 ```
 
-아래 표에서 `H` = `--user-llm claude-haiku-5-5 --user-llm-args '{"thinking": {"type": "disabled"}}'`, `S` = `--user-llm claude-sonnet-5-5 --user-llm-args '{}'`.
+아래 표에서 `H` = `--user-llm claude-haiku-5-5 --user-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"}'`, `S` = `--user-llm claude-sonnet-5-5 --user-llm-args '{"num_retries": 16, "retry_strategy": "exponential_backoff_retry"}'`.
 
 ## 단계
 
@@ -105,7 +116,7 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
    | 분당 출력 토큰 (OTPM) | | |
 
    함께: 조직의 사용 등급(tier)과 월 사용 한도. 동시 실행 수 `C`는 이 값을 보고 정한다 (4단계 참고). 1-2단계는 `C=1`이다.
-5. 아래 모든 명령을 `--dry-run`을 붙여 한 번씩 돌려, 실행 설정의 모델과 인자가 위 표와 같은지 확인한다 (`temperature`가 없어야 한다).
+5. 아래 모든 명령을 `--dry-run`을 붙여 한 번씩 돌려, 실행 설정의 모델과 인자가 위 표와 같은지 확인한다 (`temperature`가 없어야 하고, 모든 모델 인자에 `num_retries` 16과 `retry_strategy`가 있고, `max_retries`가 0이어야 한다).
 
 ### 1단계: 연결 확인
 
@@ -115,7 +126,8 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 | `--builtin-agent` / H / `0` / 1 / 1 / `d24_s1_builtin_connect` | $0.03 | $0.10 |
 
 확인할 것:
-- 요청이 받아들여지는가 (400 없음, `infrastructure_error` 없음).
+- 요청이 받아들여지는가 (400 없음, `infrastructure_error` 없음, 콘솔에 "Retry" 줄 없음).
+- 요약의 느린 호출 수(생성 시간 30초 초과). 0이 아니면 호출 단위 재시도가 있었을 수 있으니 Console의 오류 기록과 함께 본다.
 - 에이전트와 사용자 메시지의 `raw_data`에 추론 블록(`thinking_blocks`, `reasoning_content`)이 없는가.
 - 요청에 `seed`와 `temperature`가 없는가: 실행 설정 파일의 모델 인자로 확인하고, 요청 본문은 0단계 이전의 로컬 가짜 서버 확인(위)을 근거로 한다.
 - 메시지마다 `usage`와 `cost`가 있고, `cost`가 토큰 × 단가와 맞는가.
@@ -127,7 +139,7 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 
 | 명령 | 예상 | 3배 상한 |
 | --- | --- | --- |
-| `--condition A --wiring-check` / 에이전트 인자 `'{}'`(추론 기본값), 사용자 H / `0` / 1 / 1 / `wiring_d24_obs_thinking_default` | $0.05 | $0.15 |
+| `--condition A --wiring-check` / 에이전트 인자 `'{"num_retries": 16, "retry_strategy": "exponential_backoff_retry"}'`(추론 기본값), 사용자 H / `0` / 1 / 1 / `wiring_d24_obs_thinking_default` | $0.05 | $0.15 |
 
 기록할 것 (`docs/limitations.md`의 근거로 쓴다): 400이 나는가, 오류 없이 도는가, 응답 `raw_data`에 추론 블록이 오는가, 다음 호출에 그것이 빠지는가 (τ²-bench 변환 코드상 빠진다. 다음 호출에 쓰인 메시지 기록으로 확인한다).
 
