@@ -7,11 +7,11 @@ check_comparable (조건 간 비교, 조건 A-E): 아래 값이 모두 같은 �
 - gate_set_fingerprint: 게이트 묶음 (조건 A도 기록 모드로 같은 게이트를 돌린다)
 - tau2_commit
 - 모델 설정: agent_llm, agent_llm_args, user_llm, user_llm_args
-- 실행 설정: max_steps, max_replans, seed, num_trials, task_ids (과제 목록, 순서 무시)
+- 실행 설정: max_steps, max_replans, max_retries(시행 재시도), seed, num_trials, task_ids (과제 목록, 순서 무시)
 
 check_reference_comparable (내장 에이전트 참고값과 조건 A): 느슨한 검사.
 내장 에이전트는 우리 코드와 게이트를 쓰지 않으므로 measured_code_sha256, gate_set_fingerprint, max_replans를
-보지 않는다. 나머지(tau2_commit, 모델 설정, max_steps, seed, num_trials, task_ids)는 같아야 한다.
+보지 않는다. 나머지(tau2_commit, 모델 설정, max_steps, max_retries, seed, num_trials, task_ids)는 같아야 한다.
 조건이 tau2_llm_agent와 A가 아닌 실행은 받지 않는다 (C-E를 느슨한 검사로 비교하지 못하게).
 
 값이 없는 실행도 거부한다 (None끼리 같다고 보지 않는다). 그래서 게이트가 없는 내장 에이전트(참고값)는
@@ -31,12 +31,13 @@ COMPARABLE_KEYS = (
     *MODEL_KEYS,
     "max_steps",
     "max_replans",
+    "max_retries",
     "seed",
     "num_trials",
     "task_ids",
 )
 
-REFERENCE_KEYS = ("tau2_commit", *MODEL_KEYS, "max_steps", "seed", "num_trials", "task_ids")
+REFERENCE_KEYS = ("tau2_commit", *MODEL_KEYS, "max_steps", "max_retries", "seed", "num_trials", "task_ids")
 REFERENCE_CONDITIONS = frozenset({"tau2_llm_agent", "A"})
 
 # 비교 전에 값을 바꾸는 항목. 과제 목록은 순서를 무시한다.

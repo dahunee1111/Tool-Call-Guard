@@ -25,6 +25,8 @@ from tau2.data_model.semantic_communication import CommunicateScorer
 from tau2.data_model.simulation import Results, SimulationRun
 from tau2.data_model.tasks import RewardType
 
+from eval.failure_classes import ALL_CLASSES as ALL_FAILURE_CLASSES
+from eval.failure_classes import classify as classify_failure
 from eval.splits import REPO_ROOT, Split, assert_dev_only
 
 # 집계에서 받아들이는 조건 이름. tau2_llm_agent는 τ²-bench 내장 에이전트(참고값)다.
@@ -34,13 +36,21 @@ OUR_AGENT = "tcg_langgraph"  # agents.tau2_agent.AGENT_NAME (결과 파일 info.
 BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트 (조건 tau2_llm_agent, 참고값)
 NEAR_CONTEXT_RATIO = 0.95
 PASS_THRESHOLD = 1.0 - 1e-6
+INFRA_ERROR = "infrastructure_error"
 
-# τ²-bench runner/progress.py가 재시도 직전에 남기는 WARNING 로그 문장.
-RETRY_LINE = re.compile(r"Task (?P<task_id>\S+) failed \(attempt (?P<attempt>\d+)/(?P<max>\d+)\): (?P<error>.*)")
+# τ²-bench runner/progress.py가 시행 재시도 때 콘솔에 찍는 문장: "  Retry n/m for task X: 원인".
+# (같은 곳의 WARNING 줄 "failed (attempt n/m)"은 기본 로그 수준에서 콘솔에 찍히지 않는다. 2026-12-21 총연습에서 확인.)
+# 원인 문장은 콘솔 폭에서 줄바꿈되어 첫 줄만 남는다. 시행 번호는 없다.
+RETRY_LINE = re.compile(r"^\s*Retry (?P<retry>\d+)/(?P<max>\d+) for task (?P<task_id>\S+): ?(?P<error>.*)$")
 
 
 class RecordError(Exception):
     """결과 파일을 요약할 수 없다 (규칙 위반 또는 형식 문제)."""
+
+
+# 생성 시간이 이 값을 넘은 호출을 "느린 호출"로 센다 (사용자 결정 2026-12-21). 호출 단위 재시도(LiteLLM num_retries)는
+# 어디에도 기록되지 않는다. τ²-bench의 generation_time_seconds는 재시도와 대기를 포함하므로, 느린 호출이 재시도의 신호다.
+SLOW_CALL_SECONDS = 30.0
 
 
 @dataclass
@@ -50,12 +60,16 @@ class Usage:
     completion_tokens: int = 0
     cost: float = 0.0
     max_prompt_tokens: int = 0
+    # 메시지의 generation_time_seconds가 SLOW_CALL_SECONDS를 넘은 수. 우리 에이전트는 한 턴의 마지막 호출만
+    # 이 값을 남긴다 (재계획 전에 막힌 호출의 생성 시간은 메시지에 없다).
+    slow_calls: int = 0
 
     def add(self, other: "Usage") -> None:
         self.calls += other.calls
         self.prompt_tokens += other.prompt_tokens
         self.completion_tokens += other.completion_tokens
         self.cost += other.cost
+        self.slow_calls += other.slow_calls
         self.max_prompt_tokens = max(self.max_prompt_tokens, other.max_prompt_tokens)
 
 
@@ -79,6 +93,8 @@ class TrialRecord:
     duration_s: float
     error_type: str | None = None
     error: str | None = None
+    # infrastructure_error 시행만: 원인 분류 (eval/failure_classes.py). 그 밖의 시행은 None.
+    failure_class: str | None = None
     notes: list[str] = field(default_factory=list)
 
     @property
@@ -124,6 +140,7 @@ class RunSummary:
     measured_code_sha256: str | None = None  # 실행 설정 파일의 값 (eval/code_hash.py). 이 값이 없던 때의 실행은 None
     seed: int | None = None  # 결과 파일의 info.seed (τ²-bench가 실제로 쓴 값)
     max_replans: int | None = None  # 실행 설정 파일의 값. 내장 에이전트와 이 값이 없던 때의 실행은 None
+    max_retries: int | None = None  # 실행 설정 파일의 값 (τ²-bench 시행 재시도 횟수, 측정은 0). 이 값이 없던 때의 실행은 None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -155,20 +172,22 @@ def load_results(path: Path) -> Results:
 
 
 def parse_retry_log(text: str) -> list[RetryEvent]:
-    """τ²-bench 실행 로그에서 재시도가 일어난 지점을 뽑는다.
+    """τ²-bench 실행 로그에서 시행 재시도가 일어난 지점을 뽑는다.
 
-    "failed (attempt n/m)" 줄 하나가 실패한 시도 하나이고, 그 뒤에 재시도가 이어진다.
-    마지막 시도의 실패는 "failed after m attempts"로 찍히며 결과 파일에 infrastructure_error로 남는다.
+    "Retry n/m for task X" 줄 하나가 실패한 시도 하나(n번째 시도)이고, 그 뒤에 재시도가 이어진다.
+    RetryEvent의 attempt는 실패한 시도 번호(n), max_attempts는 최대 시도 수(m + 1)다.
+    마지막 시도의 실패는 결과 파일에 infrastructure_error로 남는다 (여기서는 세지 않는다).
+    측정 실행은 시행 재시도를 끄므로(--max-retries 0) 이 목록은 비어 있어야 한다.
     """
     events = []
     for line in text.splitlines():
-        m = RETRY_LINE.search(line)
+        m = RETRY_LINE.match(line)
         if m:
             events.append(
                 RetryEvent(
                     task_id=m["task_id"],
-                    attempt=int(m["attempt"]),
-                    max_attempts=int(m["max"]),
+                    attempt=int(m["retry"]),
+                    max_attempts=int(m["max"]) + 1,
                     error=m["error"].strip(),
                 )
             )
@@ -183,6 +202,8 @@ def _sum_usage(sim: SimulationRun, role: str) -> Usage:
     for msg in sim.messages:
         if getattr(msg, "role", None) != role:
             continue
+        if (getattr(msg, "generation_time_seconds", None) or 0.0) > SLOW_CALL_SECONDS:
+            usage.slow_calls += 1
         u = getattr(msg, "usage", None)
         if not u:
             continue
@@ -264,6 +285,11 @@ def trial_record(
         duration_s=float(sim.duration or 0.0),
         error_type=sim_info.get("error_type"),
         error=sim_info.get("error"),
+        failure_class=(
+            classify_failure(sim_info.get("error_type"), sim_info.get("error"), sim_info.get("error_traceback"))
+            if str(getattr(sim.termination_reason, "value", sim.termination_reason)) == INFRA_ERROR
+            else None
+        ),
         notes=notes,
     )
 
@@ -355,6 +381,7 @@ def summarize_results(
         measured_code_sha256=run_settings.get("measured_code_sha256") if run_settings else None,
         seed=run_info.seed,
         max_replans=run_settings.get("max_replans") if run_settings else None,
+        max_retries=run_settings.get("max_retries") if run_settings else None,
     )
 
 
@@ -490,4 +517,7 @@ def aggregate(trials: list[TrialRecord], retries: list[RetryEvent] | None = None
         "user_usage": asdict(user),
         "total_cost": agent.cost + user.cost,
         "n_retries": len(retries) if retries is not None else None,
+        "infra_failure_classes": {
+            c: n for c in ALL_FAILURE_CLASSES if (n := sum(t.failure_class == c for t in trials))
+        },
     }

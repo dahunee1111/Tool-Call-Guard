@@ -20,6 +20,7 @@ BASE = {
     "user_llm_args": {"temperature": 0.0},
     "max_steps": 200,
     "max_replans": 3,
+    "max_retries": 0,
     "seed": 300,
     "num_trials": 4,
     "task_ids": ["0", "1", "3"],
@@ -44,6 +45,7 @@ def test_runs_with_the_same_code_gates_tau2_and_models_are_accepted():
     ("user_llm_args", {"temperature": 0.0, "max_tokens": 10}),
     ("max_steps", 100),
     ("max_replans", 2),
+    ("max_retries", 3),
     ("seed", 301),
     ("num_trials", 3),
     ("task_ids", ["0", "1"]),
@@ -125,7 +127,7 @@ def test_reference_check_keys_are_strict_keys_without_ours():
 
 @pytest.mark.parametrize("key,value", [
     ("tau2_commit", "u" * 40), ("agent_llm", "other"), ("agent_llm_args", {"temperature": 1.0}),
-    ("user_llm", "other"), ("user_llm_args", {}), ("max_steps", 100), ("seed", 1), ("num_trials", 1),
+    ("user_llm", "other"), ("user_llm_args", {}), ("max_steps", 100), ("max_retries", 3), ("seed", 1), ("num_trials", 1),
     ("task_ids", ["0"]),
 ])
 def test_reference_check_refuses_differences(key, value):

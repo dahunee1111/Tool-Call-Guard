@@ -101,7 +101,21 @@ def main(argv: list[str] | None = None) -> int:
         "--wiring-check", action="store_true",
         help="배선 확인 실행을 요약한다. 화면에만 출력하고 저장하지 않는다 (측정 결과 아님).",
     )
+    parser.add_argument(
+        "--rehearsal-out", type=Path,
+        help="총연습: 배선 확인 실행의 요약을 이 폴더에 저장한다 (--wiring-check와 함께만). "
+        "results/ 아래와 저장소의 추적되는 곳은 거부한다. 권장: external/tau2-bench/data/simulations/rehearsal",
+    )
     args = parser.parse_args(argv)
+    if args.rehearsal_out is not None:
+        if not args.wiring_check:
+            parser.exit(1, "--rehearsal-out은 --wiring-check와 함께만 쓴다 (총연습은 배선 확인 실행이다)\n")
+        from eval.rehearsal import RehearsalPathError, check_rehearsal_path
+
+        try:
+            rehearsal_dir = check_rehearsal_path(args.rehearsal_out)
+        except RehearsalPathError as e:
+            parser.exit(1, f"요약 실패: {e}\n")
 
     retry_log = args.retry_log.read_text(encoding="utf-8", errors="replace") if args.retry_log else None
     saved = None
@@ -133,10 +147,21 @@ def main(argv: list[str] | None = None) -> int:
         if data["measurement"]:
             saved = args.out_dir / f"{args.run_name}.json"
             write_summary(data, saved, force=args.force)
+        elif args.rehearsal_out is not None:
+            data["rehearsal"] = True
+            saved = rehearsal_dir / f"{args.run_name}.json"
+            write_summary(data, saved, force=args.force)
     except (RecordError, SplitError) as e:
         parser.exit(1, f"요약 실패: {e}\n")
+    if data.get("rehearsal"):
+        from eval.rehearsal import BANNER
+
+        print(f"*** {BANNER} ***")
     print(format_table(data))
-    print(f"\n저장: {saved}" if saved else "\n저장하지 않음 (배선 확인용, 측정 결과 아님)")
+    if data.get("rehearsal"):
+        print(f"\n저장: {saved} ({BANNER}, 커밋하지 않는다)")
+    else:
+        print(f"\n저장: {saved}" if saved else "\n저장하지 않음 (배선 확인용, 측정 결과 아님)")
     return 0
 
 

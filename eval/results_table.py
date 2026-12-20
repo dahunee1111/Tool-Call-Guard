@@ -12,8 +12,13 @@
 1. 검사: 모든 실행이 측정 실행이고(배선 확인 아님), check_comparable을 통과하고, 과제 x 반복의 시행이 빠짐없이
    한 번씩 있어야 한다. 참고값(내장 에이전트)은 기준 실행과 check_reference_comparable만 통과하면 되고,
    차이와 구간을 내지 않는다.
-2. infrastructure_error 시행이 있는 실행은 받지 않는다. 실행 전체를 새 이름으로 다시 돌린다 (사용자 결정 2026-12-20).
-   두 번 다시 돌려도 남은 경우에만 --allow-infra-failure로 허용한다. 그 시행은 실패로 세고 표에 따로 적는다.
+2. infrastructure_error 시행은 원인으로 나눈다 (eval/failure_classes.py, 사용자 결정 2026-12-21).
+   원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 예외는 전송 장애뿐이다.
+   - 모델 출력(에이전트 빈 응답, 시뮬레이터 빈 응답, 형식 깨짐): 실패로 세고 표에 원인별로 적는다.
+   - 전송 장애: 그 실행을 받지 않는다. 실행 전체를 새 이름으로 다시 돌린다. 두 번 다시 돌려도 남은 경우에만
+     --allow-infra-failure로 허용한다. 그 시행은 실패로 세고 표에 따로 적는다.
+   - 구분 불가: 받지 않는다. 사람이 traceback을 읽고 분류표에 한 줄을 더한 뒤 다시 요약한다.
+   시행 재시도를 끈 실행(max_retries 0)만 받는다.
 3. 통과율: 과제 안에서 반복 시행을 먼저 평균하고, 과제들을 같은 비중으로 평균한다. 채점 안 된 시행은 실패다.
 4. 비교: 과제 단위 쌍체 부트스트랩 (복원 추출 10,000번, 백분위 95% 구간, 시드 고정). 과제별 승/무/패.
 5. 비교의 역할은 사전 지정(PREREGISTERED)에서 정해진다. 그 밖의 비교는 "탐색적, 보정하지 않은 95% 구간"이다.
@@ -29,7 +34,10 @@ from math import comb
 from pathlib import Path
 from typing import Any, Mapping
 
+from eval import failure_classes as fc
 from eval.compare_runs import IncomparableRunsError, check_comparable, check_reference_comparable
+from eval.rehearsal import BANNER as REHEARSAL_BANNER
+from eval.rehearsal import RehearsalPathError, check_rehearsal_path
 
 CONDITIONS = ("A", "B", "C", "D", "E")
 REFERENCE_CONDITION = "tau2_llm_agent"
@@ -150,8 +158,50 @@ def check_complete(label: str, summary: Mapping[str, Any]) -> None:
         raise ResultsTableError(f"{label}: 시행 수가 {num_trials}이 아닌 과제가 있다: {short[:5]}")
 
 
-def infra_failures(summary: Mapping[str, Any]) -> int:
-    return sum(t.get("termination_reason") == INFRA_ERROR for t in summary["trials"])
+def infra_classes(label: str, summary: Mapping[str, Any]) -> dict[str, int]:
+    """infrastructure_error 시행의 원인별 수 (eval/failure_classes.py). 분류가 없는 요약은 거부한다."""
+    counts = {c: 0 for c in fc.ALL_CLASSES}
+    for t in summary["trials"]:
+        if t.get("termination_reason") != INFRA_ERROR:
+            continue
+        cls = t.get("failure_class")
+        if cls not in counts:
+            raise ResultsTableError(
+                f"{label}: infrastructure_error 시행에 원인 분류(failure_class)가 없다: {cls!r}. 지금의 eval.summarize로 다시 요약한다."
+            )
+        counts[cls] += 1
+    return counts
+
+
+def check_infra(label: str, summary: Mapping[str, Any], *, allow_transport: bool) -> dict[str, int]:
+    counts = infra_classes(label, summary)
+    if counts[fc.UNKNOWN]:
+        raise ResultsTableError(
+            f"{label}: 원인을 구분할 수 없는 infrastructure_error 시행이 {counts[fc.UNKNOWN]}개 있다. "
+            "traceback을 읽고 eval/failure_classes.py의 분류표에 한 줄을 PR로 더한 뒤 다시 요약한다."
+        )
+    if counts[fc.TRANSPORT] and not allow_transport:
+        raise ResultsTableError(
+            f"{label}: 전송 장애 infrastructure_error 시행이 {counts[fc.TRANSPORT]}개 있다. 실행 전체를 새 이름으로 다시 돌린다. "
+            "두 번 다시 돌려도 남았을 때만 --allow-infra-failure로 허용한다."
+        )
+    return counts
+
+
+def slow_calls(label: str, summary: Mapping[str, Any]) -> int:
+    """생성 시간이 30초를 넘은 호출 수 (에이전트 + 사용자). 호출 단위 재시도의 신호 (eval/records.py SLOW_CALL_SECONDS)."""
+    try:
+        return sum(t[role]["slow_calls"] for t in summary["trials"] for role in ("agent", "user"))
+    except KeyError:
+        raise ResultsTableError(f"{label}: 느린 호출 수(slow_calls)가 없다. 지금의 eval.summarize로 다시 요약한다.") from None
+
+
+def check_no_trial_retries(label: str, summary: Mapping[str, Any]) -> None:
+    if summary.get("max_retries") != 0:
+        raise ResultsTableError(
+            f"{label}: 시행 재시도를 끈 실행(max_retries 0)이 아니다: {summary.get('max_retries')!r}. "
+            "시행 재시도는 모델 출력 실패를 지운다 (docs/design.md 8절)."
+        )
 
 
 def validate(
@@ -160,15 +210,17 @@ def validate(
     baseline: str,
     reference: Mapping[str, Any] | None = None,
     allow_infra_failure: frozenset[str] = frozenset(),
+    rehearsal: bool = False,
 ) -> None:
+    """rehearsal: 총연습. 모든 실행(참고값 포함)이 총연습 요약(배선 확인 실행, rehearsal True)이어야 한다.
+    측정 실행과 섞지 않는다. 그 밖의 검사는 측정과 똑같이 한다."""
     if baseline not in runs:
         raise ResultsTableError(f"기준 실행 {baseline!r}이 없다 (있는 것: {sorted(runs)})")
     unknown = sorted(allow_infra_failure - set(runs))
     if unknown:
         raise ResultsTableError(f"--allow-infra-failure의 라벨이 실행에 없다: {unknown}")
     for label, s in runs.items():
-        if s.get("measurement") is not True:
-            raise ResultsTableError(f"{label}: 측정 실행이 아니다 (배선 확인 실행이거나 measurement 값이 없다)")
+        _check_kind(label, s, rehearsal)
         if s.get("condition") not in CONDITIONS:
             raise ResultsTableError(f"{label}: 조건 {s.get('condition')!r}은 결과표의 조건(A-E)이 아니다. 내장 에이전트는 --reference로 준다.")
         if s.get("guard") is None:
@@ -176,22 +228,26 @@ def validate(
         if "per_gate" not in (s["guard"].get("aggregate") or {}):
             raise ResultsTableError(f"{label}: 게이트별 수(guard.aggregate.per_gate)가 없다. 지금의 eval.summarize로 다시 요약한다.")
         check_complete(label, s)
-        n_infra = infra_failures(s)
-        if n_infra and label not in allow_infra_failure:
-            raise ResultsTableError(
-                f"{label}: infrastructure_error 시행이 {n_infra}개 있다. 실행 전체를 새 이름으로 다시 돌린다. "
-                "두 번 다시 돌려도 남았을 때만 --allow-infra-failure로 허용한다."
-            )
+        check_no_trial_retries(label, s)
+        check_infra(label, s, allow_transport=label in allow_infra_failure)
+        slow_calls(label, s)
     check_comparable(runs)
     if reference is not None:
         if reference.get("condition") != REFERENCE_CONDITION:
             raise ResultsTableError(f"참고값은 내장 에이전트({REFERENCE_CONDITION}) 실행이어야 한다: {reference.get('condition')!r}")
-        if reference.get("measurement") is not True:
-            raise ResultsTableError("참고값이 측정 실행이 아니다")
+        _check_kind("참고값", reference, rehearsal)
         check_complete("참고값", reference)
-        if infra_failures(reference):
-            raise ResultsTableError("참고값에 infrastructure_error 시행이 있다. 실행 전체를 새 이름으로 다시 돌린다.")
+        check_no_trial_retries("참고값", reference)
+        check_infra("참고값", reference, allow_transport=False)
         check_reference_comparable({"참고값": reference, baseline: runs[baseline]})
+
+
+def _check_kind(label: str, s: Mapping[str, Any], rehearsal: bool) -> None:
+    if rehearsal:
+        if s.get("measurement") is not False or s.get("rehearsal") is not True:
+            raise ResultsTableError(f"{label}: --rehearsal에는 총연습 요약(eval.summarize --wiring-check --rehearsal-out)만 넣는다. 측정 실행과 섞지 않는다.")
+    elif s.get("measurement") is not True:
+        raise ResultsTableError(f"{label}: 측정 실행이 아니다 (배선 확인 실행이거나 measurement 값이 없다). 총연습이면 --rehearsal을 준다.")
 
 
 # ---------------------------------------------------------------- 비교
@@ -275,7 +331,8 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
         "db_pass_rate": pass_rate(s, "db"),
         "pass_hat_k": {k: pass_hat_k(s, k) for k in range(1, s["num_trials"] + 1)},
         "n_not_scored": sum(not t.get("scored") for t in trials),
-        "n_infra_failures_counted": infra_failures(s),
+        "model_output_failures": {c: n for c, n in infra_classes(label, s).items() if c in fc.MODEL_OUTPUT},
+        "n_transport_failures_counted": infra_classes(label, s)[fc.TRANSPORT],
         "would_block": guard.get("would_block"),
         "enforced": guard.get("enforced"),
         "undecidable_gate": guard.get("undecidable_gate"),
@@ -284,6 +341,7 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
         "agent_cost": agent_cost,
         "total_cost": agent_cost + user_cost,
         "n_retries": agg.get("n_retries"),
+        "slow_calls": slow_calls(label, s),
     }
 
 
@@ -294,8 +352,9 @@ def build_table(
     comparisons: list[tuple[str, str]] | None = None,
     reference: Mapping[str, Any] | None = None,
     allow_infra_failure: frozenset[str] = frozenset(),
+    rehearsal: bool = False,
 ) -> dict[str, Any]:
-    validate(runs, baseline=baseline, reference=reference, allow_infra_failure=allow_infra_failure)
+    validate(runs, baseline=baseline, reference=reference, allow_infra_failure=allow_infra_failure, rehearsal=rehearsal)
     pairs = comparisons if comparisons is not None else default_comparisons(runs, baseline)
     for x, b in pairs:
         if x not in runs or b not in runs or x == b:
@@ -314,6 +373,7 @@ def build_table(
             })
     first = runs[baseline]
     return {
+        "rehearsal": rehearsal,
         "provenance": {
             "runs": {label: s.get("run_name") for label, s in runs.items()},
             "measured_code_sha256": first.get("measured_code_sha256"),
@@ -359,9 +419,16 @@ def _pp(v: float) -> str:
     return f"{v * 100:+.1f}%p"
 
 
+def _model_output(m: Mapping[str, int]) -> str:
+    """에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐 (에이전트 + 시뮬레이터)."""
+    malformed = m.get(fc.AGENT_MALFORMED, 0) + m.get(fc.USER_MALFORMED, 0)
+    return f"{m.get(fc.AGENT_EMPTY, 0)} / {m.get(fc.USER_EMPTY, 0)} / {malformed}"
+
+
 def format_markdown(table: Mapping[str, Any]) -> str:
     p = table["provenance"]
-    lines = [
+    lines = [f"# {REHEARSAL_BANNER}", ""] if table.get("rehearsal") else []
+    lines += [
         "# 결과표",
         "",
         f"- 측정 코드 `{p['measured_code_sha256']}`, 게이트 묶음 `{p['gate_set_fingerprint']}`, τ²-bench `{p['tau2_commit']}`",
@@ -371,16 +438,17 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         "",
         "## 조건별",
         "",
-        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 채점 안 됨 | 인프라 오류 (실패로 셈) | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 | 재시도 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 채점 안 됨 | 모델 출력 실패 (에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐) | 전송 장애 (허용, 실패로 셈) | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 | 시행 재시도 | 느린 호출 (30초 초과) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in table["rows"]:
         phk = ", ".join(f"{k}: {_pct(v)}" for k, v in r["pass_hat_k"].items())
         lines.append(
             f"| {r['label']} | {r['condition']} | {r['n_tasks']} x {r['num_trials']} | {_pct(r['final_pass_rate'])} | {_pct(r['db_pass_rate'])} "
-            f"| {phk} | {r['n_not_scored']} | {r['n_infra_failures_counted']} | {r['would_block']} | {r['enforced']} "
+            f"| {phk} | {r['n_not_scored']} | {_model_output(r['model_output_failures'])} | {r['n_transport_failures_counted']} "
+            f"| {r['would_block']} | {r['enforced']} "
             f"| {r['undecidable_gate']} / {r['undecidable_state_unavailable']} | {r['replan_limit_hits']} "
-            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} |"
+            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} | {r['slow_calls']} |"
         )
     ref = table.get("reference")
     if ref is not None:
@@ -451,7 +519,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compare", type=_pair, action="append", help="비교 라벨:기준 라벨. 주면 기본 비교 대신 이것만 낸다")
     parser.add_argument("--allow-infra-failure", action="append", default=[], help="두 번 다시 돌려도 infrastructure_error가 남은 실행의 라벨")
     parser.add_argument("--out", type=Path, required=True, help="출력 경로 (확장자 없이. .md와 .json을 만든다)")
+    parser.add_argument(
+        "--rehearsal", action="store_true",
+        help="총연습: 총연습 요약만 받고 '측정 아님 (총연습)'을 찍는다. 출력은 git이 무시하는 폴더나 저장소 밖에만 쓴다.",
+    )
     args = parser.parse_args(argv)
+    if args.rehearsal:
+        try:
+            check_rehearsal_path(args.out.parent)
+        except RehearsalPathError as e:
+            parser.exit(1, f"결과표를 만들지 않았다: {e}\n")
 
     labels = [label for label, _ in args.run]
     if len(set(labels)) != len(labels):
@@ -471,6 +548,7 @@ def main(argv: list[str] | None = None) -> int:
             comparisons=args.compare,
             reference=load_summary(args.reference) if args.reference else None,
             allow_infra_failure=frozenset(args.allow_infra_failure),
+            rehearsal=args.rehearsal,
         )
     except (ResultsTableError, IncomparableRunsError) as e:  # 검사 실패는 표를 만들지 않고 이유를 보인다
         parser.exit(1, f"결과표를 만들지 않았다: {type(e).__name__}: {e}\n")

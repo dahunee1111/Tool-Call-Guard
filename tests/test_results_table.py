@@ -12,10 +12,12 @@ SETTINGS = dict(
     measured_code_sha256="h" * 64, gate_set_fingerprint="f" * 64, tau2_commit="c93a161",
     agent_llm="claude-haiku-5-5", agent_llm_args={"thinking": {"type": "disabled"}},
     user_llm="claude-haiku-5-5", user_llm_args={"thinking": {"type": "disabled"}},
-    max_steps=200, max_replans=3, seed=300,
+    max_steps=200, max_replans=3, max_retries=0, seed=300,
 )
 
-# 결과 기호: "P" 통과(보상 1, DB 1), "D" DB만 통과(보상 0), "F" 실패, "U" 채점 안 됨, "I" 인프라 오류
+# 결과 기호: "P" 통과(보상 1, DB 1), "D" DB만 통과(보상 0), "F" 실패, "U" 채점 안 됨,
+# infrastructure_error: "I" 전송 장애, "X" 에이전트 빈 응답, "Y" 시뮬레이터 빈 응답, "M" 에이전트 형식 깨짐, "Q" 구분 불가
+INFRA_CODES = {"I": "transport", "X": "agent_empty", "Y": "user_empty", "M": "agent_malformed", "Q": "unknown"}
 
 
 def trial(task, i, code, cost=0.01):
@@ -24,8 +26,9 @@ def trial(task, i, code, cost=0.01):
     db = {"P": 1.0, "D": 1.0, "F": 0.0}.get(code)
     return {
         "task_id": task, "trial": i, "scored": scored, "reward": reward, "db": db, "communicate": reward if scored else None,
-        "termination_reason": {"I": "infrastructure_error", "U": "max_steps"}.get(code, "user_stop"),
-        "agent": {"cost": cost}, "user": {"cost": cost / 2},
+        "termination_reason": "infrastructure_error" if code in INFRA_CODES else {"U": "max_steps"}.get(code, "user_stop"),
+        "failure_class": INFRA_CODES.get(code),
+        "agent": {"cost": cost, "slow_calls": 0}, "user": {"cost": cost / 2, "slow_calls": 0},
     }
 
 
@@ -141,9 +144,61 @@ def test_infrastructure_error_refuses_the_run_unless_explicitly_allowed():
         rt.build_table(r, baseline="A")
     table = rt.build_table(r, baseline="A", allow_infra_failure=frozenset({"C"}))
     row = next(x for x in table["rows"] if x["label"] == "C")
-    assert row["n_infra_failures_counted"] == 1
+    assert row["n_transport_failures_counted"] == 1
     assert isclose(row["final_pass_rate"], (2 / 3 + 0 + 1 + 0) / 4)  # 실패로 셌다
     assert table["provenance"]["allow_infra_failure"] == ["C"]
+
+
+def test_model_output_failures_count_as_failures_and_keep_the_run():
+    """원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 모델 출력 실패로 실행을 버리지 않는다."""
+    r = runs(C=summary("C", {"1": "PPX", "2": "YFF", "3": "PPP", "4": "MFF"}))
+    table = rt.build_table(r, baseline="A")  # --allow-infra-failure 없이 받는다
+    row = next(x for x in table["rows"] if x["label"] == "C")
+    assert row["model_output_failures"] == {"agent_empty": 1, "user_empty": 1, "agent_malformed": 1, "user_malformed": 0}
+    assert row["n_transport_failures_counted"] == 0
+    assert isclose(row["final_pass_rate"], (2 / 3 + 0 + 1 + 0) / 4)
+    assert "| 1 / 1 / 1 | 0 |" in rt.format_markdown(table)
+
+
+def test_allowing_transport_failures_does_not_allow_unknown_ones():
+    r = runs(C=summary("C", {"1": "PPQ", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    for allow in (frozenset(), frozenset({"C"})):
+        with pytest.raises(rt.ResultsTableError, match="구분할 수 없는"):
+            rt.build_table(r, baseline="A", allow_infra_failure=allow)
+
+
+def test_slow_calls_are_summed_over_both_roles_and_required():
+    r = runs()
+    r["E"]["trials"][0]["agent"]["slow_calls"] = 2
+    r["E"]["trials"][1]["user"]["slow_calls"] = 1
+    table = rt.build_table(r, baseline="A")
+    assert next(x for x in table["rows"] if x["label"] == "E")["slow_calls"] == 3
+    del r["E"]["trials"][0]["user"]["slow_calls"]
+    with pytest.raises(rt.ResultsTableError, match="slow_calls"):
+        rt.build_table(r, baseline="A")
+
+
+def test_infra_trial_without_a_class_is_refused():
+    r = runs(C=summary("C", {"1": "PPX", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    del r["C"]["trials"][2]["failure_class"]
+    with pytest.raises(rt.ResultsTableError, match="다시 요약"):
+        rt.build_table(r, baseline="A")
+
+
+@pytest.mark.parametrize("value", [3, None])
+def test_runs_with_trial_retries_are_refused(value):
+    r = {label: {**s, "max_retries": value} for label, s in runs().items()}
+    with pytest.raises(rt.ResultsTableError, match="max_retries 0"):
+        rt.build_table(r, baseline="A")
+
+
+def test_reference_with_model_output_failure_is_accepted_but_transport_is_not():
+    ref = summary("tau2_llm_agent", {"1": "PPX", "2": "FFF", "3": "PPP", "4": "DFU"},
+                  guard=None, measured_code_sha256=None, gate_set_fingerprint=None, max_replans=None)
+    assert rt.build_table(runs(), baseline="A", reference=ref)["reference"] is not None
+    ref["trials"][2].update(failure_class="transport")
+    with pytest.raises(rt.ResultsTableError, match="전송 장애"):
+        rt.build_table(runs(), baseline="A", reference=ref)
 
 
 def test_wiring_runs_and_non_condition_runs_are_refused():
