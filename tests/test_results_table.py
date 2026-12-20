@@ -28,7 +28,7 @@ def trial(task, i, code, cost=0.01):
         "task_id": task, "trial": i, "scored": scored, "reward": reward, "db": db, "communicate": reward if scored else None,
         "termination_reason": "infrastructure_error" if code in INFRA_CODES else {"U": "max_steps"}.get(code, "user_stop"),
         "failure_class": INFRA_CODES.get(code),
-        "agent": {"cost": cost}, "user": {"cost": cost / 2},
+        "agent": {"cost": cost, "slow_calls": 0}, "user": {"cost": cost / 2, "slow_calls": 0},
     }
 
 
@@ -165,6 +165,17 @@ def test_allowing_transport_failures_does_not_allow_unknown_ones():
     for allow in (frozenset(), frozenset({"C"})):
         with pytest.raises(rt.ResultsTableError, match="구분할 수 없는"):
             rt.build_table(r, baseline="A", allow_infra_failure=allow)
+
+
+def test_slow_calls_are_summed_over_both_roles_and_required():
+    r = runs()
+    r["E"]["trials"][0]["agent"]["slow_calls"] = 2
+    r["E"]["trials"][1]["user"]["slow_calls"] = 1
+    table = rt.build_table(r, baseline="A")
+    assert next(x for x in table["rows"] if x["label"] == "E")["slow_calls"] == 3
+    del r["E"]["trials"][0]["user"]["slow_calls"]
+    with pytest.raises(rt.ResultsTableError, match="slow_calls"):
+        rt.build_table(r, baseline="A")
 
 
 def test_infra_trial_without_a_class_is_refused():

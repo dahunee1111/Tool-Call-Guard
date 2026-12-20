@@ -48,6 +48,11 @@ class RecordError(Exception):
     """결과 파일을 요약할 수 없다 (규칙 위반 또는 형식 문제)."""
 
 
+# 생성 시간이 이 값을 넘은 호출을 "느린 호출"로 센다 (사용자 결정 2026-12-21). 호출 단위 재시도(LiteLLM num_retries)는
+# 어디에도 기록되지 않는다. τ²-bench의 generation_time_seconds는 재시도와 대기를 포함하므로, 느린 호출이 재시도의 신호다.
+SLOW_CALL_SECONDS = 30.0
+
+
 @dataclass
 class Usage:
     calls: int = 0
@@ -55,12 +60,16 @@ class Usage:
     completion_tokens: int = 0
     cost: float = 0.0
     max_prompt_tokens: int = 0
+    # 메시지의 generation_time_seconds가 SLOW_CALL_SECONDS를 넘은 수. 우리 에이전트는 한 턴의 마지막 호출만
+    # 이 값을 남긴다 (재계획 전에 막힌 호출의 생성 시간은 메시지에 없다).
+    slow_calls: int = 0
 
     def add(self, other: "Usage") -> None:
         self.calls += other.calls
         self.prompt_tokens += other.prompt_tokens
         self.completion_tokens += other.completion_tokens
         self.cost += other.cost
+        self.slow_calls += other.slow_calls
         self.max_prompt_tokens = max(self.max_prompt_tokens, other.max_prompt_tokens)
 
 
@@ -193,6 +202,8 @@ def _sum_usage(sim: SimulationRun, role: str) -> Usage:
     for msg in sim.messages:
         if getattr(msg, "role", None) != role:
             continue
+        if (getattr(msg, "generation_time_seconds", None) or 0.0) > SLOW_CALL_SECONDS:
+            usage.slow_calls += 1
         u = getattr(msg, "usage", None)
         if not u:
             continue

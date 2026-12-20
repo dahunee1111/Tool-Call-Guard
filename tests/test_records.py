@@ -107,6 +107,18 @@ def test_aggregate_counts_unscored_as_failure(smoke):
     assert agg["infra_failure_classes"] == {}
 
 
+def test_slow_calls_count_messages_over_30_seconds_per_role(smoke):
+    sim = smoke.simulations[0]
+    msgs = list(sim.messages)
+    roles = [getattr(m, "role", None) for m in msgs]
+    a, u = roles.index("assistant"), roles.index("user")
+    msgs[a] = msgs[a].model_copy(update={"generation_time_seconds": 30.5})
+    msgs[u] = msgs[u].model_copy(update={"generation_time_seconds": 30.0})  # 30초 정각은 넘지 않았다
+    t = records.trial_record(sim.model_copy(update={"messages": msgs}))
+    assert (t.agent.slow_calls, t.user.slow_calls) == (1, 0)
+    assert records.SLOW_CALL_SECONDS == 30.0
+
+
 def _infra_sim(smoke, error_type, error):
     """τ²-bench runner/progress.py가 재시도를 다 쓴 뒤 만드는 모양의 시뮬레이션."""
     return smoke.simulations[0].model_copy(update={
