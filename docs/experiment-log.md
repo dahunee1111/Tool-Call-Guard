@@ -184,3 +184,109 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 - 요약 코드는 이제 모든 실행에 실행 설정 파일을 요구한다. PR #6에서 넣은 내장 에이전트용 임시 처리(`info.git_commit`이 고정 커밋일 때만 믿기)는 지웠다.
 - `external/tau2-bench`의 추적되는 파일에 변경이 있으면 실행을 거부한다 (`--dry-run` 예외). "τ²-bench 원본은 수정하지 않는다"는 규칙을 코드로 확인한다. τ²-bench가 쓰는 결과 파일처럼 추적되지 않는 파일은 보지 않는다.
 - 12-17 로컬 연결 확인 실행(`results/checks/`)은 실행 설정 파일이 없어서 이제 요약 코드로 다시 요약할 수 없다. 연결 확인 기록이라 다시 요약할 일은 없다. 테스트에서는 그 결과 파일에 테스트용 실행 설정 내용을 붙여 쓴다(`tests/run_settings_helpers.py`).
+
+### 1일차 나머지: 가드 서버, MCP 프록시, 모르는 도구 (2026-12-18)
+
+**병합** (괄호는 PR 시점의 `uv run pytest` 결과)
+
+- PR #8 가드 서버 뼈대: 판정 서비스, FastAPI, SQLite, 승인 대기열, 기록 출처 분리 (237 passed).
+- PR #9 MCP 프록시 뼈대: 동기 게이트와 비동기 MCP 연결, 항공 upstream 해석, 기록 커밋 기준 수정 (267 passed).
+- PR #10 모르는 도구 차단(`on_unknown_tool`), 항공 도구 목록과 τ²-bench 대조, CI (279 passed).
+
+비용: 0달러 (모델 호출 없음).
+
+## 2일차 (2026-12-19)
+
+**병합**
+
+| PR | 내용 | 테스트 |
+| --- | --- | --- |
+| #11 | 정답 행동 재생 검사, CI push는 main만, 게이트 1차 묶음 결정 문서화 | 286 passed |
+| #12 | G1 `baggage_no_removal` (policy.md 123줄) | 304 passed |
+| #13 | X3 `cancel_no_flown_segment` (141줄) | 326 passed |
+| #14 | M2 `basic_economy_no_flight_change` (110, 117줄) | 354 passed |
+| #15 | M5 `no_cabin_change_after_flown` (116줄), CLAUDE.md 게이트 버전 규칙 | 377 passed |
+| #16 | X4 `cancel_eligibility` (143-147줄) | 414 passed |
+| #17 | 측정 코드 해시(`measured_code_sha256`)와 실행 비교 검사 | 406 passed (#16 병합 전 브랜치) |
+| #18 | 비교 검사 항목 추가(`max_steps`, `max_replans`, `seed`, `num_trials`, 과제 목록)와 참고값용 느슨한 검사 | 477 passed |
+| #19 | B6 `payment_method_limits` (78줄), CLAUDE.md "24일 기준선 전 측정 코드 확정" 규칙 | 505 passed |
+| #20 | B3 `passenger_limit` (73줄), B6 중복 ID 판정 수정 | 528 passed |
+
+**결정한 것과 이유**
+
+- 첫 측정 실행 뒤에는 게이트 파일을 고치면 판정 로직이 같아도 게이트 버전을 올린다 (PR #15, CLAUDE.md).
+- 게이트 코드 잠금 파일은 만들지 않고, 측정 코드 해시를 실행 설정에 기록해 해시가 다른 실행을 비교에서 거부한다. 이유(사용자): 잠금 파일은 사람이 우회할 수 있고, 해시는 사람이 할 일이 없고 우회할 길도 없다.
+- 해시 범위는 `src/tool_call_guard`와 `src/agents`의 `.py` 파일이다 (서버와 프록시는 뺀다). 경로를 정렬하고 줄바꿈을 LF로 맞춘다. Windows와 Linux에서 같은 값이 나오는지 CI로 확인한다.
+- B6 중복 ID: 같은 수단을 한 번만 세서 한도를 넘으면 차단, 항목마다 세어도 넘지 않으면 허용, 항목마다 셀 때만 넘으면 판정 불가.
+- 순서: B6, B3, 그다음 조건 B. PR 하나씩.
+
+**실패한 시도**
+
+- B6 테스트에서 "항목마다 세기" 고장을 넣었는데 아무 테스트도 실패하지 않았다. 사전 키가 ID 중복을 이미 없애서 고장이 동작을 바꾸지 않았다. `Counter` 자체를 바꾸는 고장으로 다시 해서 2개가 실패했다.
+- X4 병합 뒤 실제 MCP stdio 테스트가 실패했다. 테스트가 VAAOXJ를 취소했는데, X4가 이를 맞게 막았다. 테스트 예약을 4WQ150(비즈니스)으로 바꿨다.
+- X3 등록 테스트가 취소 게이트가 하나뿐이라고 가정하고 있었다. 집합 비교로 바꿨다.
+
+비용: 0달러.
+
+## 3일차 (2026-12-20)
+
+**병합**
+
+| PR | 내용 | 테스트 |
+| --- | --- | --- |
+| #21 | 일반 계층(`core`, `feedback`, `log`, `service`, `agents.graph`, 프록시, 서버)을 항공 도메인과 τ²-bench에서 분리. 동작 변경 없음 | 560 passed |
+| #22 | 조건 B: 시스템 프롬프트 끝(`</policy>` 뒤)에 정책 원문 인용 (`src/agents/policy_reminders.py`) | 576 passed |
+
+**측정 코드 확정**
+
+- main `96871b1`에 태그 `measured-code-v1`을 달아 push했다.
+- `measured_code_sha256` `726bdde5193922b0bdec18028ac3a139c0d2cf510482c0e5182f670915f11c76`.
+- 게이트 묶음 지문 `5e72972113f69bddf8af870139fa70a9433ba7dc1c97fb327cd82a26491e0bec`.
+- 게이트 7개, 모두 버전 1.
+
+**확인한 것**
+
+- PR #21 전후 비교: 7개 시나리오의 판정 기록과 넘긴 메시지가 바이트 단위로 같았다 (222,744바이트). 오류 경로 표 19개도 전후 모두 통과했다.
+- 정답 행동 재생: 개발 집합 30개 과제, 게이트를 거친 쓰기 호출 26개, 막았을 호출 0건, 판정 불가 2건 (X4 보험, 과제 7과 39).
+- τ²-bench `env.get_policy()`는 `policy.md`와 글자 단위로 같다 (7,676자). 조건 B 인용의 줄 번호가 맞는다.
+
+**결정한 것과 이유 (사용자)**
+
+- 조건 B 문구(소개 한 줄, 도구 제목, `<policy_reminders>`)와 42-43줄을 취소와 항공편 변경 묶음 둘 다에 두는 것을 승인했다.
+- main에 직접 push하지 않는다. 문서 한 줄도 브랜치와 PR로 올린다. 이 결정 전에 문서만 바꾼 `bcefa6c`(limitations 10절 한 줄)가 main에 직접 올라갔다. 해시가 그대로인 것을 확인해 되돌리지 않았다.
+- 추론(thinking)을 끈다: 에이전트와 Haiku 사용자 시뮬레이터 모두 `{"thinking": {"type": "disabled"}}`. 이유는 `docs/limitations.md` 11절.
+- 결과표와 통계: 최종 통과율 대표, DB 통과율 병기. 과제 안에서 먼저 평균. 과제 단위 쌍체 부트스트랩 10,000번, 백분위 95%, 시드 고정. 과제별 승/무/패. pass^k는 보조 열.
+- 비교의 사전 지정: 대표 E 대 A, 보조 B 대 A와 E 대 B, 나머지는 탐색적. 조건 A 독립 반복으로 잡음 바닥을 잰다.
+- `infrastructure_error`가 있는 실행은 표에 쓰지 않고 실행 전체를 새 이름으로 다시 돌린다.
+- 24일 계획: 에이전트 Haiku 5.5, 시뮬레이터 후보 Haiku 5.5와 Sonnet 5.5. Sonnet은 한 달 예산을 넘으므로, 비교의 목적은 Haiku 시뮬레이터가 쓸 만한지 확인하는 것이다.
+
+**모델 호출 없이 확인한 것**
+
+- `--agent-llm-args`를 생략하면 τ²-bench가 `temperature: 0.0`을 보낸다. 모델 인자를 명시하면 빠진다 (dry-run).
+- LiteLLM 1.81.11 가격표에 `claude-haiku-5-5`($0.10 / $0.50 per 1M)와 `claude-sonnet-5-5`($2 / $10)가 있다.
+- τ²-bench `generate()`를 로컬 가짜 서버로 보내 요청 본문을 받았다 (헤더는 저장하지 않음).
+  - `thinking: {"type": "disabled"}`가 그대로 들어간다.
+  - `temperature`와 `seed`는 없다.
+  - 이전 assistant 메시지에는 `tool_use` 블록만 있다.
+  - LiteLLM이 `max_tokens: 128000`을 넣는다.
+- LiteLLM은 `LITELLM_MODIFY_PARAMS`가 설정돼 있으면 첫 도구 호출 다음부터 `thinking` 인자를 뺀다 (`disabled`도). τ²-bench는 이 값을 설정하지 않는다 (`litellm.drop_params = True`만 설정한다).
+
+**실패한 시도**
+
+- PR #21 전후 해시 비교를 처음에 `git stash`로 했는데, 추적되지 않는 새 파일이 남아 잘못된 값이 나왔다. `git archive main`으로 다시 계산했다.
+- 일회용 스크립트가 `PYTHONPATH="src;."` 없이 import에 실패했다.
+- 가짜 서버로 요청 본문을 받을 때, 처음에는 도구 정의 없이 보내 LiteLLM이 거부했다 ("tool calling without `tools=`"). 항공 도구를 넣어 다시 했다.
+
+비용: 0달러.
+
+## 4일차 (2026-12-21)
+
+**올린 PR (병합 대기)**
+
+| PR | 내용 | 테스트 |
+| --- | --- | --- |
+| #23 | CLAUDE.md: 문서 한 줄도 브랜치와 PR로 올린다 | 576 passed |
+| #24 | `docs/runbook.md`, design.md 비교의 사전 지정과 통계 방법, limitations.md 11절 | 576 passed |
+| #25 | `eval/results_table.py` 결과표와 통계 코드 (가짜 자료로 테스트) | 595 passed |
+
+측정 코드 해시는 그대로다 (`726bdde5…`). 비용: 0달러.
