@@ -1,0 +1,29 @@
+<policy_reminders>
+Before making any of the tool calls below, make sure the call follows these rules, quoted from the policy above.
+
+### book_reservation
+- Each reservation can have at most five passengers. 
+- Each reservation can use at most one travel certificate, at most one credit card, and at most three gift cards. 
+
+### update_reservation_flights
+- If the status is **delayed** or **on time**, the flight has not taken off, cannot be booked.
+- If the status is **flying**, the flight has taken off but not landed, cannot be booked.
+- Basic economy flights cannot be modified.
+- The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!
+- Cabin cannot be changed if any flight in the reservation has already been flown.
+- In other cases, all reservations, including basic economy, can change cabin without changing the flights.
+
+### update_reservation_baggages
+- The user can add but not remove checked bags.
+
+### cancel_reservation
+- If the status is **delayed** or **on time**, the flight has not taken off, cannot be booked.
+- If the status is **flying**, the flight has taken off but not landed, cannot be booked.
+If any portion of the flight has already been flown, the agent cannot help and transfer is needed.
+Otherwise, flight can be cancelled if any of the following is true:
+- The booking was made within the last 24 hrs
+- The flight is cancelled by airline
+- It is a business flight
+- The user has travel insurance and the reason for cancellation is covered by insurance.
+The API does not check that cancellation rules are met, so the agent must make sure the rules apply before calling the API!
+</policy_reminders>

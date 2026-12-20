@@ -267,4 +267,4 @@ def test_settings_reject_server_policy_and_unimplemented_condition(tmp_path):
     with pytest.raises(ValueError, match="RAISE"):
         RunSettings("run", "E", server_reg, tmp_path / "d.jsonl", None)
     with pytest.raises(ValueError, match="구현된 조건"):
-        make_settings(tmp_path, condition="B")
+        make_settings(tmp_path, condition="F")
