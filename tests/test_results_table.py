@@ -1,0 +1,235 @@
+"""결과표와 통계 (eval/results_table.py). 가짜 요약 자료로 시험한다."""
+
+import json
+from math import isclose
+
+import pytest
+
+from eval import results_table as rt
+from eval.compare_runs import IncomparableRunsError
+
+SETTINGS = dict(
+    measured_code_sha256="h" * 64, gate_set_fingerprint="f" * 64, tau2_commit="c93a161",
+    agent_llm="claude-haiku-5-5", agent_llm_args={"thinking": {"type": "disabled"}},
+    user_llm="claude-haiku-5-5", user_llm_args={"thinking": {"type": "disabled"}},
+    max_steps=200, max_replans=3, seed=300,
+)
+
+# 결과 기호: "P" 통과(보상 1, DB 1), "D" DB만 통과(보상 0), "F" 실패, "U" 채점 안 됨, "I" 인프라 오류
+
+
+def trial(task, i, code, cost=0.01):
+    scored = code in "PDF"
+    reward = {"P": 1.0, "D": 0.0, "F": 0.0}.get(code)
+    db = {"P": 1.0, "D": 1.0, "F": 0.0}.get(code)
+    return {
+        "task_id": task, "trial": i, "scored": scored, "reward": reward, "db": db, "communicate": reward if scored else None,
+        "termination_reason": {"I": "infrastructure_error", "U": "max_steps"}.get(code, "user_stop"),
+        "agent": {"cost": cost}, "user": {"cost": cost / 2},
+    }
+
+
+def summary(condition, outcomes, *, name=None, **overrides):
+    """outcomes: 과제 ID -> 기호 문자열 (반복마다 한 글자)."""
+    n = len(next(iter(outcomes.values())))
+    s = {
+        "run_name": name or f"run_{condition}", "condition": condition, "measurement": True, "our_commit": "abc",
+        "task_ids": list(outcomes), "num_trials": n,
+        "trials": [trial(t, i, c) for t, codes in outcomes.items() for i, c in enumerate(codes)],
+        "aggregate": {"n_retries": 0},
+        "guard": {"aggregate": {"would_block": 2, "enforced": 0, "undecidable_gate": 1,
+                                "undecidable_state_unavailable": 0, "replan_limit_hits": 0}},
+        **SETTINGS,
+    }
+    s.update(overrides)
+    return s
+
+
+BASE = {"1": "PPF", "2": "FFF", "3": "PPP", "4": "DFU"}
+
+
+# ------------------------------------------------ 통과율과 pass^k
+
+
+def test_pass_rate_averages_within_task_first_and_unscored_is_failure():
+    s = summary("A", {"1": "PPF", "2": "FFF", "3": "PPP", "4": "DFU"})
+    # 과제 통과율 2/3, 0, 1, 0 -> 평균 5/12. DB: 2/3, 0, 1, 1/3 -> 2/4
+    assert isclose(rt.pass_rate(s, "final"), (2 / 3 + 0 + 1 + 0) / 4)
+    assert isclose(rt.pass_rate(s, "db"), (2 / 3 + 0 + 1 + 1 / 3) / 4)
+
+
+def test_task_mean_first_differs_from_pooled_trials_when_trial_counts_differ():
+    # 과제 안에서 먼저 평균한다는 정의를 고정한다 (반복 수가 같으면 전체 시행 평균과 같다)
+    s = summary("A", {"1": "PPP", "2": "FFF"})
+    assert rt.pass_rate(s, "final") == 0.5
+    s["trials"] = s["trials"][:3] + s["trials"][3:4]  # 과제 2를 1번만 (완결성 검사는 따로)
+    assert rt.pass_rate(s, "final") == 0.5  # 과제 평균 (1 + 0) / 2. 시행 평균이면 3/4
+
+
+def test_pass_hat_k_matches_the_tau2_definition():
+    s = summary("A", {"1": "PPF", "2": "PPP"})
+    assert isclose(rt.pass_hat_k(s, 1), (2 / 3 + 1) / 2)
+    assert isclose(rt.pass_hat_k(s, 2), (1 / 3 + 1) / 2)
+    assert isclose(rt.pass_hat_k(s, 3), (0 + 1) / 2)
+
+
+# ------------------------------------------------ 부트스트랩
+
+
+def test_identical_runs_give_zero_difference_and_zero_interval_and_all_ties():
+    c = rt.compare(summary("E", BASE), summary("A", BASE), "final")
+    assert (c["diff"], c["ci_low"], c["ci_high"]) == (0, 0, 0)
+    assert (c["wins"], c["ties"], c["losses"]) == (0, 4, 0)
+
+
+def test_constant_difference_gives_a_point_interval():
+    assert rt.paired_bootstrap([0.5] * 7) == (0.5, 0.5, 0.5)
+
+
+def test_bootstrap_is_reproducible_and_contains_the_mean():
+    diffs = [1, 0, 0, -1 / 3, 2 / 3, 0, 1, 0, 0, 1 / 3]
+    a, b = rt.paired_bootstrap(diffs), rt.paired_bootstrap(diffs)
+    assert a == b
+    mean, lo, hi = a
+    assert lo < mean < hi and -1 <= lo and hi <= 1
+    assert rt.paired_bootstrap(diffs, seed=1) != a  # 시드가 실제로 쓰인다
+
+
+def test_percentile_is_linear_interpolation():
+    assert rt.percentile([0.0, 1.0, 2.0, 3.0, 4.0], 0.5) == 2.0
+    assert rt.percentile([0.0, 10.0], 0.25) == 2.5
+    assert rt.percentile([0.0, 10.0], 1.0) == 10.0
+
+
+def test_compare_counts_wins_ties_losses_per_task():
+    x = summary("E", {"1": "PPP", "2": "FFF", "3": "PFF", "4": "DFU"})
+    c = rt.compare(x, summary("A", BASE), "final")
+    # 과제별 차이: 1/3, 0, -2/3, 0
+    assert (c["wins"], c["ties"], c["losses"]) == (1, 2, 1)
+    assert isclose(c["diff"], (1 / 3 - 2 / 3) / 4)
+
+
+# ------------------------------------------------ 검사
+
+
+def runs(**extra):
+    return {"A": summary("A", BASE), "E": summary("E", {"1": "PPP", "2": "PFF", "3": "PPP", "4": "PFF"}), **extra}
+
+
+def test_incomparable_runs_are_refused():
+    r = runs()
+    r["E"]["user_llm"] = "claude-sonnet-5-5"
+    with pytest.raises(IncomparableRunsError, match="user_llm"):
+        rt.build_table(r, baseline="A")
+
+
+def test_missing_or_duplicated_trials_are_refused():
+    r = runs()
+    r["E"]["trials"].pop()
+    with pytest.raises(rt.ResultsTableError, match="시행 수"):
+        rt.build_table(r, baseline="A")
+    r = runs()
+    r["E"]["trials"].append(dict(r["E"]["trials"][0]))
+    with pytest.raises(rt.ResultsTableError, match="두 번"):
+        rt.build_table(r, baseline="A")
+
+
+def test_infrastructure_error_refuses_the_run_unless_explicitly_allowed():
+    r = runs(C=summary("C", {"1": "PPI", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    with pytest.raises(rt.ResultsTableError, match="새 이름으로 다시"):
+        rt.build_table(r, baseline="A")
+    table = rt.build_table(r, baseline="A", allow_infra_failure=frozenset({"C"}))
+    row = next(x for x in table["rows"] if x["label"] == "C")
+    assert row["n_infra_failures_counted"] == 1
+    assert isclose(row["final_pass_rate"], (2 / 3 + 0 + 1 + 0) / 4)  # 실패로 셌다
+    assert table["provenance"]["allow_infra_failure"] == ["C"]
+
+
+def test_wiring_runs_and_non_condition_runs_are_refused():
+    r = runs()
+    r["E"]["measurement"] = False
+    with pytest.raises(rt.ResultsTableError, match="측정 실행"):
+        rt.build_table(r, baseline="A")
+    r = runs()
+    r["E"]["condition"] = "tau2_llm_agent"
+    with pytest.raises(rt.ResultsTableError, match="--reference"):
+        rt.build_table(r, baseline="A")
+
+
+def test_reference_uses_the_loose_check_and_gets_no_comparison():
+    ref = summary("tau2_llm_agent", BASE, guard=None, measured_code_sha256=None, gate_set_fingerprint=None, max_replans=None)
+    table = rt.build_table(runs(), baseline="A", reference=ref)
+    assert table["reference"]["final_pass_rate"] == rt.pass_rate(ref, "final")
+    assert all(c["compare"] != "참고값" for c in table["comparisons"])
+    ref["user_llm"] = "other"
+    with pytest.raises(IncomparableRunsError):
+        rt.build_table(runs(), baseline="A", reference=ref)
+
+
+# ------------------------------------------------ 사전 지정과 기준 바꾸기
+
+
+def test_roles_follow_the_preregistration():
+    r = {"A": summary("A", BASE), "A2": summary("A", BASE, name="run_A2"), "B": summary("B", BASE),
+         "C": summary("C", BASE), "E": summary("E", BASE)}
+    table = rt.build_table(r, baseline="A")
+    roles = {(c["compare"], c["baseline"]): (c["role"], c["note"]) for c in table["comparisons"] if c["metric"] == "final"}
+    assert roles == {
+        ("A2", "A"): ("잡음 바닥", ""),
+        ("B", "A"): ("보조", ""),
+        ("C", "A"): ("탐색적", "탐색적, 보정하지 않은 95% 구간"),
+        ("E", "A"): ("대표", ""),
+        ("E", "B"): ("보조", ""),  # 기준이 A가 아닌 사전 지정 비교도 기본으로 낸다
+    }
+    assert {c["metric"] for c in table["comparisons"]} == {"final", "db"}
+
+
+def test_preregistration_is_fixed():
+    # docs/design.md "비교의 사전 지정". 결과를 본 뒤 바꾸면 이 테스트가 실패한다.
+    assert rt.PREREGISTERED == {("E", "A"): "대표", ("B", "A"): "보조", ("E", "B"): "보조"}
+    assert (rt.N_BOOTSTRAP, rt.CONFIDENCE) == (10_000, 0.95)
+
+
+def test_baseline_can_be_changed():
+    r = {"A": summary("A", BASE), "B": summary("B", {"1": "FFF", "2": "FFF", "3": "FFF", "4": "FFF"}),
+         "E": summary("E", BASE)}
+    table = rt.build_table(r, baseline="A", comparisons=[("E", "B")])
+    (c,) = [c for c in table["comparisons"] if c["metric"] == "final"]
+    assert (c["compare"], c["baseline"], c["role"]) == ("E", "B", "보조")
+    assert isclose(c["diff"], rt.pass_rate(r["E"], "final") - 0)
+
+
+# ------------------------------------------------ 표와 명령
+
+
+def test_markdown_states_the_exploratory_note_and_the_rules():
+    r = runs(C=summary("C", BASE))
+    md = rt.format_markdown(rt.build_table(r, baseline="A"))
+    assert "탐색적, 보정하지 않은 95% 구간" in md
+    assert "채점 안 된 시행은 실패다" in md and "시드 20261220" in md
+    assert "| E 대 A | 대표 | 최종 통과율 |" in md
+
+
+def test_cli_writes_md_and_json_and_refuses_to_overwrite(tmp_path, capsys):
+    paths = {}
+    for label, s in runs().items():
+        paths[label] = tmp_path / f"{label}.json"
+        paths[label].write_text(json.dumps(s), encoding="utf-8")
+    out = tmp_path / "tables" / "t1"
+    argv = ["--run", f"A={paths['A']}", "--run", f"E={paths['E']}", "--out", str(out)]
+    assert rt.main(argv) == 0
+    data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    assert data["baseline"] == "A" and out.with_suffix(".md").exists()
+    with pytest.raises(SystemExit):
+        rt.main(argv)
+
+
+def test_cli_refuses_without_writing_when_a_check_fails(tmp_path):
+    bad = runs()
+    bad["E"]["agent_llm"] = "other"
+    for label, s in bad.items():
+        (tmp_path / f"{label}.json").write_text(json.dumps(s), encoding="utf-8")
+    out = tmp_path / "t"
+    with pytest.raises(SystemExit):
+        rt.main(["--run", f"A={tmp_path / 'A.json'}", "--run", f"E={tmp_path / 'E.json'}", "--out", str(out)])
+    assert not out.with_suffix(".md").exists() and not out.with_suffix(".json").exists()
