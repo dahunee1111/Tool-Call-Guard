@@ -30,6 +30,8 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from eval.compare_runs import IncomparableRunsError, check_comparable, check_reference_comparable
+from eval.rehearsal import BANNER as REHEARSAL_BANNER
+from eval.rehearsal import RehearsalPathError, check_rehearsal_path
 
 CONDITIONS = ("A", "B", "C", "D", "E")
 REFERENCE_CONDITION = "tau2_llm_agent"
@@ -160,15 +162,17 @@ def validate(
     baseline: str,
     reference: Mapping[str, Any] | None = None,
     allow_infra_failure: frozenset[str] = frozenset(),
+    rehearsal: bool = False,
 ) -> None:
+    """rehearsal: 총연습. 모든 실행(참고값 포함)이 총연습 요약(배선 확인 실행, rehearsal True)이어야 한다.
+    측정 실행과 섞지 않는다. 그 밖의 검사는 측정과 똑같이 한다."""
     if baseline not in runs:
         raise ResultsTableError(f"기준 실행 {baseline!r}이 없다 (있는 것: {sorted(runs)})")
     unknown = sorted(allow_infra_failure - set(runs))
     if unknown:
         raise ResultsTableError(f"--allow-infra-failure의 라벨이 실행에 없다: {unknown}")
     for label, s in runs.items():
-        if s.get("measurement") is not True:
-            raise ResultsTableError(f"{label}: 측정 실행이 아니다 (배선 확인 실행이거나 measurement 값이 없다)")
+        _check_kind(label, s, rehearsal)
         if s.get("condition") not in CONDITIONS:
             raise ResultsTableError(f"{label}: 조건 {s.get('condition')!r}은 결과표의 조건(A-E)이 아니다. 내장 에이전트는 --reference로 준다.")
         if s.get("guard") is None:
@@ -186,12 +190,19 @@ def validate(
     if reference is not None:
         if reference.get("condition") != REFERENCE_CONDITION:
             raise ResultsTableError(f"참고값은 내장 에이전트({REFERENCE_CONDITION}) 실행이어야 한다: {reference.get('condition')!r}")
-        if reference.get("measurement") is not True:
-            raise ResultsTableError("참고값이 측정 실행이 아니다")
+        _check_kind("참고값", reference, rehearsal)
         check_complete("참고값", reference)
         if infra_failures(reference):
             raise ResultsTableError("참고값에 infrastructure_error 시행이 있다. 실행 전체를 새 이름으로 다시 돌린다.")
         check_reference_comparable({"참고값": reference, baseline: runs[baseline]})
+
+
+def _check_kind(label: str, s: Mapping[str, Any], rehearsal: bool) -> None:
+    if rehearsal:
+        if s.get("measurement") is not False or s.get("rehearsal") is not True:
+            raise ResultsTableError(f"{label}: --rehearsal에는 총연습 요약(eval.summarize --wiring-check --rehearsal-out)만 넣는다. 측정 실행과 섞지 않는다.")
+    elif s.get("measurement") is not True:
+        raise ResultsTableError(f"{label}: 측정 실행이 아니다 (배선 확인 실행이거나 measurement 값이 없다). 총연습이면 --rehearsal을 준다.")
 
 
 # ---------------------------------------------------------------- 비교
@@ -294,8 +305,9 @@ def build_table(
     comparisons: list[tuple[str, str]] | None = None,
     reference: Mapping[str, Any] | None = None,
     allow_infra_failure: frozenset[str] = frozenset(),
+    rehearsal: bool = False,
 ) -> dict[str, Any]:
-    validate(runs, baseline=baseline, reference=reference, allow_infra_failure=allow_infra_failure)
+    validate(runs, baseline=baseline, reference=reference, allow_infra_failure=allow_infra_failure, rehearsal=rehearsal)
     pairs = comparisons if comparisons is not None else default_comparisons(runs, baseline)
     for x, b in pairs:
         if x not in runs or b not in runs or x == b:
@@ -314,6 +326,7 @@ def build_table(
             })
     first = runs[baseline]
     return {
+        "rehearsal": rehearsal,
         "provenance": {
             "runs": {label: s.get("run_name") for label, s in runs.items()},
             "measured_code_sha256": first.get("measured_code_sha256"),
@@ -361,7 +374,8 @@ def _pp(v: float) -> str:
 
 def format_markdown(table: Mapping[str, Any]) -> str:
     p = table["provenance"]
-    lines = [
+    lines = [f"# {REHEARSAL_BANNER}", ""] if table.get("rehearsal") else []
+    lines += [
         "# 결과표",
         "",
         f"- 측정 코드 `{p['measured_code_sha256']}`, 게이트 묶음 `{p['gate_set_fingerprint']}`, τ²-bench `{p['tau2_commit']}`",
@@ -451,7 +465,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compare", type=_pair, action="append", help="비교 라벨:기준 라벨. 주면 기본 비교 대신 이것만 낸다")
     parser.add_argument("--allow-infra-failure", action="append", default=[], help="두 번 다시 돌려도 infrastructure_error가 남은 실행의 라벨")
     parser.add_argument("--out", type=Path, required=True, help="출력 경로 (확장자 없이. .md와 .json을 만든다)")
+    parser.add_argument(
+        "--rehearsal", action="store_true",
+        help="총연습: 총연습 요약만 받고 '측정 아님 (총연습)'을 찍는다. 출력은 git이 무시하는 폴더나 저장소 밖에만 쓴다.",
+    )
     args = parser.parse_args(argv)
+    if args.rehearsal:
+        try:
+            check_rehearsal_path(args.out.parent)
+        except RehearsalPathError as e:
+            parser.exit(1, f"결과표를 만들지 않았다: {e}\n")
 
     labels = [label for label, _ in args.run]
     if len(set(labels)) != len(labels):
@@ -471,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
             comparisons=args.compare,
             reference=load_summary(args.reference) if args.reference else None,
             allow_infra_failure=frozenset(args.allow_infra_failure),
+            rehearsal=args.rehearsal,
         )
     except (ResultsTableError, IncomparableRunsError) as e:  # 검사 실패는 표를 만들지 않고 이유를 보인다
         parser.exit(1, f"결과표를 만들지 않았다: {type(e).__name__}: {e}\n")
