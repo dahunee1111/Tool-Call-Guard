@@ -191,6 +191,8 @@ def run_settings(
         "wiring_check": wiring_check or wiring_gate is not None,
         "wiring_gates": [] if wiring_gate is None else [f"{g.gate_id}@{g.version}" for g in run_gates(wiring_gate)[len(ALL_GATES):]],
         "gate_set_fingerprint": None if builtin else registry.fingerprint(),
+        # 조건 B만: 시스템 프롬프트 끝에 붙인 정책 인용의 해시 (agents/policy_reminders.py). 그 밖의 조건은 None.
+        "prompt_addendum_sha256": prompt_addendum_sha256() if spec is not None and spec.prompt_addendum else None,
         # 측정에 쓰이는 코드(src/tool_call_guard, src/agents)의 해시. 조건 간 비교는 이 값이 같은 실행끼리만 한다.
         "measured_code_sha256": measured_code_sha256(),
         "our_commit": commit,
@@ -201,6 +203,15 @@ def run_settings(
         "tau2_argv": tau2_argv,
         "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+
+
+def prompt_addendum_sha256() -> str:
+    """조건 B의 정책 인용 해시. 에이전트가 받는 정책과 같은 파일(τ²-bench AIRLINE_POLICY_PATH)로 만든다."""
+    from tau2.domains.airline.utils import AIRLINE_POLICY_PATH
+
+    from agents.policy_reminders import addendum_sha256, build_addendum
+
+    return addendum_sha256(build_addendum(Path(AIRLINE_POLICY_PATH).read_text(encoding="utf-8")))
 
 
 def utf8_ready() -> bool:

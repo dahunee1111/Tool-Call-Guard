@@ -23,6 +23,7 @@ from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import generate
 
 from agents.graph import CONDITIONS, DEFAULT_MAX_REPLANS, LoopBugError, LoopContext, build_turn_graph, run_turn
+from agents.policy_reminders import build_addendum
 from agents.tau2_messages import TAU2_MESSAGES
 from agents.tau2_state import tau2_airline_state
 from tool_call_guard.airline.state import record_airline_reads
@@ -30,7 +31,7 @@ from tool_call_guard.core import GateRegistry, StateFailurePolicy
 from tool_call_guard.log import DecisionLog, RunContext
 
 AGENT_NAME = "tcg_langgraph"
-IMPLEMENTED_CONDITIONS = ("A", "C", "D", "E")  # 조건 B의 프롬프트 강화는 12-17일차에 정한다
+IMPLEMENTED_CONDITIONS = ("A", "B", "C", "D", "E")
 
 
 @dataclass(frozen=True)
@@ -79,13 +80,17 @@ class GuardedLangGraphAgent(LLMConfigMixin, HalfDuplexAgent[LLMAgentState]):
         self.sim_id = uuid.uuid4().hex
         self.run_context = RunContext(settings.run_name, settings.condition, str(task_id), self.sim_id)
         self.state_reader = tau2_airline_state(tools)
+        # 조건 B만: 시스템 프롬프트 끝에 붙일 정책 인용 (agents/policy_reminders.py). 객체를 만들 때 한 번 만든다.
+        self.prompt_addendum = build_addendum(domain_policy) if self.condition.prompt_addendum else None
         self.decision_log = DecisionLog(settings.decision_log_path)
         self.turn = 0
 
     @property
     def system_prompt(self) -> str:
         # 조건 A, C, D, E는 τ²-bench 내장 에이전트(llm_agent)와 같은 시스템 프롬프트를 쓴다.
-        return SYSTEM_PROMPT.format(domain_policy=self.domain_policy, agent_instruction=AGENT_INSTRUCTION)
+        # 조건 B는 그 뒤(</policy> 다음 줄)에 정책 인용을 붙인다. 그 밖에는 A와 같다.
+        base = SYSTEM_PROMPT.format(domain_policy=self.domain_policy, agent_instruction=AGENT_INSTRUCTION)
+        return base if self.prompt_addendum is None else base + "\n" + self.prompt_addendum
 
     def get_init_state(self, message_history: Optional[list[Message]] = None) -> LLMAgentState:
         message_history = message_history or []

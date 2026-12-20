@@ -74,11 +74,13 @@ class ConditionSpec:
     name: str
     mode: Mode
     feedback_level: Optional[FeedbackLevel]
+    # 시스템 프롬프트 끝에 정책 인용을 붙이는가 (조건 B). 그래프는 이 값을 쓰지 않는다. 연결 코드가 프롬프트를 만든다.
+    prompt_addendum: bool = False
 
 
 CONDITIONS = {
     "A": ConditionSpec("A", Mode.RECORD, None),
-    "B": ConditionSpec("B", Mode.RECORD, None),  # 프롬프트 강화는 시스템 프롬프트에서 (12-17일차)
+    "B": ConditionSpec("B", Mode.RECORD, None, prompt_addendum=True),  # A + 시스템 프롬프트 끝의 정책 인용
     "C": ConditionSpec("C", Mode.ENFORCE, FeedbackLevel.BLOCK_ONLY),
     "D": ConditionSpec("D", Mode.ENFORCE, FeedbackLevel.WITH_REASON),
     "E": ConditionSpec("E", Mode.ENFORCE, FeedbackLevel.WITH_HINT),
