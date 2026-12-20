@@ -38,7 +38,8 @@ def summary(condition, outcomes, *, name=None, **overrides):
         "trials": [trial(t, i, c) for t, codes in outcomes.items() for i, c in enumerate(codes)],
         "aggregate": {"n_retries": 0},
         "guard": {"aggregate": {"would_block": 2, "enforced": 0, "undecidable_gate": 1,
-                                "undecidable_state_unavailable": 0, "replan_limit_hits": 0}},
+                                "undecidable_state_unavailable": 0, "replan_limit_hits": 0,
+                                "per_gate": {"cancel_eligibility": {"checked": 3, "would_block": 2, "enforced": 0, "undecidable": 1}}}},
         **SETTINGS,
     }
     s.update(overrides)
@@ -233,3 +234,34 @@ def test_cli_refuses_without_writing_when_a_check_fails(tmp_path):
     with pytest.raises(SystemExit):
         rt.main(["--run", f"A={tmp_path / 'A.json'}", "--run", f"E={tmp_path / 'E.json'}", "--out", str(out)])
     assert not out.with_suffix(".md").exists() and not out.with_suffix(".json").exists()
+
+
+# ------------------------------------------------ 게이트별 보조 표
+
+
+def test_per_gate_table_lists_every_measurement_gate_per_run():
+    from eval.records import measurement_gate_ids
+
+    r = runs()
+    r["E"]["guard"]["aggregate"]["per_gate"] = {
+        "cancel_eligibility": {"checked": 3, "would_block": 2, "enforced": 2, "undecidable": 1},
+        "passenger_limit": {"checked": 1, "would_block": 1, "enforced": 1, "undecidable": 0},
+    }
+    table = rt.build_table(r, baseline="A")
+    pg = table["per_gate"]
+    assert set(pg) == measurement_gate_ids()  # 한 번도 안 걸린 게이트도 0으로 보인다
+    assert pg["cancel_eligibility"]["A"] == {"checked": 3, "would_block": 2, "enforced": 0, "undecidable": 1}
+    assert pg["cancel_eligibility"]["E"]["enforced"] == 2
+    assert pg["passenger_limit"]["A"] == {"checked": 0, "would_block": 0, "enforced": 0, "undecidable": 0}
+    assert pg["passenger_limit"]["E"]["would_block"] == 1
+    md = rt.format_markdown(table)
+    assert "## 게이트별 (보조 표)" in md
+    assert "| `cancel_eligibility` | 3 / 2 / 0 / 1 | 3 / 2 / 2 / 1 |" in md
+    assert "| `passenger_limit` | 0 / 0 / 0 / 0 | 1 / 1 / 1 / 0 |" in md
+
+
+def test_summary_without_per_gate_counts_is_refused():
+    r = runs()
+    del r["E"]["guard"]["aggregate"]["per_gate"]
+    with pytest.raises(rt.ResultsTableError, match="다시 요약"):
+        rt.build_table(r, baseline="A")

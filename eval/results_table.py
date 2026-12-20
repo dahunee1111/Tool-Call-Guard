@@ -173,6 +173,8 @@ def validate(
             raise ResultsTableError(f"{label}: 조건 {s.get('condition')!r}은 결과표의 조건(A-E)이 아니다. 내장 에이전트는 --reference로 준다.")
         if s.get("guard") is None:
             raise ResultsTableError(f"{label}: 가드 집계(guard)가 없다")
+        if "per_gate" not in (s["guard"].get("aggregate") or {}):
+            raise ResultsTableError(f"{label}: 게이트별 수(guard.aggregate.per_gate)가 없다. 지금의 eval.summarize로 다시 요약한다.")
         check_complete(label, s)
         n_infra = infra_failures(s)
         if n_infra and label not in allow_infra_failure:
@@ -236,6 +238,24 @@ def default_comparisons(runs: Mapping[str, Mapping[str, Any]], baseline: str) ->
 
 
 # ---------------------------------------------------------------- 표
+
+
+GATE_COUNT_KEYS = ("checked", "would_block", "enforced", "undecidable")
+
+
+def per_gate_table(runs: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, dict[str, int]]]:
+    """게이트 ID -> 실행 라벨 -> 검사, 막았을, 실제 차단, 판정 불가 수.
+
+    측정 게이트는 호출을 한 번도 보지 않았어도 0으로 넣는다 (어느 게이트가 안 걸렸는지도 보이게).
+    """
+    from eval.records import measurement_gate_ids
+
+    seen = {g for s in runs.values() for g in s["guard"]["aggregate"]["per_gate"]}
+    zero = dict.fromkeys(GATE_COUNT_KEYS, 0)
+    return {
+        gate: {label: {**zero, **s["guard"]["aggregate"]["per_gate"].get(gate, {})} for label, s in runs.items()}
+        for gate in sorted(measurement_gate_ids() | seen)
+    }
 
 
 def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
@@ -309,6 +329,7 @@ def build_table(
         "rows": rows,
         "reference": reference_row(reference) if reference is not None else None,
         "comparisons": comps,
+        "per_gate": per_gate_table(runs),
     }
 
 
@@ -384,6 +405,20 @@ def format_markdown(table: Mapping[str, Any]) -> str:
             f"| {c['compare']} 대 {c['baseline']} | {c['role']} | {METRICS[c['metric']]} | {_pp(c['diff'])} "
             f"| [{_pp(c['ci_low'])}, {_pp(c['ci_high'])}] | {c['wins']}/{c['ties']}/{c['losses']} | {c['note']} |"
         )
+    labels = [r["label"] for r in table["rows"]]
+    lines += [
+        "",
+        "## 게이트별 (보조 표)",
+        "",
+        "칸: 검사 / 막았을 / 실제 차단 / 판정 불가. 한 호출을 여러 게이트가 막으면 게이트마다 센다 (게이트별 합이 조건 합계보다 클 수 있다).",
+        "기록 모드(A, B)에서는 실제 차단이 0이다.",
+        "",
+        "| 게이트 | " + " | ".join(f"{l} ({r['condition']})" for l, r in zip(labels, table["rows"])) + " |",
+        "| --- | " + " | ".join("---" for _ in labels) + " |",
+    ]
+    for gate, by_label in table["per_gate"].items():
+        cells = [" / ".join(str(by_label[l][k]) for k in GATE_COUNT_KEYS) for l in labels]
+        lines.append(f"| `{gate}` | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

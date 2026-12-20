@@ -84,6 +84,29 @@ def test_only_records_of_surviving_attempt_are_counted(retried_run):
     assert agg["discarded_records"] == 2
     assert agg["discarded_sim_ids"] == 1
     assert stats["run_name"] == "run"
+    # 게이트별 수도 결과 파일에 남은 시도의 기록만 센다. 기록 모드라 실제 차단은 0
+    assert agg["per_gate"] == {"test_block_cancel": {"checked": 1, "would_block": 1, "enforced": 0, "undecidable": 0}}
+
+
+def _record(gate_outcomes, enforced=False):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(enforced=enforced, gate_results=[{"gate_id": g, "outcome": o} for g, o in gate_outcomes])
+
+
+def test_per_gate_counts_count_each_gate_and_enforced_only_with_block():
+    from eval.guard_stats import per_gate_counts
+
+    counts = per_gate_counts([
+        _record([("g1", "block"), ("g2", "block")], enforced=True),  # 두 게이트가 함께 막았다: 게이트마다 센다
+        _record([("g1", "undecidable"), ("g2", "allow")], enforced=False),
+        _record([("g1", "allow"), ("g2", "block")], enforced=False),  # 기록 모드
+        _record([("g1", "allow"), ("g2", "block")], enforced=True),  # g2만 막았다: g1의 실제 차단이 아니다
+    ])
+    assert counts == {
+        "g1": {"checked": 4, "would_block": 1, "enforced": 1, "undecidable": 1},
+        "g2": {"checked": 4, "would_block": 3, "enforced": 2, "undecidable": 0},
+    }
 
 
 def test_trial_number_comes_from_results_via_sim_id(retried_run):
