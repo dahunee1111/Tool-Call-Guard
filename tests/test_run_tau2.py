@@ -8,9 +8,12 @@ from eval.run_tau2 import RunConfigError, build_registry, main, parse_tau2_args,
 from eval.splits import TestSetLeakError
 from tool_call_guard.core import StateFailurePolicy
 
+RETRY_ARGS = json.dumps({"num_retries": 16, "retry_strategy": "exponential_backoff_retry"})
+
 BASE = [
     "--domain", "airline", "--task-split-name", "train", "--communicate-scorer", "substring",
     "--agent-llm", "fake/model", "--user-llm", "fake/model", "--num-trials", "1", "--save-to", "tcg_test_run",
+    "--agent-llm-args", RETRY_ARGS, "--user-llm-args", RETRY_ARGS, "--max-retries", "0",
 ]
 
 
@@ -42,6 +45,48 @@ def test_rule_6_and_7_and_save_to_required():
         check(without("--task-split-name"))
     with pytest.raises(RunConfigError, match="save-to"):
         check(without("--save-to"))
+
+
+def _replace(argv, flag, value):
+    out = list(argv)
+    out[out.index(flag) + 1] = value
+    return out
+
+
+@pytest.mark.parametrize("value", ["3", "1"])
+def test_trial_retries_must_be_off(value):
+    """시행 재시도는 빈 응답 같은 모델 출력 실패를 지운다 (docs/design.md 8절 3번)."""
+    with pytest.raises(RunConfigError, match="--max-retries 0"):
+        check(_replace(BASE, "--max-retries", value))
+
+
+def test_trial_retries_default_is_refused():
+    i = BASE.index("--max-retries")
+    with pytest.raises(RunConfigError, match="--max-retries 0"):
+        check(BASE[:i] + BASE[i + 2 :])  # τ²-bench 기본값 3
+
+
+@pytest.mark.parametrize("flag", ["--agent-llm-args", "--user-llm-args"])
+@pytest.mark.parametrize("args", [
+    {},
+    {"num_retries": 3, "retry_strategy": "exponential_backoff_retry"},
+    {"num_retries": 16},
+    {"num_retries": 16, "retry_strategy": "constant_retry"},
+])
+def test_call_retry_args_are_required_for_both_models(flag, args):
+    with pytest.raises(RunConfigError, match=flag):
+        check(_replace(BASE, flag, json.dumps(args)))
+
+
+def test_call_retry_args_can_sit_next_to_other_model_args():
+    other = json.dumps({"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"})
+    check(_replace(_replace(BASE, "--agent-llm-args", other), "--user-llm-args", other))
+
+
+def test_missing_user_llm_args_is_refused():
+    i = BASE.index("--user-llm-args")
+    with pytest.raises(RunConfigError, match="--user-llm-args"):
+        check(BASE[:i] + BASE[i + 2 :])
 
 
 def test_test_set_task_is_refused():

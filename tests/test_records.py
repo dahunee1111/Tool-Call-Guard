@@ -104,6 +104,24 @@ def test_aggregate_counts_unscored_as_failure(smoke):
     assert agg["termination_counts"] == {"max_steps": 1, "user_stop": 1}
     assert agg["agent_usage"]["prompt_tokens"] == 20647 + 1345150
     assert agg["n_retries"] is None  # 로그를 받지 않았다 (0회와 구별)
+    assert agg["infra_failure_classes"] == {}
+
+
+def _infra_sim(smoke, error_type, error):
+    """τ²-bench runner/progress.py가 재시도를 다 쓴 뒤 만드는 모양의 시뮬레이션."""
+    return smoke.simulations[0].model_copy(update={
+        "termination_reason": "infrastructure_error", "messages": [], "reward_info": None, "duration": 0.0,
+        "info": {"error": error, "error_type": error_type, "error_traceback": "...", "failed_after_attempts": 1},
+    })
+
+
+def test_infrastructure_error_trial_gets_a_failure_class(smoke):
+    empty = _infra_sim(smoke, "ValueError", "AssistantMessage must have either content or tool_calls. Got AssistantMessage")
+    rate = _infra_sim(smoke, "RateLimitError", "litellm.RateLimitError: ...")
+    trials = [records.trial_record(s) for s in (empty, rate, smoke.simulations[0])]
+    assert [t.failure_class for t in trials] == ["agent_empty", "transport", None]
+    assert not trials[0].scored and not trials[0].passed  # 실패로 센다
+    assert aggregate(trials)["infra_failure_classes"] == {"transport": 1, "agent_empty": 1}
 
 
 # ------------------------------------------------ 거부해야 하는 경우
@@ -139,20 +157,26 @@ def test_non_ascii_file_needs_utf8_mode(tmp_path, monkeypatch):
 # ------------------------------------------------ 재시도 로그
 
 
-def test_parse_retry_log_finds_failed_attempts():
+def test_parse_retry_log_reads_the_console_retry_lines():
+    """콘솔에 실제로 남는 줄(2026-12-21 총연습의 로그 모양). WARNING 줄 "failed (attempt n/m)"은 콘솔에 없다."""
     log = "\n".join(
         [
-            "2026-12-18 10:00:00.000 | WARNING  | tau2.runner.progress:run_with_retry:102 - "
-            "Task 5 failed (attempt 1/4): Connection reset by peer",
-            "2026-12-18 10:00:05.000 | ERROR    | tau2.runner.progress:run_with_retry:106 - "
-            "Task 5 failed after 4 attempts: Connection reset by peer",
-            "unrelated line",
+            "  Retry 1/3 for task 12: litellm.APIConnectionError: Ollama_chatException - ",
+            "litellm.Timeout: Connection timed out after 600.0 seconds.",
+            "  Task 12 succeeded on retry 1",
+            "  Retry 1/3 for task 7: AssistantMessage must have either content or ",
+            "tool_calls. Got AssistantMessage",
+            "  Retry 2/3 for task 7: AssistantMessage must have either content or ",
+            "2026-12-21 01:32:32.217 | ERROR    | tau2.runner.progress:run_with_retry:105 - Task 7 failed after 4 attempts: x",
+            "  Task 7 failed permanently after 4 attempts: AssistantMessage must have either",
+            "2026-12-18 10:00:00.000 | WARNING  | tau2.runner.progress:run_with_retry:102 - Task 5 failed (attempt 1/4): x",
+            "Status: 4/6 complete. Avg reward: 0.00 (N=3). 1 running: 12.1(7s)",
         ]
     )
     events = parse_retry_log(log)
-    assert len(events) == 1
-    assert (events[0].task_id, events[0].attempt, events[0].max_attempts) == ("5", 1, 4)
-    assert events[0].error == "Connection reset by peer"
+    assert [(e.task_id, e.attempt, e.max_attempts) for e in events] == [("12", 1, 4), ("7", 1, 4), ("7", 2, 4)]
+    assert events[0].error == "litellm.APIConnectionError: Ollama_chatException -"
+    assert events[1].error.startswith("AssistantMessage must have")
 
 
 # ------------------------------------------------ 명령줄: 저장과 거부

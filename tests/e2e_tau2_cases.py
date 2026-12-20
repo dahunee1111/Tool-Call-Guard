@@ -126,6 +126,7 @@ def run(name: str, data_dir: Path, save_to: str) -> None:
         *which, "--",
         "--domain", "airline", "--task-split-name", "train", "--communicate-scorer", "substring",
         "--agent-llm", "openai/fake-agent", "--user-llm", "openai/fake-user",
+        "--agent-llm-args", json.dumps(run_module.CALL_RETRY_ARGS), "--user-llm-args", json.dumps(run_module.CALL_RETRY_ARGS),
         "--task-ids", TASK_ID, "--num-trials", "1", "--max-concurrency", "1", "--max-retries", "0",
         "--save-to", save_to,
     ])

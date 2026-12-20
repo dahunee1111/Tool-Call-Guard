@@ -15,6 +15,7 @@
    external/tau2-bench가 고정 커밋(eval/tau2_version.py)이 아니면 거부한다.
    --wiring-check(또는 배선 확인 게이트를 붙이는 --wiring-gate)를 주면 배선 확인 실행으로 표시한다.
    external/tau2-bench의 추적되는 파일에 변경이 있으면 거부한다 (τ²-bench 원본을 고치지 않는다. --dry-run은 예외).
+   --max-retries 0이 없거나, 에이전트와 사용자 모델 인자에 호출 단위 재시도 인자(CALL_RETRY_ARGS)가 없으면 거부한다.
 
 --builtin-agent를 주면 τ²-bench 내장 에이전트(llm_agent)로 실행한다 (조건 tau2_llm_agent, 참고값).
 같은 인자 검사와 실행 설정 파일을 적용하고, 게이트와 판정 기록은 없다.
@@ -50,6 +51,13 @@ from tool_call_guard.core import GateRegistry, StateFailurePolicy
 
 GUARD_DIR = "tool_call_guard"
 
+# 재시도 설정 (docs/design.md 8절 "오류로 끝난 시행과 재시도" 3-4번, 사용자 결정 2026-12-21).
+# 시행 단위 재시도는 끈다: 빈 응답처럼 모델 출력 때문에 실패한 시행을 다시 돌려 그 실패를 지우기 때문이다.
+# 전송 장애는 호출 단위로 버틴다: 모든 모델 인자에 아래 값을 넣는다. 재시도 간격 0, 1, 2, 4, 8, 10, 10...초의 합 125초.
+# (빈 응답과 깨진 도구 인자는 호출 단위에서 다시 보내지 않는다. 로컬 가짜 서버로 확인.)
+REQUIRED_MAX_RETRIES = 0
+CALL_RETRY_ARGS = {"num_retries": 16, "retry_strategy": "exponential_backoff_retry"}
+
 
 class RunConfigError(Exception):
     """실행 인자가 프로젝트 규칙에 맞지 않는다."""
@@ -80,6 +88,18 @@ def validate(
         raise RunConfigError("--workers는 쓸 수 없다. 에이전트 등록이 다른 프로세스에 보이지 않는다.")
     if args.task_ids:
         dev_task_ids(args.task_ids)  # 시험 집합 과제나 모르는 ID가 섞이면 예외
+    if args.max_retries != REQUIRED_MAX_RETRIES:
+        raise RunConfigError(
+            f"--max-retries {REQUIRED_MAX_RETRIES}이 필요하다 (지금 {args.max_retries}). 시행 재시도는 모델 출력 실패를 지운다 "
+            "(docs/design.md 8절)."
+        )
+    for role, llm_args in (("--agent-llm-args", args.agent_llm_args), ("--user-llm-args", args.user_llm_args)):
+        missing = {k: v for k, v in CALL_RETRY_ARGS.items() if not isinstance(llm_args, dict) or llm_args.get(k) != v}
+        if missing:
+            raise RunConfigError(
+                f"{role}에 호출 단위 재시도 인자가 필요하다: {json.dumps(missing)} (지금 {json.dumps(llm_args)}). "
+                "모든 조건과 내장 에이전트에 같게 넣는다 (docs/design.md 8절)."
+            )
     if (wiring_check or wiring_gate is not None) and not args.save_to.startswith(WIRING_PREFIX):
         raise RunConfigError(
             f"배선 확인 실행(--wiring-check, --wiring-gate)은 --save-to가 {WIRING_PREFIX}로 시작해야 한다 (측정이 아님을 표시)"
