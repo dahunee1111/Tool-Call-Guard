@@ -68,6 +68,28 @@ def _trial_counts(records: list[DecisionRecord], guard_data: list[dict[str, Any]
     }
 
 
+def per_gate_counts(records: Iterable[DecisionRecord]) -> dict[str, dict[str, int]]:
+    """게이트 ID -> 검사, 막았을, 실제 차단, 판정 불가 수 (결과표의 게이트별 보조 표).
+
+    - checked: 그 게이트가 판정한 호출 수
+    - would_block: 그 게이트의 판정이 차단인 호출 수 (기록 모드에서는 "막았을" 수)
+    - enforced: 그 가운데 실제로 실행을 막은 호출 수 (차단 모드에서만 0이 아닐 수 있다)
+    - undecidable: 그 게이트의 판정이 판정 불가인 호출 수 (출처 구분 없음. 출처별 합계는 aggregate에 따로 있다)
+    한 호출을 여러 게이트가 막으면 게이트마다 센다. 그래서 게이트별 합은 조건 합계(would_block)보다 클 수 있다.
+    """
+    out: dict[str, dict[str, int]] = {}
+    for r in records:
+        for g in r.gate_results:
+            c = out.setdefault(g["gate_id"], {"checked": 0, "would_block": 0, "enforced": 0, "undecidable": 0})
+            c["checked"] += 1
+            if g["outcome"] == "block":
+                c["would_block"] += 1
+                c["enforced"] += bool(r.enforced)
+            elif g["outcome"] == "undecidable":
+                c["undecidable"] += 1
+    return dict(sorted(out.items()))
+
+
 def guard_stats(
     results: Results,
     records: Iterable[DecisionRecord],
@@ -136,5 +158,7 @@ def guard_stats(
         "n_trials_with_fallback_text": sum(t["fallback_texts"] > 0 for t in per_trial),
         "discarded_records": len(discarded),
         "discarded_sim_ids": len({r.sim_id for r in discarded}),
+        # 결과 파일에 남은 시행의 판정 기록만 센다 (끊긴 시도의 기록은 뺀다)
+        "per_gate": per_gate_counts(r for rs in used.values() for r in rs),
     }
     return {"run_name": run_name, "per_trial": per_trial, "aggregate": aggregate}
