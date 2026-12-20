@@ -127,7 +127,7 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 
 확인할 것:
 - 요청이 받아들여지는가 (400 없음, `infrastructure_error` 없음, 콘솔에 "Retry" 줄 없음).
-- 호출 실패 기록(`tool_call_guard/call_failures.jsonl`)이 비어 있거나, 있으면 예외 유형이 전송 장애인가.
+- 요약의 느린 호출 수(생성 시간 30초 초과). 0이 아니면 호출 단위 재시도가 있었을 수 있으니 Console의 오류 기록과 함께 본다.
 - 에이전트와 사용자 메시지의 `raw_data`에 추론 블록(`thinking_blocks`, `reasoning_content`)이 없는가.
 - 요청에 `seed`와 `temperature`가 없는가: 실행 설정 파일의 모델 인자로 확인하고, 요청 본문은 0단계 이전의 로컬 가짜 서버 확인(위)을 근거로 한다.
 - 메시지마다 `usage`와 `cost`가 있고, `cost`가 토큰 × 단가와 맞는가.
