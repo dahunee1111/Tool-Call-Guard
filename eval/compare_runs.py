@@ -15,7 +15,7 @@ check_reference_comparable (내장 에이전트 참고값과 조건 A): 느슨�
 조건이 tau2_llm_agent와 A가 아닌 실행은 받지 않는다 (C-E를 느슨한 검사로 비교하지 못하게).
 
 값이 없는 실행도 거부한다 (None끼리 같다고 보지 않는다). 그래서 게이트가 없는 내장 에이전트(참고값)는
-조건 표(check_comparable)에 들어가지 않는다. 결과표 코드는 아직 없다. 결과표를 만들 때 이 검사를 먼저 부른다.
+조건 표(check_comparable)에 들어가지 않는다. 결과표 코드(eval/results_table.py)가 표를 만들기 전에 이 검사를 부른다.
 """
 
 from __future__ import annotations
