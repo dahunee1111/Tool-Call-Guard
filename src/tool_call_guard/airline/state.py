@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Protocol, runtime_checkable
+from typing import Callable, Protocol, runtime_checkable
 
 from tool_call_guard.core import StateRead
 
@@ -131,3 +131,9 @@ class RecordingStateReader:
         value = self.inner.now()
         self.reads.append(StateRead("now", (), True))
         return value
+
+
+def record_airline_reads(state: AirlineStateReader) -> tuple[RecordingStateReader, Callable[[], list[StateRead]]]:
+    """조회 기록기를 씌운다: (감싼 상태, 기록을 돌려주는 함수). 판정 서비스와 에이전트 루프가 주입받는 모양이다."""
+    recorder = RecordingStateReader(state)
+    return recorder, lambda: list(recorder.reads)

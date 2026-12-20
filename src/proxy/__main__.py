@@ -18,7 +18,8 @@ async def serve(config_path: Path) -> None:
     from mcp.server.stdio import stdio_server
 
     from proxy.config import load_settings
-    from proxy.proxy import StoreRecorder, build_airline_proxy
+    from proxy.airline import build_airline_proxy
+    from proxy.proxy import StoreRecorder
     from server.store import Store
     from tool_call_guard.provenance import repo_commit
 
