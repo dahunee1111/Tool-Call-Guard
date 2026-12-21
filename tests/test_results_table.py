@@ -28,7 +28,7 @@ def trial(task, i, code, cost=0.01):
         "task_id": task, "trial": i, "scored": scored, "reward": reward, "db": db, "communicate": reward if scored else None,
         "termination_reason": "infrastructure_error" if code in INFRA_CODES else {"U": "max_steps"}.get(code, "user_stop"),
         "failure_class": INFRA_CODES.get(code),
-        "agent": {"cost": cost, "slow_calls": 0}, "user": {"cost": cost / 2, "slow_calls": 0},
+        "agent": {"cost": cost, "slow_calls": 0, "capped_calls": 0}, "user": {"cost": cost / 2, "slow_calls": 0, "capped_calls": 0},
     }
 
 
@@ -175,6 +175,25 @@ def test_slow_calls_are_summed_over_both_roles_and_required():
     assert next(x for x in table["rows"] if x["label"] == "E")["slow_calls"] == 3
     del r["E"]["trials"][0]["user"]["slow_calls"]
     with pytest.raises(rt.ResultsTableError, match="slow_calls"):
+        rt.build_table(r, baseline="A")
+
+
+def test_capped_calls_are_shown_per_role_for_runs_and_reference_and_required():
+    r = runs()
+    r["E"]["trials"][0]["agent"]["capped_calls"] = 2
+    r["E"]["trials"][1]["user"]["capped_calls"] = 1
+    ref = summary("tau2_llm_agent", BASE, guard=None)
+    ref["trials"][0]["user"]["capped_calls"] = 4
+    table = rt.build_table(r, baseline="A", reference=ref)
+    assert next(x for x in table["rows"] if x["label"] == "E")["capped_calls"] == {"agent": 2, "user": 1}
+    text = rt.format_markdown(table)
+    assert next(l for l in text.splitlines() if l.startswith("| E | E |")).endswith("| 2 / 1 |")
+    assert next(l for l in text.splitlines() if l.startswith("| run_tau2_llm_agent |")).endswith("| 0 / 4 |")
+    ref["trials"][0]["user"]["capped_calls"] = None  # 상한 없이 돈 실행
+    with pytest.raises(rt.ResultsTableError, match="참고값.*capped_calls"):
+        rt.build_table(r, baseline="A", reference=ref)
+    del r["E"]["trials"][0]["agent"]["capped_calls"]
+    with pytest.raises(rt.ResultsTableError, match="E.*capped_calls"):
         rt.build_table(r, baseline="A")
 
 

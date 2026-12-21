@@ -8,7 +8,7 @@ from eval.run_tau2 import RunConfigError, build_registry, main, parse_tau2_args,
 from eval.splits import TestSetLeakError
 from tool_call_guard.core import StateFailurePolicy
 
-RETRY_ARGS = json.dumps({"num_retries": 16, "retry_strategy": "exponential_backoff_retry"})
+RETRY_ARGS = json.dumps({"num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192})
 
 BASE = [
     "--domain", "airline", "--task-split-name", "train", "--communicate-scorer", "substring",
@@ -69,17 +69,33 @@ def test_trial_retries_default_is_refused():
 @pytest.mark.parametrize("flag", ["--agent-llm-args", "--user-llm-args"])
 @pytest.mark.parametrize("args", [
     {},
-    {"num_retries": 3, "retry_strategy": "exponential_backoff_retry"},
-    {"num_retries": 16},
-    {"num_retries": 16, "retry_strategy": "constant_retry"},
+    {"num_retries": 3, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192},
+    {"num_retries": 16, "max_tokens": 8192},
+    {"num_retries": 16, "retry_strategy": "constant_retry", "max_tokens": 8192},
 ])
 def test_call_retry_args_are_required_for_both_models(flag, args):
     with pytest.raises(RunConfigError, match=flag):
         check(_replace(BASE, flag, json.dumps(args)))
 
 
+@pytest.mark.parametrize("flag", ["--agent-llm-args", "--user-llm-args"])
+@pytest.mark.parametrize("cap", [{}, {"max_tokens": 4096}, {"max_tokens": 128000}, {"max_tokens": None}])
+def test_output_cap_is_required_for_both_models(flag, cap):
+    """상한이 없으면 LiteLLM이 128,000을 넣는다 (docs/design.md 8절 "출력 상한")."""
+    args = {"num_retries": 16, "retry_strategy": "exponential_backoff_retry", **cap}
+    with pytest.raises(RunConfigError, match=f"{flag}.*max_tokens"):
+        check(_replace(BASE, flag, json.dumps(args)))
+
+
+@pytest.mark.parametrize("flag", ["--agent-llm-args", "--user-llm-args"])
+@pytest.mark.parametrize("alias", ["max_completion_tokens", "num_predict"])
+def test_output_cap_cannot_be_overridden_by_another_name(flag, alias):
+    with pytest.raises(RunConfigError, match=alias):
+        check(_replace(BASE, flag, json.dumps({**json.loads(RETRY_ARGS), alias: 100})))
+
+
 def test_call_retry_args_can_sit_next_to_other_model_args():
-    other = json.dumps({"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry"})
+    other = json.dumps({"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192})
     check(_replace(_replace(BASE, "--agent-llm-args", other), "--user-llm-args", other))
 
 

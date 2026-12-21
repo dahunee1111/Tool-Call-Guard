@@ -196,6 +196,19 @@ def slow_calls(label: str, summary: Mapping[str, Any]) -> int:
         raise ResultsTableError(f"{label}: 느린 호출 수(slow_calls)가 없다. 지금의 eval.summarize로 다시 요약한다.") from None
 
 
+def capped_calls(label: str, summary: Mapping[str, Any]) -> dict[str, int]:
+    """출력 상한(max_tokens)에 걸린 호출 수, 역할별. 상한 없이 돈 실행은 받지 않는다 (docs/design.md 8절 "출력 상한")."""
+    counts = {}
+    for role in ("agent", "user"):
+        values = [t[role].get("capped_calls") for t in summary["trials"]]
+        if any(v is None for v in values):
+            raise ResultsTableError(
+                f"{label}: 출력 상한에 걸린 호출 수(capped_calls)가 없다. max_tokens 없이 돈 실행이거나 옛 요약이다."
+            )
+        counts[role] = sum(values)
+    return counts
+
+
 def check_no_trial_retries(label: str, summary: Mapping[str, Any]) -> None:
     if summary.get("max_retries") != 0:
         raise ResultsTableError(
@@ -231,6 +244,7 @@ def validate(
         check_no_trial_retries(label, s)
         check_infra(label, s, allow_transport=label in allow_infra_failure)
         slow_calls(label, s)
+        capped_calls(label, s)
     check_comparable(runs)
     if reference is not None:
         if reference.get("condition") != REFERENCE_CONDITION:
@@ -238,6 +252,7 @@ def validate(
         _check_kind("참고값", reference, rehearsal)
         check_complete("참고값", reference)
         check_no_trial_retries("참고값", reference)
+        capped_calls("참고값", reference)
         check_infra("참고값", reference, allow_transport=False)
         check_reference_comparable({"참고값": reference, baseline: runs[baseline]})
 
@@ -342,6 +357,7 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
         "total_cost": agent_cost + user_cost,
         "n_retries": agg.get("n_retries"),
         "slow_calls": slow_calls(label, s),
+        "capped_calls": capped_calls(label, s),
     }
 
 
@@ -408,6 +424,7 @@ def reference_row(s: Mapping[str, Any]) -> dict[str, Any]:
         "n_not_scored": sum(not t.get("scored") for t in trials),
         "agent_cost": agent_cost,
         "total_cost": agent_cost + sum(t["user"]["cost"] for t in trials),
+        "capped_calls": capped_calls("참고값", s),
     }
 
 
@@ -425,6 +442,10 @@ def _model_output(m: Mapping[str, int]) -> str:
     return f"{m.get(fc.AGENT_EMPTY, 0)} / {m.get(fc.USER_EMPTY, 0)} / {malformed}"
 
 
+def _capped(c: Mapping[str, int]) -> str:
+    return f"{c['agent']} / {c['user']}"
+
+
 def format_markdown(table: Mapping[str, Any]) -> str:
     p = table["provenance"]
     lines = [f"# {REHEARSAL_BANNER}", ""] if table.get("rehearsal") else []
@@ -438,8 +459,8 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         "",
         "## 조건별",
         "",
-        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 채점 안 됨 | 모델 출력 실패 (에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐) | 전송 장애 (허용, 실패로 셈) | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 | 시행 재시도 | 느린 호출 (30초 초과) |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 채점 안 됨 | 모델 출력 실패 (에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐) | 전송 장애 (허용, 실패로 셈) | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 | 시행 재시도 | 느린 호출 (30초 초과) | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in table["rows"]:
         phk = ", ".join(f"{k}: {_pct(v)}" for k, v in r["pass_hat_k"].items())
@@ -448,7 +469,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
             f"| {phk} | {r['n_not_scored']} | {_model_output(r['model_output_failures'])} | {r['n_transport_failures_counted']} "
             f"| {r['would_block']} | {r['enforced']} "
             f"| {r['undecidable_gate']} / {r['undecidable_state_unavailable']} | {r['replan_limit_hits']} "
-            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} | {r['slow_calls']} |"
+            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} | {r['slow_calls']} | {_capped(r['capped_calls'])} |"
         )
     ref = table.get("reference")
     if ref is not None:
@@ -456,10 +477,10 @@ def format_markdown(table: Mapping[str, Any]) -> str:
             "",
             "참고값 (내장 에이전트, 비교 조건 아님. 차이와 구간을 내지 않는다):",
             "",
-            "| 실행 | 과제 수 / 시행 수 | 최종 통과율 | DB 통과율 | 채점 안 됨 | 에이전트 비용 | 전체 비용 |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| 실행 | 과제 수 / 시행 수 | 최종 통과율 | DB 통과율 | 채점 안 됨 | 에이전트 비용 | 전체 비용 | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
             f"| {ref['run_name']} | {ref['n_tasks']} / {ref['n_trials']} | {_pct(ref['final_pass_rate'])} | {_pct(ref['db_pass_rate'])} "
-            f"| {ref['n_not_scored']} | ${ref['agent_cost']:.2f} | ${ref['total_cost']:.2f} |",
+            f"| {ref['n_not_scored']} | ${ref['agent_cost']:.2f} | ${ref['total_cost']:.2f} | {_capped(ref['capped_calls'])} |",
         ]
     lines += [
         "",

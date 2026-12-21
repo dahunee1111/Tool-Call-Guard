@@ -15,7 +15,8 @@
    external/tau2-bench가 고정 커밋(eval/tau2_version.py)이 아니면 거부한다.
    --wiring-check(또는 배선 확인 게이트를 붙이는 --wiring-gate)를 주면 배선 확인 실행으로 표시한다.
    external/tau2-bench의 추적되는 파일에 변경이 있으면 거부한다 (τ²-bench 원본을 고치지 않는다. --dry-run은 예외).
-   --max-retries 0이 없거나, 에이전트와 사용자 모델 인자에 호출 단위 재시도 인자(CALL_RETRY_ARGS)가 없으면 거부한다.
+   --max-retries 0이 없거나, 에이전트와 사용자 모델 인자에 호출 단위 재시도 인자(CALL_RETRY_ARGS)나
+   출력 상한(MAX_TOKENS_ARGS)이 없거나 값이 다르면 거부한다.
 
 --builtin-agent를 주면 τ²-bench 내장 에이전트(llm_agent)로 실행한다 (조건 tau2_llm_agent, 참고값).
 같은 인자 검사와 실행 설정 파일을 적용하고, 게이트와 판정 기록은 없다.
@@ -58,6 +59,13 @@ GUARD_DIR = "tool_call_guard"
 REQUIRED_MAX_RETRIES = 0
 CALL_RETRY_ARGS = {"num_retries": 16, "retry_strategy": "exponential_backoff_retry"}
 
+# 출력 상한 (docs/design.md 8절 "출력 상한", 사용자 결정 2026-12-21). 없으면 LiteLLM이 Claude 5.5 모델에 128,000을 넣는다.
+# 호출 하나의 최악 비용을 막고, 끝나지 않는 출력이 시간 초과(전송 장애)로 분류되는 것을 막는다.
+MAX_TOKENS_ARGS = {"max_tokens": 8192}
+REQUIRED_LLM_ARGS = {**CALL_RETRY_ARGS, **MAX_TOKENS_ARGS}
+# 같은 상한을 다른 이름으로 덮어쓰는 인자. 함께 있으면 실제 상한이 max_tokens와 달라질 수 있어 거부한다.
+MAX_TOKENS_ALIASES = ("max_completion_tokens", "num_predict")
+
 
 class RunConfigError(Exception):
     """실행 인자가 프로젝트 규칙에 맞지 않는다."""
@@ -94,12 +102,15 @@ def validate(
             "(docs/design.md 8절)."
         )
     for role, llm_args in (("--agent-llm-args", args.agent_llm_args), ("--user-llm-args", args.user_llm_args)):
-        missing = {k: v for k, v in CALL_RETRY_ARGS.items() if not isinstance(llm_args, dict) or llm_args.get(k) != v}
+        missing = {k: v for k, v in REQUIRED_LLM_ARGS.items() if not isinstance(llm_args, dict) or llm_args.get(k) != v}
         if missing:
             raise RunConfigError(
-                f"{role}에 호출 단위 재시도 인자가 필요하다: {json.dumps(missing)} (지금 {json.dumps(llm_args)}). "
+                f"{role}에 호출 단위 재시도 인자와 출력 상한이 필요하다: {json.dumps(missing)} (지금 {json.dumps(llm_args)}). "
                 "모든 조건과 내장 에이전트에 같게 넣는다 (docs/design.md 8절)."
             )
+        aliases = [k for k in MAX_TOKENS_ALIASES if k in llm_args]
+        if aliases:
+            raise RunConfigError(f"{role}에 {', '.join(aliases)}를 넣지 않는다. 출력 상한은 max_tokens로만 정한다 (docs/design.md 8절).")
     if (wiring_check or wiring_gate is not None) and not args.save_to.startswith(WIRING_PREFIX):
         raise RunConfigError(
             f"배선 확인 실행(--wiring-check, --wiring-gate)은 --save-to가 {WIRING_PREFIX}로 시작해야 한다 (측정이 아님을 표시)"
