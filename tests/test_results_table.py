@@ -162,6 +162,39 @@ def test_model_output_failures_count_as_failures_and_keep_the_run():
     assert "| 1 / 1 / 1 / 1 / 0 | 0 |" in rt.format_markdown(table)
 
 
+def test_terminations_are_shown_per_run_and_reference():
+    """"채점 안 됨"이 단계 한도인지 다른 사유인지 표로 알 수 있어야 한다 (docs/design.md 8절)."""
+    r = runs(C=summary("C", {"1": "PPX", "2": "UUF", "3": "PPP", "4": "DFU"}))
+    r["C"]["trials"][0]["termination_reason"] = "agent_stop"  # 에이전트가 끝낸 것도 정상 종료다
+    r["C"]["trials"][-1]["termination_reason"] = "too_many_errors"
+    ref = summary("tau2_llm_agent", {"1": "PPX", "2": "UFF", "3": "PPP", "4": "DFU"}, guard=None)
+    table = rt.build_table(r, baseline="A", reference=ref)
+    row = next(x for x in table["rows"] if x["label"] == "C")
+    assert row["terminations"] == {"normal": 8, "step_limit": 2, "other": {"infrastructure_error": 1, "too_many_errors": 1}}
+    assert table["reference"]["terminations"] == {"normal": 9, "step_limit": 2, "other": {"infrastructure_error": 1}}
+    for x in (*table["rows"], table["reference"]):  # 빠지는 시행이 없다
+        assert x["terminations"]["normal"] + x["terminations"]["step_limit"] + sum(x["terminations"]["other"].values()) == x["n_trials"]
+    md = rt.format_markdown(table)
+    assert "| 8 / 2 / 2 (infrastructure_error 1, too_many_errors 1) | 4 |" in md
+    assert "| 9 / 2 / 1 (infrastructure_error 1) | 3 | 1 / 0 / 0 / 0 / 0 |" in md
+    assert "| 11 / 1 / 0 |" in md  # 그 밖이 없으면 괄호도 없다
+
+
+def test_condition_table_is_split_into_results_and_guard_operations():
+    md = rt.format_markdown(rt.build_table(runs(), baseline="A", reference=summary("tau2_llm_agent", BASE, guard=None)))
+    sections = {part.splitlines()[0]: part for part in md.split("\n## ")[1:]}
+    assert list(sections)[:3] == ["조건별: 결과", "조건별: 가드와 운영", "참고값"]
+    result, ops = sections["조건별: 결과"], sections["조건별: 가드와 운영"]
+    for name in ("최종 통과율", "DB 통과율", "pass^k", "종료 사유", "채점 안 됨", "모델 출력 실패", "전송 장애"):
+        assert name in result and name not in ops
+    for name in ("막았을/막은 호출", "실제 차단", "판정 불가", "재계획 한도 도달", "전체 비용", "느린 호출", "출력 상한에 걸린 호출"):
+        assert name in ops and name not in result
+    # 모든 표에서 줄마다 칸 수가 머리글과 같다
+    for part in sections.values():
+        table_lines = [l for l in part.splitlines() if l.startswith("|")]
+        assert len({l.count("|") for l in table_lines}) == 1, part
+
+
 def test_allowing_transport_failures_does_not_allow_unknown_ones():
     r = runs(C=summary("C", {"1": "PPQ", "2": "FFF", "3": "PPP", "4": "FFF"}))
     for allow in (frozenset(), frozenset({"C"})):
@@ -189,7 +222,7 @@ def test_capped_calls_are_shown_per_role_for_runs_and_reference_and_required():
     table = rt.build_table(r, baseline="A", reference=ref)
     assert next(x for x in table["rows"] if x["label"] == "E")["capped_calls"] == {"agent": 2, "user": 1}
     text = rt.format_markdown(table)
-    assert next(l for l in text.splitlines() if l.startswith("| E | E |")).endswith("| 2 / 1 |")
+    assert [l for l in text.splitlines() if l.startswith("| E | E |")][1].endswith("| 2 / 1 |")  # 둘째 표: 가드와 운영
     assert next(l for l in text.splitlines() if l.startswith("| run_tau2_llm_agent |")).endswith("| 0 / 4 |")
     ref["trials"][0]["user"]["capped_calls"] = None  # 상한 없이 돈 실행
     with pytest.raises(rt.ResultsTableError, match="참고값.*capped_calls"):

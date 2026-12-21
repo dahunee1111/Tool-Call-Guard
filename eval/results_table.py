@@ -42,6 +42,9 @@ from eval.rehearsal import RehearsalPathError, check_rehearsal_path
 CONDITIONS = ("A", "B", "C", "D", "E")
 REFERENCE_CONDITION = "tau2_llm_agent"
 INFRA_ERROR = "infrastructure_error"
+# 대화가 스스로 끝난 종료 사유 (사용자나 에이전트가 끝냄). 그 밖은 모두 중간에 멈춘 것이다.
+NORMAL_TERMINATIONS = ("user_stop", "agent_stop")
+STEP_LIMIT = "max_steps"
 
 N_BOOTSTRAP = 10_000
 BOOTSTRAP_SEED = 20261220
@@ -171,6 +174,25 @@ def infra_classes(label: str, summary: Mapping[str, Any]) -> dict[str, int]:
             )
         counts[cls] += 1
     return counts
+
+
+def terminations(summary: Mapping[str, Any]) -> dict[str, Any]:
+    """종료 사유별 시행 수: 정상 종료, 단계 한도, 그 밖(사유 이름별). 합은 전체 시행 수다."""
+    out: dict[str, Any] = {"normal": 0, "step_limit": 0, "other": {}}
+    for t in summary["trials"]:
+        reason = t["termination_reason"]
+        if reason in NORMAL_TERMINATIONS:
+            out["normal"] += 1
+        elif reason == STEP_LIMIT:
+            out["step_limit"] += 1
+        else:
+            out["other"][reason] = out["other"].get(reason, 0) + 1
+    out["other"] = dict(sorted(out["other"].items()))
+    return out
+
+
+def model_output_failures(label: str, summary: Mapping[str, Any]) -> dict[str, int]:
+    return {c: n for c, n in infra_classes(label, summary).items() if c in fc.MODEL_OUTPUT}
 
 
 def check_infra(label: str, summary: Mapping[str, Any], *, allow_transport: bool) -> dict[str, int]:
@@ -346,7 +368,8 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
         "db_pass_rate": pass_rate(s, "db"),
         "pass_hat_k": {k: pass_hat_k(s, k) for k in range(1, s["num_trials"] + 1)},
         "n_not_scored": sum(not t.get("scored") for t in trials),
-        "model_output_failures": {c: n for c, n in infra_classes(label, s).items() if c in fc.MODEL_OUTPUT},
+        "terminations": terminations(s),
+        "model_output_failures": model_output_failures(label, s),
         "n_transport_failures_counted": infra_classes(label, s)[fc.TRANSPORT],
         "would_block": guard.get("would_block"),
         "enforced": guard.get("enforced"),
@@ -422,6 +445,8 @@ def reference_row(s: Mapping[str, Any]) -> dict[str, Any]:
         "final_pass_rate": pass_rate(s, "final"),
         "db_pass_rate": pass_rate(s, "db"),
         "n_not_scored": sum(not t.get("scored") for t in trials),
+        "terminations": terminations(s),
+        "model_output_failures": model_output_failures("참고값", s),
         "agent_cost": agent_cost,
         "total_cost": agent_cost + sum(t["user"]["cost"] for t in trials),
         "capped_calls": capped_calls("참고값", s),
@@ -434,6 +459,18 @@ def _pct(v: float | None) -> str:
 
 def _pp(v: float) -> str:
     return f"{v * 100:+.1f}%p"
+
+
+MODEL_OUTPUT_HEADER = (
+    "모델 출력 실패 (에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐 / 에이전트 컨텍스트 초과 / 시뮬레이터 컨텍스트 초과)"
+)
+
+
+def _terminations(t: Mapping[str, Any]) -> str:
+    """정상 종료 / 단계 한도 / 그 밖. 그 밖이 있으면 사유 이름과 수를 괄호에 적는다."""
+    other = t["other"]
+    names = f" ({', '.join(f'{k} {n}' for k, n in other.items())})" if other else ""
+    return f"{t['normal']} / {t['step_limit']} / {sum(other.values())}{names}"
 
 
 def _model_output(m: Mapping[str, int]) -> str:
@@ -457,30 +494,50 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         f"- 기준 실행: {table['baseline']}. 부트스트랩: 과제 단위 쌍체, {p['bootstrap']['n']:,}번, 백분위 95% 구간, 시드 {p['bootstrap']['seed']}",
         "- 통과율: 과제 안에서 반복 시행을 먼저 평균하고 과제들을 같은 비중으로 평균한다. 채점 안 된 시행은 실패다.",
         "",
-        "## 조건별",
+        "## 조건별: 결과",
         "",
-        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 채점 안 됨 | 모델 출력 실패 (에이전트 빈 응답 / 시뮬레이터 빈 응답 / 형식 깨짐 / 에이전트 컨텍스트 초과 / 시뮬레이터 컨텍스트 초과) | 전송 장애 (허용, 실패로 셈) | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 | 시행 재시도 | 느린 호출 (30초 초과) | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        f"종료 사유의 정상 종료는 {', '.join(NORMAL_TERMINATIONS)}다. 그 밖의 `{INFRA_ERROR}`는 원인에 따라 모델 출력 실패나 전송 장애 열에 나뉘어 있다.",
+        "",
+        "| 실행 | 조건 | 과제 x 반복 | 최종 통과율 | DB 통과율 | pass^k (최종) | 종료 사유 (정상 종료 / 단계 한도 / 그 밖) | 채점 안 됨 "
+        f"| {MODEL_OUTPUT_HEADER} | 전송 장애 (허용, 실패로 셈) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in table["rows"]:
         phk = ", ".join(f"{k}: {_pct(v)}" for k, v in r["pass_hat_k"].items())
         lines.append(
             f"| {r['label']} | {r['condition']} | {r['n_tasks']} x {r['num_trials']} | {_pct(r['final_pass_rate'])} | {_pct(r['db_pass_rate'])} "
-            f"| {phk} | {r['n_not_scored']} | {_model_output(r['model_output_failures'])} | {r['n_transport_failures_counted']} "
-            f"| {r['would_block']} | {r['enforced']} "
+            f"| {phk} | {_terminations(r['terminations'])} | {r['n_not_scored']} | {_model_output(r['model_output_failures'])} "
+            f"| {r['n_transport_failures_counted']} |"
+        )
+    lines += [
+        "",
+        "## 조건별: 가드와 운영",
+        "",
+        "| 실행 | 조건 | 막았을/막은 호출 | 실제 차단 | 판정 불가 (게이트 / 상태 읽기) | 재계획 한도 도달 | 에이전트 비용 | 전체 비용 "
+        "| 시행 재시도 | 느린 호출 (30초 초과) | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in table["rows"]:
+        lines.append(
+            f"| {r['label']} | {r['condition']} | {r['would_block']} | {r['enforced']} "
             f"| {r['undecidable_gate']} / {r['undecidable_state_unavailable']} | {r['replan_limit_hits']} "
-            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} | {r['slow_calls']} | {_capped(r['capped_calls'])} |"
+            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} "
+            f"| {r['slow_calls']} | {_capped(r['capped_calls'])} |"
         )
     ref = table.get("reference")
     if ref is not None:
         lines += [
             "",
-            "참고값 (내장 에이전트, 비교 조건 아님. 차이와 구간을 내지 않는다):",
+            "## 참고값",
             "",
-            "| 실행 | 과제 수 / 시행 수 | 최종 통과율 | DB 통과율 | 채점 안 됨 | 에이전트 비용 | 전체 비용 | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+            "내장 에이전트. 비교 조건이 아니므로 차이와 구간을 내지 않는다. 게이트가 없어 가드 열도 없다.",
+            "",
+            "| 실행 | 과제 수 / 시행 수 | 최종 통과율 | DB 통과율 | 종료 사유 (정상 종료 / 단계 한도 / 그 밖) | 채점 안 됨 "
+            f"| {MODEL_OUTPUT_HEADER} | 에이전트 비용 | 전체 비용 | 출력 상한에 걸린 호출 (에이전트 / 시뮬레이터) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             f"| {ref['run_name']} | {ref['n_tasks']} / {ref['n_trials']} | {_pct(ref['final_pass_rate'])} | {_pct(ref['db_pass_rate'])} "
-            f"| {ref['n_not_scored']} | ${ref['agent_cost']:.2f} | ${ref['total_cost']:.2f} | {_capped(ref['capped_calls'])} |",
+            f"| {_terminations(ref['terminations'])} | {ref['n_not_scored']} | {_model_output(ref['model_output_failures'])} "
+            f"| ${ref['agent_cost']:.2f} | ${ref['total_cost']:.2f} | {_capped(ref['capped_calls'])} |",
         ]
     lines += [
         "",
