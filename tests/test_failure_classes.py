@@ -24,6 +24,44 @@ def test_transport_errors(error_type):
     assert fc.classify(error_type, "litellm.X: whatever") == fc.TRANSPORT
 
 
+OLLAMA = "litellm.APIConnectionError: Ollama_chatException - "
+
+
+@pytest.mark.parametrize("error", [
+    OLLAMA + "litellm.Timeout: Connection timed out after 120.0 seconds.",
+    OLLAMA + "Server disconnected without sending a response.",
+    OLLAMA + "[WinError 10061] 대상 컴퓨터에서 연결을 거부했으므로 연결하지 못했습니다",
+])
+def test_api_connection_error_is_transport_only_with_a_transient_message(error):
+    assert fc.classify("APIConnectionError", error, AGENT_TB) == fc.TRANSPORT
+
+
+@pytest.mark.parametrize("error", [
+    OLLAMA + '{"error":"model \'q\' not found"}',
+    OLLAMA + '{"error":"runner"}',
+    "litellm.APIConnectionError: AnthropicException - Unable to get json response - Expecting value",
+    # 둘째 줄부터는 traceback이다. 거기에 있는 문구로 판정하지 않는다.
+    "litellm.APIConnectionError: Expecting value: line 1\nTraceback ...\n  raise Timeout('Connection timed out')",
+    "",
+    None,
+])
+def test_other_api_connection_errors_are_unknown(error):
+    assert fc.classify("APIConnectionError", error, AGENT_TB) == fc.UNKNOWN
+
+
+@pytest.mark.parametrize("error_type, error", [
+    ("APIConnectionError", OLLAMA + '{"error":"request (24576 tokens) exceeds the available context size (24576 tokens), try increasing it"}'),
+    ("ContextWindowExceededError", "litellm.ContextWindowExceededError: litellm.BadRequestError: AnthropicError - prompt is too long"),
+])
+def test_context_exceeded_is_a_model_output_failure_by_side(error_type, error):
+    assert fc.classify(error_type, error, AGENT_TB) == fc.AGENT_CONTEXT
+    assert fc.classify(error_type, error, BUILTIN_TB) == fc.AGENT_CONTEXT
+    assert fc.classify(error_type, error, USER_TB) == fc.USER_CONTEXT
+    assert fc.classify(error_type, error, WINDOWS_USER_TB) == fc.USER_CONTEXT
+    assert fc.classify(error_type, error, None) == fc.UNKNOWN  # 쪽을 알 수 없다
+    assert set(fc.CONTEXT_EXCEEDED) <= set(fc.MODEL_OUTPUT)
+
+
 def test_empty_replies_by_side():
     agent = "AssistantMessage must have either content or tool_calls. Got AssistantMessage\nis_final_chunk: True"
     user = "UserMessage must have either content or tool_calls. Got UserMessage"

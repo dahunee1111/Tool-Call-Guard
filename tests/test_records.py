@@ -260,3 +260,12 @@ def test_cli_refuses_results_without_settings_file(tmp_path, capsys):
         main([str(FIXTURE), "--condition", "tau2_llm_agent", "--run-name", "x", "--out-dir", str(tmp_path / "o")])
     assert "실행 설정 파일이 없다" in capsys.readouterr().err
     assert not (tmp_path / "o").exists()
+
+
+def test_context_exceeded_trial_counts_as_near_the_context_limit(smoke):
+    """메시지가 남지 않아 토큰으로는 알 수 없는 시행도 "컨텍스트 한도 근접"에 센다."""
+    over = _infra_sim(smoke, "ContextWindowExceededError", "litellm.ContextWindowExceededError: prompt is too long")
+    over.info["error_traceback"] = 'File ".../src/agents/tau2_agent.py", line 160'
+    trial = records.trial_record(over)
+    assert (trial.failure_class, trial.near_context_limit) == ("agent_context_exceeded", True)
+    assert aggregate([trial])["n_near_context_limit"] == 1
