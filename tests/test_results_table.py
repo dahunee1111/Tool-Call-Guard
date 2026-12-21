@@ -44,6 +44,8 @@ def summary(condition, outcomes, *, name=None, **overrides):
         "guard": {"aggregate": {"would_block": 2, "enforced": 0, "undecidable_gate": 1,
                                 "undecidable_state_unavailable": 0, "replan_limit_hits": 0,
                                 "per_gate": {"cancel_eligibility": {"checked": 3, "would_block": 2, "enforced": 0, "undecidable": 1}}}},
+        "call_costs": {"log": {"cost_usd": 0.18, "cost_by_role": {"agent": 0.12, "user": 0.06, "unknown": 0.0},
+                               "unknown_cost_calls": 0, "failed_calls": 0}, "missing_calls": 0},
         **SETTINGS,
     }
     s.update(overrides)
@@ -230,6 +232,30 @@ def test_capped_calls_are_shown_per_role_for_runs_and_reference_and_required():
     del r["E"]["trials"][0]["agent"]["capped_calls"]
     with pytest.raises(rt.ResultsTableError, match="E.*capped_calls"):
         rt.build_table(r, baseline="A")
+
+
+def test_costs_come_from_the_call_log_not_from_the_messages():
+    r = runs()
+    r["E"]["call_costs"]["log"].update(cost_usd=1.5, cost_by_role={"agent": 1.25, "user": 0.25, "unknown": 0.0}, failed_calls=2)
+    table = rt.build_table(r, baseline="A")
+    row = next(x for x in table["rows"] if x["label"] == "E")
+    assert (row["agent_cost"], row["total_cost"]) == (1.25, 1.5)
+    assert "| $1.25 | $1.50 (+ 비용 모르는 호출 2) |" in rt.format_markdown(table)
+    r["E"]["call_costs"]["missing_calls"] = 1
+    with pytest.raises(rt.ResultsTableError, match="E.*호출 기록에 없다"):
+        rt.build_table(r, baseline="A")
+
+
+def test_measurement_runs_need_a_call_log_but_old_rehearsals_do_not():
+    r = runs()
+    r["E"]["call_costs"] = None
+    with pytest.raises(rt.ResultsTableError, match="call_costs"):
+        rt.build_table(r, baseline="A")
+    ref = summary("tau2_llm_agent", BASE, guard=None, call_costs=None)
+    with pytest.raises(rt.ResultsTableError, match="참고값.*call_costs"):
+        rt.build_table(runs(), baseline="A", reference=ref)
+    old = {k: {**s, "measurement": False, "rehearsal": True} for k, s in r.items()}
+    assert "| 기록 없음 | 기록 없음 |" in rt.format_markdown(rt.build_table(old, baseline="A", rehearsal=True))
 
 
 def test_infra_trial_without_a_class_is_refused():

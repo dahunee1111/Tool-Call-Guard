@@ -80,7 +80,15 @@
 4. 누적 비용이 50달러를 넘는다 (절대 규칙 3, 최종 측정 외의 실행을 멈춘다).
 5. 400 오류, 토큰은 있는데 `cost`가 0인 메시지, `NonRetryableError`.
 
-2와 3은 실행이 끝난 뒤 요약(`eval.summarize`의 역할별 최대 입력 토큰, 시행별 비용)으로 확인한다. 실행 중에는 Console의 사용량 화면(몇 분 늦게 반영)과 크레딧 잔액을 본다. 최후의 상한은 선불 크레딧 100달러다.
+1, 3, 4는 실행 중에 다른 터미널에서 아래 명령으로 확인한다. 호출 기록만 읽으므로 실행에 영향을 주지 않는다.
+
+```
+PYTHONUTF8=1 uv run python -m eval.spend <이름> [<이름> ...]
+```
+
+합계 비용, 호출당 최대 입력 토큰, 10만 토큰을 넘은 호출 수를 출력한다. 10만 토큰을 넘은 호출이나 비용을 모르는 호출이 있으면 "멈춘다"를 출력하고 종료 코드 3을 낸다. 단계 비용의 3배 상한은 사람이 합계와 비교한다. 누적 비용(4)은 그날 돌린 실행 이름을 모두 넣고 이전 누적에 더한다.
+
+2는 실행이 끝난 뒤 요약의 시행별 비용으로 확인한다 (호출 기록에는 시행 번호가 없다). 실패한 호출은 비용을 모르므로 Console의 사용량 화면(늦게 반영된다)도 함께 본다. 최후의 상한은 선불 크레딧 100달러다.
 
 ## 실행이 깨졌을 때
 
@@ -94,8 +102,8 @@
 
 ## 비용 확인 방법 (단계마다)
 
-1. 요약: `PYTHONUTF8=1 uv run python -m eval.summarize external/tau2-bench/data/simulations/<이름>/results.json --condition <조건> --run-name <이름> --retry-log external/tau2-bench/data/simulations/<이름>.console.log`. 메시지별 `usage`와 `cost`를 합산한다 (절대 규칙 3). 이 값이 기록의 기준이다.
-2. 대조: 요약 파일의 τ²-bench 기록값(시행 단위 `agent_cost`/`user_cost`)과 τ²-bench 요약 출력의 평균 비용. 1단계에서 차이가 있으면 사용자에게 알린다.
+1. 요약: `PYTHONUTF8=1 uv run python -m eval.summarize external/tau2-bench/data/simulations/<이름>/results.json --condition <조건> --run-name <이름> --retry-log external/tau2-bench/data/simulations/<이름>.console.log`. "비용 (호출 기록, 기준)"이 기록의 기준이다 (절대 규칙 3).
+2. 대조: 같은 요약의 메시지별 합산과 τ²-bench 기록값. "차이" 줄에서 차이가 끊긴 시행의 호출인지 단가 계산의 차이인지 본다. "경고" 줄이 있으면 사용자에게 알린다.
 3. 사용자가 Console에서 사용량과 크레딧 잔액을 실행 전후로 읽어 준다.
 4. 날짜, 명령, 토큰, 비용, 누적 비용을 `docs/experiment-log.md`에 적는다.
 
@@ -123,7 +131,8 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 2. 키가 있는지와 LiteLLM 변수가 없는지 (값은 출력하지 않는다):
    `uv run python -c "import os; from dotenv import load_dotenv; load_dotenv(); print('key:', bool(os.getenv('ANTHROPIC_API_KEY')), '| LITELLM_MODIFY_PARAMS:', os.getenv('LITELLM_MODIFY_PARAMS') is not None)"`
    → `key: True | LITELLM_MODIFY_PARAMS: False`이어야 한다.
-3. 공식 모델 목록(platform.claude.com 모델 개요)에서 `claude-haiku-5-5`와 `claude-sonnet-5-5`의 ID와 가격을 다시 확인한다. 다르면 이 문서의 어림을 고친다.
+3. 단가표 대조 (사용자 결정 2026-12-21): `PYTHONUTF8=1 uv run python -m eval.prices`가 출력한 단가를 출처 주소의 공식 페이지와 나란히 놓고 비교한다. 모델 ID도 함께 확인한다. **하나라도 다르거나 페이지를 확인할 수 없으면 실행하지 않는다.** 단가표와 이 문서의 어림을 PR로 고치고, 병합한 뒤 0단계를 처음부터 다시 한다.
+   이어서 LiteLLM이 모델을 알아보는지 확인한다: `uv run python -c "import litellm; print([m in litellm.model_cost for m in ('claude-haiku-5-5', 'claude-sonnet-5-5')])"` → `[True, True]`이어야 한다. LiteLLM은 시작할 때 가격표를 인터넷에서 받는데, 받지 못하면 이 이름을 몰라 모든 호출이 실패한다 (400으로 나타나고, 재시도 때문에 2분쯤 뒤에 보인다). `False`면 인터넷 연결을 확인하고 다시 한다.
 4. 사용자가 Console(Settings > Limits)에서 아래 값을 읽어 준다.
 
    | 값 | Haiku 5.5 | Sonnet 5.5 |
@@ -149,8 +158,8 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 - 생성 속도: 메시지의 출력 토큰 ÷ `generation_time_seconds`. 초당 13.7토큰(8,192토큰 ÷ 600초)보다 충분히 빠른지 본다.
 - 에이전트와 사용자 메시지의 `raw_data`에 추론 블록(`thinking_blocks`, `reasoning_content`)이 없는가.
 - 요청에 `seed`와 `temperature`가 없는가: 실행 설정 파일의 모델 인자로 확인하고, 요청 본문은 0단계 이전의 로컬 가짜 서버 확인(위)을 근거로 한다.
-- 메시지마다 `usage`와 `cost`가 있고, `cost`가 토큰 × 단가와 맞는가.
-- 메시지별 합산 비용과 τ²-bench 기록값(`agent_cost`/`user_cost`, 요약 출력의 평균 비용)이 맞는가.
+- 요약에 "경고" 줄이 없고, 호출 기록의 합계와 메시지별 합산, τ²-bench 기록값이 맞는가 (끊긴 시행이 없으면 차이 $0).
+- 실행 중 `eval.spend`가 늘어나는 비용을 보여 주는가.
 - 실행 중 `results.json`이 시행이 끝날 때마다 갱신되는가 (실행 중 감시가 가능한지).
 - 시뮬레이션 하나의 분당 호출 수와 호출당 평균 입력 토큰 (4단계의 `C`를 정하는 데 쓴다).
 
@@ -171,6 +180,16 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 <우리 옵션> -- \
 과제 11은 개발 과제 중 정답 쓰기 호출이 `update_reservation_flights` 하나뿐인 과제다 (배선 확인용 과제를 고르는 데만 정답을 썼다). 모든 쓰기 호출을 막고 재계획 한도를 0으로 두면, 첫 차단 뒤 바로 도구 없는 호출(`tool_choice="none"`)이 나간다.
 
 확인할 것: 실제 API가 `tool_choice="none"`을 받는가 (400 없음). 그 호출의 응답에 도구 호출이 있었는가. `raw_data.tool_call_guard`의 `no_tools_violation`과 떼어 낸 호출이 어떻게 기록되는가.
+
+### 1단계 뒤: Console 청구액 대조 (사용자 결정 2026-12-21)
+
+2단계로 가기 전에 우리 기록을 실제 청구액과 맞춰 본다. 대상은 위의 네 실행(연결 확인 2개, 추론 기본값 관찰, 1b단계)의 **합계**다. 실행 하나는 금액이 너무 작아 반올림만으로 10%를 넘을 수 있다.
+
+1. 사용자가 1단계를 시작하기 전과 끝난 뒤에 Console의 비용을 읽어 준다. 가능하면 소수점 아래까지, 모델별 입력과 출력 토큰 수도 함께. 이 동안 같은 조직에서 다른 API 사용이 없어야 한다.
+2. 우리 기록: `PYTHONUTF8=1 uv run python -m eval.spend d24_s1_A_connect d24_s1_builtin_connect wiring_d24_obs_thinking_default wiring_d24_s1b_no_tools`의 합계.
+3. Console 값은 늦게 반영될 수 있다. 값이 더 변하지 않을 때 비교한다.
+4. `|Console 증가분 - 우리 합계| ÷ Console 증가분`이 **10%를 넘으면 원인을 찾을 때까지 2단계로 가지 않는다.** 보는 순서: 반영 지연, 같은 조직의 다른 사용, 토큰 수 차이(실패했거나 기록되지 않은 호출), 단가 차이.
+5. 10% 이하여도 두 값과 차이를 `docs/experiment-log.md`에 적는다.
 
 ### 2단계: 사용자 시뮬레이터 비교
 

@@ -8,6 +8,8 @@
 모든 실행은 결과 파일 옆의 tool_call_guard/run_settings.json이 필요하다 (eval.run_tau2가 만든다.
 내장 에이전트도 eval.run_tau2 --builtin-agent로 실행한다). 내장 에이전트 실행에는 판정 기록이 없다.
 
+비용의 기준은 결과 파일 옆의 호출 기록(tool_call_guard/calls.jsonl)이다. 메시지별 합산과 τ²-bench 기록값은 대조용이다.
+
 배선 확인 실행(--wiring-gate로 돈 실행)은 측정 결과로 요약하지 않는다. --wiring-check를 주면 화면에만
 출력하고 파일로 저장하지 않는다.
 """
@@ -18,6 +20,7 @@ import argparse
 import json
 from pathlib import Path
 
+from eval import call_log
 from eval.records import CONDITIONS, GUARDED_CONDITIONS, RecordError, load_results, summarize_results
 from eval.splits import REPO_ROOT, SplitError
 
@@ -29,6 +32,22 @@ def write_summary(data: dict, out_path: Path, *, force: bool = False) -> None:
         raise RecordError(f"이미 있는 요약 파일이다: {out_path}. 덮어쓰려면 --force를 준다.")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def cost_lines(c: dict | None) -> list[str]:
+    """비용의 기준(호출 기록)과 대조. 차이가 끊긴 시행의 비용인지 보이게 나눈다."""
+    if c is None:
+        return ["비용: 호출 기록 없음 (호출 기록을 넣기 전의 실행). 끊긴 시행의 비용은 알 수 없다."]
+    log, tau2 = c["log"], c["tau2_cost"]
+    return [
+        f"비용 (호출 기록, 기준): ${log['cost_usd']:.4f}  |  대조: 메시지별 합산 ${c['message_cost']:.4f}, "
+        f"τ²-bench 기록값 {'없음' if tau2 is None else f'${tau2:.4f}'}",
+        f"차이 ${c['difference']:.4f} = 메시지에 없는 호출 {c['lost_calls']}개 ${c['lost_cost']:.4f} (끊긴 시행 {c['n_infra_trials']}개)"
+        f" + 단가 계산 차이 ${c['price_difference']:.4f}",
+        f"호출 기록: 호출 {log['calls']}  |  호출당 최대 입력 {log['max_prompt_tokens']:,}  |  10만 토큰을 넘은 호출 {log['long_input_calls']}"
+        f"  |  실패한 호출 {log['failed_calls']} (토큰과 비용을 모른다)",
+        *(f"경고: {w}" for w in c["warnings"]),
+    ]
 
 
 def format_table(data: dict) -> str:
@@ -57,7 +76,8 @@ def format_table(data: dict) -> str:
         "종료 사유: " + ", ".join(f"{k} {v}" for k, v in agg["termination_counts"].items()),
         f"토큰 (입력/출력): 에이전트 {agg['agent_usage']['prompt_tokens']:,}/{agg['agent_usage']['completion_tokens']:,}"
         f"  사용자 {agg['user_usage']['prompt_tokens']:,}/{agg['user_usage']['completion_tokens']:,}"
-        f"  |  비용 ${agg['total_cost']:.4f}",
+        f"  |  메시지별 합산 비용 ${agg['total_cost']:.4f}",
+        *cost_lines(data.get("call_costs")),
         "재시도: " + ("로그 없음" if agg["n_retries"] is None else f"{agg['n_retries']}회")
         + f"  |  컨텍스트 한도 근접 시행: {agg['n_near_context_limit']}",
         f"한 호출의 최대 입력 토큰: 에이전트 {max_input('agent')}  |  사용자 {max_input('user')}",
@@ -138,6 +158,12 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists():
                 raise RecordError(f"판정 기록이 없다: {path}")
             decisions = DecisionLog(path).read()
+        calls = None
+        if run_settings.get("call_log"):
+            calls_path = args.results.parent / "tool_call_guard" / run_settings["call_log"]
+            if not calls_path.exists():
+                raise RecordError(f"호출 기록이 없다: {calls_path}")
+            calls = call_log.read(calls_path)
         summary = summarize_results(
             results,
             run_name=args.run_name,
@@ -147,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             decisions=decisions,
             run_settings=run_settings,
             allow_wiring=args.wiring_check,
+            calls=calls,
         )
         data = summary.to_dict()
         if data["measurement"]:
@@ -156,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
             data["rehearsal"] = True
             saved = rehearsal_dir / f"{args.run_name}.json"
             write_summary(data, saved, force=args.force)
-    except (RecordError, SplitError) as e:
+    except (RecordError, SplitError, call_log.CallLogError) as e:
         parser.exit(1, f"요약 실패: {e}\n")
     if data.get("rehearsal"):
         from eval.rehearsal import BANNER

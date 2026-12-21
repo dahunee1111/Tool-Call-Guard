@@ -4,8 +4,8 @@
 - 시행마다 최종 점수, DB 점수, 소통 점수를 따로 저장한다.
 - 중간에 멈춰 `reward_breakdown`이 비어 있는 시행은 0을 채우지 않고 "채점 안 됨"(None)으로 둔다.
   집계에서는 최종 점수와 DB 점수 모두 실패로 센다.
-- 토큰과 비용은 메시지별 `usage`와 `cost`를 합산한다. τ²-bench가 시행 단위로 기록한 값은
-  대조용으로 따로 남긴다.
+- 비용의 기준은 호출 기록(calls.jsonl, eval/call_log.py)의 합계다. 메시지별 `usage`와 `cost`의 합산, τ²-bench가 시행
+  단위로 기록한 값은 대조용으로 따로 남긴다. 시행별 토큰과 비용은 메시지별 합산이다 (호출 기록에는 시행 번호가 없다).
 - 개발 집합 기록만 다룬다. 시험 집합 과제가 섞여 있으면 아무것도 저장하지 않고 예외를 던진다.
 - 채점기가 문자열 일치(substring)가 아니면 거부한다.
 """
@@ -25,6 +25,7 @@ from tau2.data_model.semantic_communication import CommunicateScorer
 from tau2.data_model.simulation import Results, SimulationRun
 from tau2.data_model.tasks import RewardType
 
+from eval import call_log
 from eval.failure_classes import ALL_CLASSES as ALL_FAILURE_CLASSES
 from eval.failure_classes import CONTEXT_EXCEEDED
 from eval.failure_classes import classify as classify_failure
@@ -150,6 +151,9 @@ class RunSummary:
     max_replans: int | None = None  # 실행 설정 파일의 값. 내장 에이전트와 이 값이 없던 때의 실행은 None
     max_retries: int | None = None  # 실행 설정 파일의 값 (τ²-bench 시행 재시도 횟수, 측정은 0). 이 값이 없던 때의 실행은 None
 
+    # 비용의 기준과 대조 (call_log.reconcile). 호출 기록이 없던 때의 실행은 None
+    call_costs: dict[str, Any] | None = None
+
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["aggregate"] = aggregate(self.trials, self.retries)
@@ -236,6 +240,33 @@ def _per_call_usages(msg) -> list | None:
     if not isinstance(guard, dict) or "model_calls" not in guard:
         return None
     return [c.get("usage") for c in guard["model_calls"]]
+
+
+def message_calls(results: Results) -> list[tuple[str, int, int]]:
+    """결과 파일의 메시지에 남은 모델 호출: (역할, 입력 토큰, 출력 토큰). 재계획 전에 막힌 호출도 들어간다."""
+    calls = []
+    for sim in results.simulations:
+        for msg in sim.messages:
+            role = {"assistant": call_log.AGENT, "user": call_log.USER}.get(getattr(msg, "role", None))
+            u = getattr(msg, "usage", None)
+            if role is None or not u:
+                continue
+            per_call = _per_call_usages(msg)
+            for cu in per_call if per_call is not None else [u]:
+                cu = cu or {}
+                calls.append((role, int(cu.get("prompt_tokens") or 0), int(cu.get("completion_tokens") or 0)))
+    return calls
+
+
+def _call_costs(results: Results, trials: list[TrialRecord], records: list[dict]) -> dict[str, Any]:
+    tau2 = [c for t in trials for c in (t.tau2_agent_cost, t.tau2_user_cost) if c is not None]
+    return call_log.reconcile(
+        records,
+        message_calls(results),
+        message_cost=sum(t.agent.cost + t.user.cost for t in trials),
+        tau2_cost=sum(tau2) if tau2 else None,
+        n_infra_trials=sum(t.termination_reason == INFRA_ERROR for t in trials),
+    )
 
 
 def _num_ctx(llm_args: dict[str, Any] | None) -> int | None:
@@ -340,8 +371,11 @@ def summarize_results(
     decisions: list | None = None,
     run_settings: dict | None = None,
     allow_wiring: bool = False,
+    calls: list[dict] | None = None,
 ) -> RunSummary:
-    """decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다.
+    """calls: 호출 기록(call_log.read). 실행 설정 파일에 call_log가 있는 실행에는 반드시 준다.
+
+    decisions: 판정 기록(DecisionRecord 목록). 우리 에이전트의 조건(A-E)에는 반드시 준다.
 
     run_settings: 실행 설정 파일(run_settings.json)의 내용. 모든 실행에 반드시 준다 (eval.run_tau2가 만든다).
     allow_wiring: 배선 확인 실행을 요약한다. 그 요약은 measurement=False가 된다.
@@ -356,6 +390,9 @@ def summarize_results(
     measurement = check_run_identity(
         results, condition=condition, decisions=decisions, run_settings=run_settings, allow_wiring=allow_wiring
     )
+
+    if (run_settings or {}).get("call_log") and calls is None:
+        raise RecordError("호출 기록(calls.jsonl)이 없다. 실행 설정 파일에는 기록했다고 되어 있다.")
 
     run_info = results.info
     scorer = run_info.communicate_scoring.scorer if run_info.communicate_scoring else None
@@ -379,6 +416,13 @@ def summarize_results(
     except ValueError:
         source_label = source_path.name
 
+    trials = [
+        trial_record(
+            sim, agent_num_ctx=agent_ctx, user_num_ctx=user_ctx,
+            agent_max_tokens=_max_tokens(agent_args), user_max_tokens=_max_tokens(user_args),
+        )
+        for sim in results.simulations
+    ]
     return RunSummary(
         run_name=run_name,
         condition=condition,
@@ -395,13 +439,8 @@ def summarize_results(
         num_trials=run_info.num_trials,
         max_steps=run_info.max_steps,
         task_ids=sorted(set(task_ids), key=task_ids.index),
-        trials=[
-            trial_record(
-                sim, agent_num_ctx=agent_ctx, user_num_ctx=user_ctx,
-                agent_max_tokens=_max_tokens(agent_args), user_max_tokens=_max_tokens(user_args),
-            )
-            for sim in results.simulations
-        ],
+        trials=trials,
+        call_costs=_call_costs(results, trials, calls) if calls is not None else None,
         retries=parse_retry_log(retry_log) if retry_log is not None else None,
         guard=_guard(results, decisions, condition, run_settings) if decisions is not None else None,
         measurement=measurement,

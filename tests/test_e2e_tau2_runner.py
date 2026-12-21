@@ -84,7 +84,8 @@ def test_block_and_replan_through_real_runner(run, monkeypatch):
     assert sum(m.cost for m in msgs) == pytest.approx(0.007)
     assert msgs[-1].usage == {"prompt_tokens": 2000, "completion_tokens": 100}
     summary = summarize_results(
-        results, run_name="e2e", condition="E", source_path=path, decisions=decisions, run_settings=settings
+        results, run_name="e2e", condition="E", source_path=path, decisions=decisions, run_settings=settings,
+        calls=[],  # generate를 가짜로 바꿔 LiteLLM을 거치지 않으므로 호출 기록이 비어 있다
     )
     assert summary.measurement is True
     # 저장소 루트에서 실행하므로 결과 파일의 info.git_commit은 우리 커밋이다. 요약은 실행 설정 파일의 값을 쓴다.
@@ -143,7 +144,7 @@ def test_builtin_agent_through_run_script(run):
 
     from eval.tau2_version import TAU2_COMMIT
 
-    summary = summarize_results(results, run_name="b", condition="tau2_llm_agent", source_path=path, run_settings=settings)
+    summary = summarize_results(results, run_name="b", condition="tau2_llm_agent", source_path=path, run_settings=settings, calls=[])
     assert summary.measurement is True and summary.guard is None
     assert summary.tau2_commit == TAU2_COMMIT != results.info.git_commit
     assert summary.trials[0].agent.cost == pytest.approx(0.003)

@@ -231,6 +231,30 @@ def capped_calls(label: str, summary: Mapping[str, Any]) -> dict[str, int]:
     return counts
 
 
+def costs(summary: Mapping[str, Any]) -> dict[str, Any]:
+    """호출 기록의 비용 (끊긴 시행의 호출도 들어간다). 호출 기록이 없던 때의 총연습은 None."""
+    c = summary.get("call_costs")
+    if c is None:
+        return {"agent_cost": None, "total_cost": None, "unpriced_calls": None}
+    log = c["log"]
+    return {
+        "agent_cost": log["cost_by_role"]["agent"],
+        "total_cost": log["cost_usd"],
+        "unpriced_calls": log["unknown_cost_calls"] + log["failed_calls"],
+    }
+
+
+def check_costs(label: str, summary: Mapping[str, Any], *, rehearsal: bool) -> None:
+    """측정 실행은 호출 기록이 있어야 하고, 메시지에 있는 호출이 기록에서 빠지지 않아야 한다."""
+    c = summary.get("call_costs")
+    if c is None:
+        if rehearsal:
+            return
+        raise ResultsTableError(f"{label}: 호출 기록의 비용(call_costs)이 없다. 호출 기록이 있는 실행을 지금의 eval.summarize로 요약한다.")
+    if c["missing_calls"]:
+        raise ResultsTableError(f"{label}: 메시지에 있는 호출 {c['missing_calls']}개가 호출 기록에 없다. 비용이 실제보다 적다.")
+
+
 def check_no_trial_retries(label: str, summary: Mapping[str, Any]) -> None:
     if summary.get("max_retries") != 0:
         raise ResultsTableError(
@@ -267,6 +291,7 @@ def validate(
         check_infra(label, s, allow_transport=label in allow_infra_failure)
         slow_calls(label, s)
         capped_calls(label, s)
+        check_costs(label, s, rehearsal=rehearsal)
     check_comparable(runs)
     if reference is not None:
         if reference.get("condition") != REFERENCE_CONDITION:
@@ -276,6 +301,7 @@ def validate(
         check_no_trial_retries("참고값", reference)
         capped_calls("참고값", reference)
         check_infra("참고값", reference, allow_transport=False)
+        check_costs("참고값", reference, rehearsal=rehearsal)
         check_reference_comparable({"참고값": reference, baseline: runs[baseline]})
 
 
@@ -355,8 +381,6 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
     agg = s.get("aggregate") or {}
     guard = (s.get("guard") or {}).get("aggregate") or {}
     trials = s["trials"]
-    agent_cost = sum(t["agent"]["cost"] for t in trials)
-    user_cost = sum(t["user"]["cost"] for t in trials)
     return {
         "label": label,
         "condition": s["condition"],
@@ -376,8 +400,7 @@ def run_row(label: str, s: Mapping[str, Any]) -> dict[str, Any]:
         "undecidable_gate": guard.get("undecidable_gate"),
         "undecidable_state_unavailable": guard.get("undecidable_state_unavailable"),
         "replan_limit_hits": guard.get("replan_limit_hits"),
-        "agent_cost": agent_cost,
-        "total_cost": agent_cost + user_cost,
+        **costs(s),
         "n_retries": agg.get("n_retries"),
         "slow_calls": slow_calls(label, s),
         "capped_calls": capped_calls(label, s),
@@ -435,7 +458,6 @@ def build_table(
 def reference_row(s: Mapping[str, Any]) -> dict[str, Any]:
     """내장 에이전트: 게이트가 없으므로 가드 열은 비운다."""
     trials = s["trials"]
-    agent_cost = sum(t["agent"]["cost"] for t in trials)
     return {
         "label": "참고값 (내장 에이전트, 비교 조건 아님)",
         "condition": s["condition"],
@@ -447,8 +469,7 @@ def reference_row(s: Mapping[str, Any]) -> dict[str, Any]:
         "n_not_scored": sum(not t.get("scored") for t in trials),
         "terminations": terminations(s),
         "model_output_failures": model_output_failures("참고값", s),
-        "agent_cost": agent_cost,
-        "total_cost": agent_cost + sum(t["user"]["cost"] for t in trials),
+        **costs(s),
         "capped_calls": capped_calls("참고값", s),
     }
 
@@ -479,6 +500,14 @@ def _model_output(m: Mapping[str, int]) -> str:
     return f"{m.get(fc.AGENT_EMPTY, 0)} / {m.get(fc.USER_EMPTY, 0)} / {malformed} / {m.get(fc.AGENT_CONTEXT, 0)} / {m.get(fc.USER_CONTEXT, 0)}"
 
 
+def _cost(row: Mapping[str, Any], key: str) -> str:
+    """달러. 비용을 모르는 호출(단가표에 없는 모델, 실패한 호출)이 있으면 전체 비용에 그 수를 함께 적는다."""
+    if row[key] is None:
+        return "기록 없음"
+    unpriced = f" (+ 비용 모르는 호출 {row['unpriced_calls']})" if key == "total_cost" and row["unpriced_calls"] else ""
+    return f"${row[key]:.2f}{unpriced}"
+
+
 def _capped(c: Mapping[str, int]) -> str:
     return f"{c['agent']} / {c['user']}"
 
@@ -492,6 +521,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         f"- 측정 코드 `{p['measured_code_sha256']}`, 게이트 묶음 `{p['gate_set_fingerprint']}`, τ²-bench `{p['tau2_commit']}`",
         f"- 에이전트 `{p['agent_llm']}`, 사용자 시뮬레이터 `{p['user_llm']}`",
         f"- 기준 실행: {table['baseline']}. 부트스트랩: 과제 단위 쌍체, {p['bootstrap']['n']:,}번, 백분위 95% 구간, 시드 {p['bootstrap']['seed']}",
+        "- 비용: 모델 호출 기록의 합계 (끊긴 시행의 호출 포함, 단가는 eval/prices.py).",
         "- 통과율: 과제 안에서 반복 시행을 먼저 평균하고 과제들을 같은 비중으로 평균한다. 채점 안 된 시행은 실패다.",
         "",
         "## 조건별: 결과",
@@ -521,7 +551,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         lines.append(
             f"| {r['label']} | {r['condition']} | {r['would_block']} | {r['enforced']} "
             f"| {r['undecidable_gate']} / {r['undecidable_state_unavailable']} | {r['replan_limit_hits']} "
-            f"| ${r['agent_cost']:.2f} | ${r['total_cost']:.2f} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} "
+            f"| {_cost(r, 'agent_cost')} | {_cost(r, 'total_cost')} | {'기록 없음' if r['n_retries'] is None else r['n_retries']} "
             f"| {r['slow_calls']} | {_capped(r['capped_calls'])} |"
         )
     ref = table.get("reference")
@@ -537,7 +567,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             f"| {ref['run_name']} | {ref['n_tasks']} / {ref['n_trials']} | {_pct(ref['final_pass_rate'])} | {_pct(ref['db_pass_rate'])} "
             f"| {_terminations(ref['terminations'])} | {ref['n_not_scored']} | {_model_output(ref['model_output_failures'])} "
-            f"| ${ref['agent_cost']:.2f} | ${ref['total_cost']:.2f} | {_capped(ref['capped_calls'])} |",
+            f"| {_cost(ref, 'agent_cost')} | {_cost(ref, 'total_cost')} | {_capped(ref['capped_calls'])} |",
         ]
     lines += [
         "",
