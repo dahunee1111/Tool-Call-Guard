@@ -42,6 +42,10 @@ def format_table(data: dict) -> str:
         num_ctx = (data.get(f"{role}_llm_args") or {}).get("num_ctx")
         return f"{tokens:,}" + (f" / num_ctx {num_ctx:,} ({tokens / num_ctx:.0%})" if num_ctx else "")
 
+    def capped(role: str) -> str:
+        n = agg[f"{role}_usage"]["capped_calls"]
+        return "상한 없음" if n is None else str(n)
+
     lines = []
     if not data.get("measurement", True):
         lines += ["*** 배선 확인용 실행: 측정 결과가 아니다. 결과표에 쓰지 않는다. ***"]
@@ -57,6 +61,7 @@ def format_table(data: dict) -> str:
         "재시도: " + ("로그 없음" if agg["n_retries"] is None else f"{agg['n_retries']}회")
         + f"  |  컨텍스트 한도 근접 시행: {agg['n_near_context_limit']}",
         f"한 호출의 최대 입력 토큰: 에이전트 {max_input('agent')}  |  사용자 {max_input('user')}",
+        f"출력 상한에 걸린 호출: 에이전트 {capped('agent')}  |  사용자 {capped('user')}",
     ]
     guard = data.get("guard")
     if guard is not None:

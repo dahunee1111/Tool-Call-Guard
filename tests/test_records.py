@@ -119,6 +119,37 @@ def test_slow_calls_count_messages_over_30_seconds_per_role(smoke):
     assert records.SLOW_CALL_SECONDS == 30.0
 
 
+def test_capped_calls_count_every_model_call_including_blocked_ones(smoke):
+    """우리 에이전트는 재계획 전에 막힌 호출의 usage도 raw_data에 남긴다. 합산값이 아니라 호출별로 센다."""
+    sim = smoke.simulations[0]
+    msgs = list(sim.messages)
+    a = [i for i, m in enumerate(msgs) if getattr(m, "role", None) == "assistant" and m.usage]
+    u = next(i for i, m in enumerate(msgs) if getattr(m, "role", None) == "user" and m.usage)
+    use = lambda n: {"prompt_tokens": 10, "completion_tokens": n}
+    calls = lambda *ns: {"tool_call_guard": {"model_calls": [{"usage": use(n)} for n in ns]}}
+    # 막힌 호출이 상한에 닿고 마지막 호출은 아닌 턴: 1번
+    msgs[a[0]] = msgs[a[0]].model_copy(update={"usage": use(8292), "raw_data": calls(8192, 100)})
+    # 합산은 상한을 넘지만 어느 호출도 닿지 않은 턴: 0번
+    msgs[a[1]] = msgs[a[1]].model_copy(update={"usage": use(9000), "raw_data": calls(4500, 4500)})
+    msgs[u] = msgs[u].model_copy(update={"usage": use(8192)})
+    sim = sim.model_copy(update={"messages": msgs})
+    t = records.trial_record(sim, agent_max_tokens=8192, user_max_tokens=8192)
+    assert (t.agent.capped_calls, t.user.capped_calls) == (1, 1)
+    no_cap = records.trial_record(sim)
+    assert (no_cap.agent.capped_calls, no_cap.user.capped_calls) == (None, None)
+
+
+def test_capped_calls_use_the_runs_own_max_tokens_and_none_survives_aggregation(smoke):
+    assert aggregate(_summary(smoke).trials)["agent_usage"]["capped_calls"] is None  # 상한 없이 돈 실행
+    results = smoke.model_copy(deep=True)
+    results.info.agent_info.llm_args = {"max_tokens": 1}
+    results.info.user_info.llm_args = {"max_tokens": 8192}
+    s = _summary(results)
+    agg = aggregate(s.trials)
+    assert agg["agent_usage"]["capped_calls"] == agg["agent_usage"]["calls"] > 0
+    assert agg["user_usage"]["capped_calls"] == 0
+
+
 def _infra_sim(smoke, error_type, error):
     """τ²-bench runner/progress.py가 재시도를 다 쓴 뒤 만드는 모양의 시뮬레이션."""
     return smoke.simulations[0].model_copy(update={
