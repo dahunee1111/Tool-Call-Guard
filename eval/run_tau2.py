@@ -23,6 +23,7 @@
 2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
 3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
    (판정 기록은 같은 폴더의 decisions.jsonl).
+   모델 호출 기록(calls.jsonl, eval/call_log.py)도 같은 폴더에 남긴다. 모든 실행(내장 에이전트 포함)에 켠다.
 4. `--agent tcg_langgraph`를 붙여 τ²-bench CLI(tau2.cli.main)를 그대로 부른다.
 """
 
@@ -42,6 +43,7 @@ from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, c
 
 BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트
 BUILTIN_CONDITION = "tau2_llm_agent"  # 요약 코드의 조건 이름 (eval/records.py CONDITIONS)
+from eval import call_log
 from eval.code_hash import measured_code_sha256
 from eval.splits import REPO_ROOT, SplitError, dev_task_ids
 from eval.tau2_version import TAU2_COMMIT
@@ -230,6 +232,8 @@ def run_settings(
         "our_commit_dirty": dirty,
         "tau2_commit": tau2_commit(),
         "tau2_dirty": tau2_dirty(),
+        # 모델 호출 기록 파일 (이 파일과 같은 폴더). 요약 코드는 이 값이 있는데 파일이 없으면 거부한다.
+        "call_log": call_log.FILE_NAME,
         "langgraph_version": importlib.metadata.version("langgraph"),
         "tau2_argv": tau2_argv,
         "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -345,6 +349,10 @@ def main(argv: list[str] | None = None) -> int:
 
     from tau2.cli import main as tau2_main
 
+    if not args.dry_run:
+        import tau2.utils.llm_utils  # noqa: F401  (import할 때 LiteLLM의 콜백 목록을 비우므로 먼저 부른다)
+
+        call_log.install(guard_dir / call_log.FILE_NAME)
     sys.argv = ["tau2", "run", "--agent", BUILTIN_AGENT if opts.builtin_agent else AGENT_NAME, *tau2_argv]
     try:
         tau2_main()
