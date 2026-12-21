@@ -383,12 +383,17 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 
    | 분류 | 판정 기준 | 처리 |
    | --- | --- | --- |
-   | 전송 장애 | `error_type`이 `Timeout`, `APIConnectionError`, `RateLimitError`, `InternalServerError`, `ServiceUnavailableError`, `BadGatewayError` 중 하나 | 실행 전체를 새 이름으로 다시 돌린다 (6번). |
+   | 전송 장애 (이름만으로) | `error_type`이 `Timeout`(시간 초과, 408, 504), `RateLimitError`(429), `InternalServerError`(500, 529, 연결 끊김), `BadGatewayError`(502), `ServiceUnavailableError`(503) 중 하나 | 실행 전체를 새 이름으로 다시 돌린다 (6번). |
+   | 전송 장애 (메시지까지) | `APIConnectionError`이고 메시지 첫 줄에 시간 초과, 연결 끊김, 연결 거부의 문구나 Windows 오류 번호(10053, 10054, 10060, 10061)가 있음 | 위와 같다. |
+   | 컨텍스트 초과 | `ContextWindowExceededError`(Anthropic의 400 `prompt is too long`), 또는 `APIConnectionError`이고 메시지에 `exceeds the available context size`(Ollama) | 실패로 센다. 실행은 버리지 않는다. traceback으로 에이전트 쪽인지 시뮬레이터 쪽인지 나눈다. |
    | 에이전트 빈 응답 | `ValueError`이고 `error`가 `AssistantMessage must have either content or tool_calls`로 시작 | 그 시행을 실패로 센다 (최종 점수, DB 점수 모두). 실행은 버리지 않는다. |
    | 시뮬레이터 빈 응답 | `ValueError`이고 `error`가 `UserMessage must have either content or tool_calls`로 시작 | 실패로 센다. 에이전트 빈 응답과 따로 센다. |
    | 형식 깨짐 | `JSONDecodeError`, 또는 `ToolCall` 검증의 `ValidationError` | 실패로 센다. traceback으로 에이전트 쪽인지 시뮬레이터 쪽인지 나눈다. |
-   | 구분 불가 | 위 어디에도 해당하지 않음 (`BadRequestError` 400, 문맥 길이 초과, 형식 깨짐인데 쪽을 알 수 없음 등) | 결과표가 그 실행을 거부한다. 사람이 traceback을 읽고 이 표에 한 줄을 PR로 더한 뒤 다시 요약한다. 그 자리에서 판단하지 않는다. |
+   | 구분 불가 | 위 어디에도 해당하지 않음 (`BadRequestError` 400, 문구가 없는 `APIConnectionError`, 형식 깨짐이나 컨텍스트 초과인데 쪽을 알 수 없음 등) | 결과표가 그 실행을 거부한다. 사람이 traceback을 읽고 이 표에 한 줄을 PR로 더한 뒤 다시 요약한다. 그 자리에서 판단하지 않는다. |
 
+   - **전송 장애는 일시적인 것만이다** (사용자 결정 2026-12-21): 시간 초과, 연결 끊김, 429, 5xx. 같은 입력을 다시 보내도 똑같이 실패하는 오류는 전송 장애가 아니다. 총연습 3에서 대화가 길어져 로컬 모델의 입력 한도(24,576토큰)를 넘은 시행 2개가 전송 장애로 분류됐다. 같은 요청을 17번 보내 17번 모두 실패했다. 실행을 다시 돌려도 해결되지 않는 원인이라 컨텍스트 초과로 따로 두고 실패로 센다.
+   - **`APIConnectionError`는 이름만으로 판정하지 않는다.** LiteLLM은 다른 유형으로 나누지 못한 오류를 모두 이 예외로 바꾼다 (`litellm_core_utils/exception_mapping_utils.py`의 마지막 분기). 가짜 서버로 확인한 Ollama 경로에서는 시간 초과, 연결 끊김, 컨텍스트 초과, 모델 없음(404), 500, 깨진 JSON이 모두 이 이름이다. 메시지는 첫 줄만 본다 (둘째 줄부터 traceback이 붙기도 한다).
+   - 출력 도중 컨텍스트 한도에 닿으면 Anthropic은 오류 대신 잘린 응답(`stop_reason` `model_context_window_exceeded`)을 준다. 출력 상한에 걸린 응답과 같이 다룬다: 내용이 있으면 그대로 이어지고, 비었으면 빈 응답이다.
    - 거절(`stop_reason`이 refusal이고 내용이 빈 응답)도 빈 응답으로 나타나면 모델 출력이므로 실패다.
 6. 전송 장애가 있는 실행 (사용자 결정 2026-12-20, 2026-12-21 수정): 결과표에 쓰지 않는다. 시행을 골라 다시 돌리지 않고 **실행 전체를 새 이름으로 다시 돌린다**. 두 번 다시 돌려도 남으면 그 시행은 실패로 세고 따로 보고한다 (`--allow-infra-failure`는 전송 장애 시행에만 적용한다). 버린 실행도 실험 일지에 남긴다. 묶음을 합치는 코드는 만들지 않는다. 중간에 끊긴 실행도 버리고 다시 돌린다.
 7. 재시도 기록: 요약 코드가 콘솔 로그의 "Retry n/m for task X: 원인" 줄과 "failed after m attempts" 줄을 읽어 요약 파일에 적는다. `--max-retries 0`에서는 "Retry" 줄이 없어야 한다. 있으면 설정이 빠진 것이다.
@@ -460,7 +465,7 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 - 차이와 구간: 과제 단위 쌍체 부트스트랩. 과제마다 (비교 조건 통과율 - 기준 조건 통과율)을 구하고, 과제를 복원 추출해 평균을 10,000번 다시 계산한다. 백분위 95% 구간, 시드 고정. 기준 조건은 바꿀 수 있다 (예: E 대 B).
 - 과제별 승/무/패: 비교마다 과제 통과율이 기준보다 높은 과제, 같은 과제, 낮은 과제의 수.
 - pass^k: 보조 열. 과제마다 C(성공 수, k) / C(시행 수, k)를 평균한다 (τ²-bench와 같은 정의).
-- 모델 출력 실패 열: 에이전트 빈 응답, 시뮬레이터 빈 응답, 형식 깨짐의 수. 이 시행들은 통과율의 분모에 들어간 실패다.
+- 모델 출력 실패 열: 에이전트 빈 응답, 시뮬레이터 빈 응답, 형식 깨짐, 컨텍스트 초과(에이전트, 시뮬레이터)의 수. 이 시행들은 통과율의 분모에 들어간 실패다.
 - 그 밖의 열: 채점 안 된 시행 수, 막았을 호출(A와 B는 `would_block`, C-E는 실제 차단), 판정 불가 수(막은 수와 따로), 재계획 한도 도달 수, 에이전트 비용과 전체 비용, 재시도 수.
 - 전송 장애 `infrastructure_error`가 있는 실행은 받지 않는다 (위 "오류로 끝난 시행과 재시도" 6번). 두 번 다시 돌려도 남은 경우에만 명시적으로 허용해 실패로 세고, 표에 따로 적는다. 구분 불가가 있는 실행도 받지 않는다 (같은 절 5번).
 - 느린 호출 수 (생성 시간 30초 초과, 호출 단위 재시도의 신호. 같은 절 4번).

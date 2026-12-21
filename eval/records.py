@@ -26,6 +26,7 @@ from tau2.data_model.simulation import Results, SimulationRun
 from tau2.data_model.tasks import RewardType
 
 from eval.failure_classes import ALL_CLASSES as ALL_FAILURE_CLASSES
+from eval.failure_classes import CONTEXT_EXCEEDED
 from eval.failure_classes import classify as classify_failure
 from eval.splits import REPO_ROOT, Split, assert_dev_only
 
@@ -282,12 +283,18 @@ def trial_record(
     agent = _sum_usage(sim, "assistant", agent_max_tokens)
     user = _sum_usage(sim, "user", user_max_tokens)
     sim_info = sim.info or {}
+    termination = str(getattr(sim.termination_reason, "value", sim.termination_reason))
+    failure_class = (
+        classify_failure(sim_info.get("error_type"), sim_info.get("error"), sim_info.get("error_traceback"))
+        if termination == INFRA_ERROR
+        else None
+    )
 
     return TrialRecord(
         task_id=str(sim.task_id),
         trial=sim.trial,
         seed=sim.seed,
-        termination_reason=str(getattr(sim.termination_reason, "value", sim.termination_reason)),
+        termination_reason=termination,
         scored=scored,
         reward=reward,
         db=db,
@@ -296,16 +303,15 @@ def trial_record(
         user=user,
         tau2_agent_cost=sim.agent_cost,
         tau2_user_cost=sim.user_cost,
-        near_context_limit=_near_limit(agent, agent_num_ctx) or _near_limit(user, user_num_ctx),
+        # 컨텍스트 초과로 끝난 시행은 메시지가 남지 않아 토큰으로는 알 수 없다. 분류로 센다.
+        near_context_limit=(
+            _near_limit(agent, agent_num_ctx) or _near_limit(user, user_num_ctx) or failure_class in CONTEXT_EXCEEDED
+        ),
         n_messages=len(sim.messages),
         duration_s=float(sim.duration or 0.0),
         error_type=sim_info.get("error_type"),
         error=sim_info.get("error"),
-        failure_class=(
-            classify_failure(sim_info.get("error_type"), sim_info.get("error"), sim_info.get("error_traceback"))
-            if str(getattr(sim.termination_reason, "value", sim.termination_reason)) == INFRA_ERROR
-            else None
-        ),
+        failure_class=failure_class,
         notes=notes,
     )
 

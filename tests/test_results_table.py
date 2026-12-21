@@ -16,8 +16,9 @@ SETTINGS = dict(
 )
 
 # 결과 기호: "P" 통과(보상 1, DB 1), "D" DB만 통과(보상 0), "F" 실패, "U" 채점 안 됨,
-# infrastructure_error: "I" 전송 장애, "X" 에이전트 빈 응답, "Y" 시뮬레이터 빈 응답, "M" 에이전트 형식 깨짐, "Q" 구분 불가
-INFRA_CODES = {"I": "transport", "X": "agent_empty", "Y": "user_empty", "M": "agent_malformed", "Q": "unknown"}
+# infrastructure_error: "I" 전송 장애, "X" 에이전트 빈 응답, "Y" 시뮬레이터 빈 응답, "M" 에이전트 형식 깨짐,
+# "C" 에이전트 컨텍스트 초과, "Q" 구분 불가
+INFRA_CODES = {"I": "transport", "X": "agent_empty", "Y": "user_empty", "M": "agent_malformed", "C": "agent_context_exceeded", "Q": "unknown"}
 
 
 def trial(task, i, code, cost=0.01):
@@ -151,13 +152,14 @@ def test_infrastructure_error_refuses_the_run_unless_explicitly_allowed():
 
 def test_model_output_failures_count_as_failures_and_keep_the_run():
     """원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 모델 출력 실패로 실행을 버리지 않는다."""
-    r = runs(C=summary("C", {"1": "PPX", "2": "YFF", "3": "PPP", "4": "MFF"}))
+    r = runs(C=summary("C", {"1": "PPX", "2": "YFF", "3": "PPP", "4": "MCF"}))
     table = rt.build_table(r, baseline="A")  # --allow-infra-failure 없이 받는다
     row = next(x for x in table["rows"] if x["label"] == "C")
-    assert row["model_output_failures"] == {"agent_empty": 1, "user_empty": 1, "agent_malformed": 1, "user_malformed": 0}
+    assert row["model_output_failures"] == {"agent_empty": 1, "user_empty": 1, "agent_malformed": 1, "user_malformed": 0,
+                                            "agent_context_exceeded": 1, "user_context_exceeded": 0}
     assert row["n_transport_failures_counted"] == 0
     assert isclose(row["final_pass_rate"], (2 / 3 + 0 + 1 + 0) / 4)
-    assert "| 1 / 1 / 1 | 0 |" in rt.format_markdown(table)
+    assert "| 1 / 1 / 1 / 1 / 0 | 0 |" in rt.format_markdown(table)
 
 
 def test_allowing_transport_failures_does_not_allow_unknown_ones():
