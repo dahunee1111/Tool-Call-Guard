@@ -462,3 +462,14 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | 중단 기준 | 단계 비용 3배 아님, 시행 비용 $0.25 아래, 10만 초과 호출 0, 누적 $0.0060, 400과 비용 0 메시지와 `NonRetryableError` 없음 |
 
 **멈춤**: 런북의 "τ²-bench 기록값이 맞는가"가 맞지 않아, 사용자 지시("하나라도 어긋나면 멈춘다")대로 다음 실행(`d24_s1_builtin_connect`) 전에 멈추고 보고했다.
+
+**결정 (사용자, 멈춤 뒤): τ²-bench 기록값 불일치를 받아들인다. 원인은 τ²-bench 쪽이다.**
+
+- `get_cost()`(`external/tau2-bench/src/tau2/utils/llm_utils.py` 778-804줄)는 에이전트 메시지 중 하나라도 `cost`가 없으면 `agent_cost`를 None으로 둔다.
+- 인사 메시지를 만드는 `initial_agent_message`(`orchestrator/orchestrator.py` 146-153줄)는 `cost`를 넣지 않는다. 기본 인사 `DEFAULT_FIRST_AGENT_MESSAGE`(48-50줄)에는 `cost=0.0`이 있다.
+- 직접 확인 (코드를 읽고 결과 파일을 셌다): `d24_s1_A_connect`의 `results.json`에서 `cost`가 None인 에이전트 메시지는 0번 인사 메시지("Hi! How can I help you today?") 하나뿐이다 (에이전트 메시지 7개 중). `tests/fixtures/smoke_qwen3-4b_train_0_1.json`(내장 에이전트, 시뮬레이션 2개)도 둘 다 인사 메시지만 None이고 `agent_cost`가 None이다.
+- 앞으로의 대조 기준: (가) 호출 기록 합계 = 메시지별 합산, (나) τ²-bench `user_cost` = 사용자 메시지 비용 합, (다) 실제 청구액은 Console로 대조한다. `d24_s1_A_connect`는 (가) $0.0060 = $0.0060, (나) $0.0007995 = $0.0007995로 통과다.
+- 런북 1단계의 "τ²-bench 기록값이 맞는가" 문구는 하루 끝 PR에서 고친다.
+- **상류 이슈 후보** (올리지 않는다): τ²-bench의 인사 메시지(`initial_agent_message`)에 `cost`가 없어 시행 단위 `agent_cost`가 언제나 None이 된다. 기본 인사처럼 `cost=0.0`을 넣으면 된다.
+
+**결정 (사용자): 실행 중에 봐야 하는 두 항목**(`eval.spend` 증가, `results.json` 갱신)은 2단계 첫 실행(`d24_s2_A_userH`)에서 확인한다. 4단계 전에는 반드시 확인돼 있어야 한다.
