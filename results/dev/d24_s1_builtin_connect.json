@@ -1,0 +1,140 @@
+{
+  "run_name": "d24_s1_builtin_connect",
+  "condition": "tau2_llm_agent",
+  "created_at": "2026-12-24T09:05:42+00:00",
+  "source_file": "external/tau2-bench/data/simulations/d24_s1_builtin_connect/results.json",
+  "source_sha256": "d913b1bcf2b93f3319dfc9eac5933a90a0291a226eaeb218039ff585cf794e40",
+  "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
+  "our_commit": "35a11576635c6615b47143f0f56331fcf2955545",
+  "agent_llm": "claude-haiku-5-5",
+  "agent_llm_args": {
+    "thinking": {
+      "type": "disabled"
+    },
+    "num_retries": 16,
+    "retry_strategy": "exponential_backoff_retry",
+    "max_tokens": 8192
+  },
+  "user_llm": "claude-haiku-5-5",
+  "user_llm_args": {
+    "thinking": {
+      "type": "disabled"
+    },
+    "num_retries": 16,
+    "retry_strategy": "exponential_backoff_retry",
+    "max_tokens": 8192
+  },
+  "communicate_scorer": "substring",
+  "num_trials": 1,
+  "max_steps": 200,
+  "task_ids": [
+    "0"
+  ],
+  "trials": [
+    {
+      "task_id": "0",
+      "trial": 0,
+      "seed": 626729,
+      "termination_reason": "user_stop",
+      "scored": true,
+      "reward": 1.0,
+      "db": 1.0,
+      "communicate": 1.0,
+      "agent": {
+        "calls": 6,
+        "prompt_tokens": 48244,
+        "completion_tokens": 1107,
+        "cost": 0.0053779,
+        "max_prompt_tokens": 9112,
+        "slow_calls": 0,
+        "capped_calls": 0
+      },
+      "user": {
+        "calls": 5,
+        "prompt_tokens": 7599,
+        "completion_tokens": 334,
+        "cost": 0.0009268999999999999,
+        "max_prompt_tokens": 2076,
+        "slow_calls": 0,
+        "capped_calls": 0
+      },
+      "tau2_agent_cost": null,
+      "tau2_user_cost": 0.0009268999999999999,
+      "near_context_limit": false,
+      "n_messages": 15,
+      "duration_s": 16.617433700012043,
+      "error_type": null,
+      "error": null,
+      "failure_class": null,
+      "notes": []
+    }
+  ],
+  "retries": [],
+  "guard": null,
+  "measurement": true,
+  "gate_set_fingerprint": null,
+  "measured_code_sha256": "726bdde5193922b0bdec18028ac3a139c0d2cf510482c0e5182f670915f11c76",
+  "seed": 300,
+  "max_replans": null,
+  "max_retries": 0,
+  "call_costs": {
+    "log": {
+      "calls": 11,
+      "cost_usd": 0.0063048,
+      "cost_by_role": {
+        "agent": 0.0053779000000000006,
+        "user": 0.0009269,
+        "unknown": 0
+      },
+      "unknown_cost_calls": 0,
+      "unknown_role_calls": 0,
+      "max_prompt_tokens": 9112,
+      "long_input_calls": 0,
+      "failed_calls": 0,
+      "errors": {}
+    },
+    "message_cost": 0.006304799999999999,
+    "tau2_cost": 0.0009268999999999999,
+    "difference": 8.673617379884035e-19,
+    "lost_calls": 0,
+    "lost_cost": 0,
+    "n_infra_trials": 0,
+    "missing_calls": 0,
+    "price_difference": 8.673617379884035e-19,
+    "warnings": []
+  },
+  "aggregate": {
+    "n_trials": 1,
+    "n_scored": 1,
+    "n_not_scored": 0,
+    "n_passed": 1,
+    "pass_rate": 1.0,
+    "n_db_passed": 1,
+    "db_pass_rate": 1.0,
+    "termination_counts": {
+      "user_stop": 1
+    },
+    "n_near_context_limit": 0,
+    "agent_usage": {
+      "calls": 6,
+      "prompt_tokens": 48244,
+      "completion_tokens": 1107,
+      "cost": 0.0053779,
+      "max_prompt_tokens": 9112,
+      "slow_calls": 0,
+      "capped_calls": 0
+    },
+    "user_usage": {
+      "calls": 5,
+      "prompt_tokens": 7599,
+      "completion_tokens": 334,
+      "cost": 0.0009268999999999999,
+      "max_prompt_tokens": 2076,
+      "slow_calls": 0,
+      "capped_calls": 0
+    },
+    "total_cost": 0.006304799999999999,
+    "n_retries": 0,
+    "infra_failure_classes": {}
+  }
+}
