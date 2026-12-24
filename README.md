@@ -4,7 +4,7 @@
 
 도구 호출 에이전트가 규칙을 어기는 호출을 하려는 순간, 실행 전에 막고 이유와 수정 힌트를 돌려주는 가드 계층.
 
-> 상태: 1일차 준비 중 (2026-12-18 시작, 2027-01-16 종료 예정)
+> 상태: 7일차 (2026-12-24). 첫 유료 실행을 마치고 개발 집합에서 조건 A 기준선을 측정했다. 수치는 [실험 일지](docs/experiment-log.md)의 7일차 절과 [개발 집합 결과표](results/tables/d24_dev_A_A2.md)에 있다. (2026-12-18 시작, 2027-01-16 종료 예정)
 
 ## 풀려는 문제
 
@@ -64,6 +64,11 @@ uv run pytest
 ```
 
 τ²-bench는 수정하지 않고 편집 가능 설치로만 쓴다. 의존성 버전은 τ²-bench의 `uv.lock`과 같게 고정했다 (`pyproject.toml`의 `constraint-dependencies`). Windows에서 `tau2` 명령과 요약 명령은 `PYTHONUTF8=1`을 붙여 실행한다.
+
+Windows 주의 (근거: [실험 일지](docs/experiment-log.md) 2026-12-24 "환경 다시 만들기"):
+
+- OneDrive가 동기화하는 폴더 밖에 클론한다 (바탕화면이나 문서 폴더가 OneDrive 아래로 옮겨진 경우도 포함). 동기화 폴더 안에서는 `uv run`이 `.venv`의 파일을 지우지 못해 `os error 5`로 실패했다.
+- `uv sync`가 `os error 396`으로 실패하면 uv 캐시를 OneDrive 밖으로 옮긴다. 사용자 환경 변수 `UV_CACHE_DIR`을 OneDrive 밖의 폴더(예: `C:\dev\uv-cache`)로 둔다.
 
 실행 기록 요약:
 
