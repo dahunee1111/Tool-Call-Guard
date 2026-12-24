@@ -300,11 +300,11 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | #28 | 규칙: 모델 출력 실패는 실패로 센다, 시행 재시도를 끄고 호출 단위로 버틴다 | 598 passed |
 | #29 | 총연습 옵션, `infrastructure_error` 원인 분류, 느린 호출 수 | 654 passed |
 | #30 | 출력 상한 `max_tokens` 8192를 모든 실행에 강제 | 669 passed |
-| #31 | 컨텍스트 초과를 모델 출력 실패로 분류, `APIConnectionError`는 메시지까지 본다 | 680개* |
-| #32 | 결과표: 조건별 표를 결과와 가드/운영으로 나누고 종료 사유별 시행 수를 넣는다 | 682개* |
-| #33 | 모델 호출 기록과 비용: LiteLLM 콜백, 고정 단가표, `eval.spend`, 요약 대조 | 712개* |
+| #31 | 컨텍스트 초과를 모델 출력 실패로 분류, `APIConnectionError`는 메시지까지 본다 | 680 passed* |
+| #32 | 결과표: 조건별 표를 결과와 가드/운영으로 나누고 종료 사유별 시행 수를 넣는다 | 682 passed* |
+| #33 | 모델 호출 기록과 비용: LiteLLM 콜백, 고정 단가표, `eval.spend`, 요약 대조 | 712 passed* |
 
-\* 2026-12-24에 추가한 행이다 (빠져 있었다). 그날 `gh`가 로그인돼 있지 않아 PR 설명의 테스트 결과를 읽지 못했다. 대신 PR 브랜치 끝 커밋(`5443529`, `0218b61`, `0cf14e6`)을 임시 worktree에 꺼내 테스트를 센 값이다 (통과 + 실패 + 오류). worktree에는 `external/tau2-bench`(추적하지 않음)가 없어 그 자료를 읽는 테스트가 `FileNotFoundError`로 실패하므로, 통과 수가 아니라 테스트 수만 적는다. #33의 712는 12-24 새 환경에서 main(#34 병합 뒤, 코드는 #33과 같음)이 712 passed인 것과 맞는다.
+\* 2026-12-24에 추가한 행이다. 리뷰 환경(`external/tau2-bench`가 있는 클론)에서 세 PR의 끝 커밋(`5443529`, `0218b61`, `0cf14e6`)을 12-24에 각각 다시 돌려 확인한 값이다.
 
 ### 총연습 (로컬 모델, 측정 아님)
 
@@ -368,7 +368,8 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 
 **폴더를 옮기고 uv 캐시를 바꾼 이유**
 
-- 레포를 OneDrive 밖(`C:\dev\tool-call-guard`)에 README 절차대로 새로 클론했다. 예전 폴더는 OneDrive 아래에 있었다.
+- 첫 실패 (12-24 16:46 KST): 예전 폴더(바탕화면이 OneDrive 아래로 옮겨져 경로가 바뀜)에서 `uv run`이 tau2를 다시 빌드하다가 `.venv\Lib\site-packages\tau2-2.0.0.dist-info\licenses`를 지우지 못해 `os error 5`로 실패했다. OneDrive가 `.venv`를 동기화하며 파일을 잡고 있는 것으로 보였다 (확인하지 않음).
+- 실행 중 결과 파일과 호출 기록이 계속 쓰이는 폴더를 동기화 폴더에 두는 것도 같은 위험이라, 레포를 OneDrive 밖(`C:\dev\tool-call-guard`)에 README 절차대로 새로 클론했다.
 - 새 폴더에서 `uv sync`가 `os error 396`으로 실패했다. uv 캐시의 파일이 OneDrive 아래 예전 `.venv`와 하드링크로 묶여 있는 것으로 보였다 (uv는 기본으로 캐시에서 `.venv`로 하드링크를 건다).
 - 그래서 캐시를 새 폴더로 바꿨다: 사용자 환경 변수 `UV_CACHE_DIR=C:\dev\uv-cache`. 예전 캐시와 예전 폴더는 건드리지 않았다.
 
@@ -393,7 +394,7 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | 2. 키와 LiteLLM 변수 | `key: True \| LITELLM_MODIFY_PARAMS: False` | 같음 |
 | 3. 단가표 대조 | 아래 표 | 같음 |
 | 3. LiteLLM 모델 인식 | `[True, True]` | 같음 |
-| 4. Console 한도 | 사용자가 값을 주면 적는다 | 대기 |
+| 4. Console 한도 | 아래 표 (사용자가 12-24 17:54 KST에 읽음) | 기록 |
 | 5. dry-run 10개 | 아래 | 같음 |
 
 **단가표 대조** (공식 페이지는 2026-12-24에 Claude 문서 도구로 읽었다)
@@ -404,6 +405,21 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | Sonnet 5.5 | $2.00 / $10.00, 10만 초과도 같음 | $2 / $10 (구간 없음) | `claude-sonnet-5-5` 같음 |
 
 단가와 관계없이 눈에 띈 것: Sonnet 5.5 페이지가 "Legacy"로 바뀌었다 (현재 Sonnet은 5.6, 같은 단가). 사용 가능하고 폐기는 2027-09-28 이후다. 같은 페이지에 `"disabled"`는 400이고 가장 낮은 설정은 `between_tools`라고 적혀 있다 (런북의 "Sonnet은 추론이 켜진 채로 돈다"와 맞다). Sonnet 5.5의 기본 effort는 `high`다.
+
+- 결정 (사용자): 계획을 그대로 둔다. Sonnet 5.5는 2단계의 과제 5개 비교에만 쓰고 측정 조건이 아니다.
+
+**Console 값 (0단계 4번, 사용자가 2026-12-24 17:54 KST에 읽음)**
+
+| 값 | Haiku 5.5 | Sonnet 5.5 이상 |
+| --- | --- | --- |
+| 분당 요청 수 (RPM) | 4,000 | 4,000 |
+| 분당 입력 토큰 (ITPM) | 2,000,000 (캐시 읽기 제외) | 2,000,000 |
+| 분당 출력 토큰 (OTPM) | 400,000 | 400,000 |
+
+- 사용 등급: 화면에 등급 이름은 없다. 위 숫자가 공식 문서(platform.claude.com/docs/en/api/rate-limits) 표의 Start 등급과 같다. Start의 월 사용 상한은 500달러다.
+- 결제: 구매 크레딧 0달러, 프로모션 크레딧 100.00 / 100.00달러 (만료 2027-01-17 13:49 KST), 등록된 결제 수단 없음. 크레딧이 떨어지면 요청이 멈춘다.
+- 비용 화면 (1단계 전 기준값): 총 비용 0.00달러, 데이터 없음. 화면 갱신 시각 12-24 07:55 UTC. "최근 사용량은 표시되기까지 몇 시간이 걸릴 수 있다"고 적혀 있다.
+- `gh` 로그인은 하루 끝에 사용자가 한다 (PR을 열 때).
 
 **dry-run** (`--max-concurrency 1`로 돌렸다. 4-6단계의 `C`와 반복 수 k는 아직 정하지 않아 각각 1과 3을 넣었다)
 
