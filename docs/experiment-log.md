@@ -300,6 +300,11 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | #28 | 규칙: 모델 출력 실패는 실패로 센다, 시행 재시도를 끄고 호출 단위로 버틴다 | 598 passed |
 | #29 | 총연습 옵션, `infrastructure_error` 원인 분류, 느린 호출 수 | 654 passed |
 | #30 | 출력 상한 `max_tokens` 8192를 모든 실행에 강제 | 669 passed |
+| #31 | 컨텍스트 초과를 모델 출력 실패로 분류, `APIConnectionError`는 메시지까지 본다 | 680개* |
+| #32 | 결과표: 조건별 표를 결과와 가드/운영으로 나누고 종료 사유별 시행 수를 넣는다 | 682개* |
+| #33 | 모델 호출 기록과 비용: LiteLLM 콜백, 고정 단가표, `eval.spend`, 요약 대조 | 712개* |
+
+\* 2026-12-24에 추가한 행이다 (빠져 있었다). 그날 `gh`가 로그인돼 있지 않아 PR 설명의 테스트 결과를 읽지 못했다. 대신 PR 브랜치 끝 커밋(`5443529`, `0218b61`, `0cf14e6`)을 임시 worktree에 꺼내 테스트를 센 값이다 (통과 + 실패 + 오류). worktree에는 `external/tau2-bench`(추적하지 않음)가 없어 그 자료를 읽는 테스트가 `FileNotFoundError`로 실패하므로, 통과 수가 아니라 테스트 수만 적는다. #33의 712는 12-24 새 환경에서 main(#34 병합 뒤, 코드는 #33과 같음)이 712 passed인 것과 맞는다.
 
 ### 총연습 (로컬 모델, 측정 아님)
 
@@ -352,3 +357,63 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 - 처음에는 가격표를 못 받으면 비용이 0으로 적힌다고 보았다. 호출 기록 테스트를 인터넷 없이 돌리다가, 접두어 없는 모델 이름은 비용이 0이 되기 전에 호출부터 실패한다는 것을 알았다.
 
 비용: 0달러.
+
+---
+
+## 7일차 (2026-12-24, 첫 유료 실행 날)
+
+크레딧: 100달러, 만료 2027-01-17 13:49 KST. 조직 "전다훈's Individual Org".
+
+### 환경 다시 만들기 (무료)
+
+**폴더를 옮기고 uv 캐시를 바꾼 이유**
+
+- 레포를 OneDrive 밖(`C:\dev\tool-call-guard`)에 README 절차대로 새로 클론했다. 예전 폴더는 OneDrive 아래에 있었다.
+- 새 폴더에서 `uv sync`가 `os error 396`으로 실패했다. uv 캐시의 파일이 OneDrive 아래 예전 `.venv`와 하드링크로 묶여 있는 것으로 보였다 (uv는 기본으로 캐시에서 `.venv`로 하드링크를 건다).
+- 그래서 캐시를 새 폴더로 바꿨다: 사용자 환경 변수 `UV_CACHE_DIR=C:\dev\uv-cache`. 예전 캐시와 예전 폴더는 건드리지 않았다.
+
+**확인한 것**
+
+| 확인 | 결과 |
+| --- | --- |
+| `uv cache dir` | `C:\dev\uv-cache` |
+| `VIRTUAL_ENV`, `PATH`의 `.venv` | 둘 다 `C:\dev\tool-call-guard\.venv`뿐. OneDrive 경로 없음 (Git Bash, PowerShell 모두) |
+| 절반만 만들어진 `.venv` | 지웠다 (옮길 필요 없었음) |
+| `uv sync` (옵션 없음) | 성공. CPython 3.12.16, 109개 설치. 뒤에 `git status --short` 비어 있음 (`uv.lock` 그대로) |
+| `uv run pytest` | **712 passed**, 2 warnings (리뷰 환경과 같은 수) |
+| `external/tau2-bench` | 커밋 `c93a1616`, 추적 파일 변경 없음 |
+
+### 0단계: 실행 전 확인 (무료)
+
+브랜치 `docs/experiment-log-1224`에서 했다.
+
+| 항목 | 결과 | 판정 |
+| --- | --- | --- |
+| 1. `git status --short`, `eval.code_hash` | 비어 있음, `726bdde5193922b0bdec18028ac3a139c0d2cf510482c0e5182f670915f11c76` | 같음 |
+| 2. 키와 LiteLLM 변수 | `key: True \| LITELLM_MODIFY_PARAMS: False` | 같음 |
+| 3. 단가표 대조 | 아래 표 | 같음 |
+| 3. LiteLLM 모델 인식 | `[True, True]` | 같음 |
+| 4. Console 한도 | 사용자가 값을 주면 적는다 | 대기 |
+| 5. dry-run 10개 | 아래 | 같음 |
+
+**단가표 대조** (공식 페이지는 2026-12-24에 Claude 문서 도구로 읽었다)
+
+| 모델 | `eval.prices` | 공식 페이지 | 모델 ID |
+| --- | --- | --- | --- |
+| Haiku 5.5 | $0.10 / $0.50, 입력 10만 토큰 초과 $0.50 / $2.50 | 입력 $0.10 (10만 초과 $0.50), 출력 $0.50 (10만 초과 $2.50) | `claude-haiku-5-5` 같음 |
+| Sonnet 5.5 | $2.00 / $10.00, 10만 초과도 같음 | $2 / $10 (구간 없음) | `claude-sonnet-5-5` 같음 |
+
+단가와 관계없이 눈에 띈 것: Sonnet 5.5 페이지가 "Legacy"로 바뀌었다 (현재 Sonnet은 5.6, 같은 단가). 사용 가능하고 폐기는 2027-09-28 이후다. 같은 페이지에 `"disabled"`는 400이고 가장 낮은 설정은 `between_tools`라고 적혀 있다 (런북의 "Sonnet은 추론이 켜진 채로 돈다"와 맞다). Sonnet 5.5의 기본 effort는 `high`다.
+
+**dry-run** (`--max-concurrency 1`로 돌렸다. 4-6단계의 `C`와 반복 수 k는 아직 정하지 않아 각각 1과 3을 넣었다)
+
+런북의 10개 명령(1단계 2개, 추론 기본값 관찰, 1b단계, 2단계 2개, 3-6단계)을 모두 `--dry-run`으로 돌렸다. 모두 종료 코드 0이고, 결과 폴더를 만들지 않았다. 출력된 τ²-bench 설정을 스크립트로 검사했다.
+
+- 에이전트 모델 `claude-haiku-5-5`, 인자는 런북 표와 같다 (추론 기본값 관찰만 `thinking` 없음).
+- 사용자 모델과 인자: H 또는 S, 런북 표와 같다.
+- 모든 모델 인자에 `temperature`가 없고, `num_retries` 16, `retry_strategy` `exponential_backoff_retry`, `max_tokens` 8192가 있다.
+- `max_retries` 0, `max_steps` 200, 시드 300, `task_split_name` `train`, 채점 `substring`.
+- 과제 ID와 반복 수가 명령과 같다. 개발 30개는 `0 1 3 4 5 7 9 10 11 12 14 15 17 20 21 23 27 28 33 34 36 38 39 40 41 42 43 46 47 49`.
+- 우리 설정: 측정 코드 해시 `726bdde5…`, `our_commit_dirty` false, τ²-bench `c93a1616…`. 조건 A는 재계획 한도 3, 1b단계는 조건 E, 재계획 한도 0, 배선 게이트 `wiring_block_writes@1`. 내장 에이전트는 `llm_agent`.
+
+비용: 0달러 (모델 호출 없음).
