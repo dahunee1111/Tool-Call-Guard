@@ -560,3 +560,17 @@ PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition <A|E> [--wiring-gate blo
 | 시각 범위 (UTC) | 2026-12-24T08:58:52Z - 09:15:52Z |
 
 1b단계 목적 달성. Console 대조와 2단계는 사용자 승인 뒤에 한다.
+
+**`cancel_eligibility` 판정 불가 확인 (`wiring_d24_s1b_no_tools_r2`, 과제 7의 59XX6W 취소)**
+
+판정 기록(`decisions.jsonl` 첫 줄)의 `cancel_eligibility` 결과:
+
+- `facts`: `booked_within_24h` false (`created_at` 2024-05-12T04:19:15, 82.68시간 전), `cabin` economy, 두 구간(HAT007 05-19, HAT174 05-29) 모두 `status` available, `insurance` true.
+- `undecidable_reason`: "reservation has travel insurance; whether the reason is covered (policy 147) is only in the conversation". `undecidable_source` gate, `rule_refs` policy.md 143-147.
+- 정책 143-147줄의 네 조건 중 (a) 24시간 이내, (b) 항공사 결항, (c) business는 facts로 모두 거짓이다. 남은 (d) 보험(147줄)은 보험은 있지만 사유가 대화에만 있다. 그래서 **판정 불가는 "보험이 있는 예약"(147줄) 때문이다.** 설계(`docs/design.md` X4 (d), `docs/failure-taxonomy.md` X4: "보험이 있으면 판정 불가")대로 동작했다.
+
+정답 재생 검사와 비교 (이 일지 3일차 항목의 기록: 판정 불가 2건, X4 보험, 과제 7과 39):
+
+- 비교를 위해 개발 과제 7과 39의 정답 `cancel_reservation` 대상을 `db.json`과 맞춰 봤다 (재생 검사가 쓰는 자료와 같다). 과제 7: XEHM4B(보험 없음, basic_economy), **59XX6W(보험 있음, economy, 2024-05-12 예약)**. 과제 39: 8C8K4E(보험 있음, business), LU15PA(보험 없음, business), MSJ4OA(보험 있음, economy).
+- 보험 때문에 판정 불가가 날 수 있는 예약은 보험이 있고 business가 아닌 예약뿐이다. 과제 7에서는 59XX6W, 과제 39에서는 MSJ4OA다. 그래서 재생 검사의 과제 7 판정 불가는 59XX6W다. **오늘 판정 불가는 그것과 같은 예약, 같은 원인(147줄 보험 사유)이다.** 새로운 경우가 아니다.
+- 오늘 실행의 과제 39는 쓰기 호출이 없어 MSJ4OA 판정은 나오지 않았다.
