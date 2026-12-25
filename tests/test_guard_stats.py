@@ -83,9 +83,20 @@ def test_only_records_of_surviving_attempt_are_counted(retried_run):
     assert agg["would_block"] == 1
     assert agg["discarded_records"] == 2
     assert agg["discarded_sim_ids"] == 1
+    # 버려진 시도마다 한 줄. 판정 기록에서 나오는 수만 있고, 메시지에서 나오는 수(replans 등)는 없다
+    assert stats["discarded"] == [{
+        "sim_id": dead_sim, "task_id": "0", "checked_calls": 2, "would_block": 2, "repeated_blocks": 1,
+        "enforced": 0, "withheld": 0, "undecidable_gate": 0, "undecidable_state_unavailable": 0,
+    }]
     assert stats["run_name"] == "run"
     # 게이트별 수도 결과 파일에 남은 시도의 기록만 센다. 기록 모드라 실제 차단은 0
     assert agg["per_gate"] == {"test_block_cancel": {"checked": 1, "would_block": 1, "enforced": 0, "undecidable": 0}}
+
+
+def test_no_discarded_attempts_gives_an_empty_list(retried_run):
+    results, records, dead_sim, _ = retried_run
+    stats = guard_stats(results, [r for r in records if r.sim_id != dead_sim], condition="A")
+    assert stats["discarded"] == [] and stats["aggregate"]["discarded_records"] == 0
 
 
 def _record(gate_outcomes, enforced=False):
