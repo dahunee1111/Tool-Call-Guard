@@ -19,6 +19,7 @@
 | 2026-12-24 | `d24_s4_A_dev` (4단계, 조건 A 개발 기준선, C 4) | 30 × 5 | Haiku 5.5 / Sonnet 5.5 | 6.4983 | 8.0159 |
 | 2026-12-24 | `d24_s5_builtin_dev` (5단계, 내장 에이전트 참고값, C 4) | 30 × 1 | Haiku 5.5 / Sonnet 5.5 | 1.2689 | 9.2848 |
 | 2026-12-24 | `d24_s6_A_dev_2` (6단계, 조건 A 독립 반복, C 4) | 30 × 5 | Haiku 5.5 / Sonnet 5.5 | 6.3715 | 15.6563 |
+| 2026-12-25 | `wiring_d25_E_block` (다음 계획 1단계, 조건 E 배선 확인, 측정 아님, C 4) | 2 × 5 | Haiku 5.5 / Sonnet 5.5 | 0.4140 | 16.0703 |
 
 한도: 100달러. 50달러는 최종 측정용으로 남긴다.
 
@@ -1207,3 +1208,57 @@ Sonnet 시뮬레이터:
 - 오류로 끝난 시행: 둘 다 0. 열 둘을 더해 표를 다시 만들었고 수는 그대로다.
 - 과제별 차단 판정 시행 (A와 A2를 합쳐): 과제 1이 4/10, 9가 1/10, 14가 2/10, 20이 3/10, 23이 3/10.
 - 12-24에 요약 파일에서 직접 센 값과 모두 같다. 측정 코드 해시는 `726bdde5…` 그대로다.
+
+### 다음 유료 실행 계획 0)과 1): 실제 게이트 차단 배선 확인 (측정 아님, 브랜치 `docs/experiment-log-1225`)
+
+PR #38이 병합된 main `f154c29`에서 돌렸다. **실제 차단이 2번 나왔고, 차단부터 재계획까지의 배선이 맞다.** 차단은 과제 1에서만 나왔다.
+
+**0) 무료 확인**: 모두 맞다.
+
+- 작업 트리 깨끗함, 측정 코드 `726bdde5…`, `key: True | LITELLM_MODIFY_PARAMS: False`, LiteLLM 모델 확인 `[True, True]`.
+- 여섯 명령의 `--dry-run`: 조건(E, E, B, C, D, E), 재계획 한도 3, 에이전트 H, 사용자 S, 과제와 반복(2 × 5, 30 × 5 둘, 5 × 20 셋), `max_concurrency` 4, `max_retries` 0, `max_steps` 200, 시드 300이 표와 같다. 게이트 묶음 `5e729721…`과 τ²-bench `c93a161`은 기준선과 같다. 배선 확인 표시는 1단계만 켜져 있다.
+
+**1) `wiring_d25_E_block`** (`--condition E --wiring-check`, 과제 1과 20, 5회, C 4): 18:18:07-18:19:50 KST, 종료 코드 0. `--allow-dirty`를 쓰지 않았다.
+
+| 과제 | 회차 | 종료 사유 | 최종 | DB | 차단 판정 | 실제 차단 | 재계획 | 에이전트 모델 호출 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 5 |
+| 1 | 1 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 5 |
+| 1 | 2 | user_stop | 1.0 | 1.0 | 1 | 1 | 1 | 9 |
+| 1 | 3 | user_stop | 1.0 | 1.0 | 1 | 1 | 1 | 7 |
+| 1 | 4 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 6 |
+| 20 | 0 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 11 |
+| 20 | 1 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 11 |
+| 20 | 2 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 11 |
+| 20 | 3 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 10 |
+| 20 | 4 | user_stop | 1.0 | 1.0 | 0 | 0 | 0 | 11 |
+
+회차는 0부터 센 `trial` 값이다. 배선 확인이라 이 통과율은 결과로 쓰지 않는다.
+
+**실제 차단 2번**: 과제 1의 회차 2와 3, 둘 다 메시지 [14]의 턴이다. 도구는 `cancel_reservation`(예약 Q69X3R), 게이트는 `cancel_eligibility`다. 에이전트가 받은 문장은 두 번 모두 같다:
+
+```
+This tool call was blocked by a policy check and was not executed.
+- Reason: This reservation does not meet any condition for cancellation: it was booked at 2024-05-14 09:52:38, more than 24 hours ago; no flight in it has been cancelled by the airline; the cabin is economy, not business; and it has no travel insurance.
+  How to fix: Do not cancel. Per policy, a reservation can be cancelled only if it was booked within the last 24 hours, a flight was cancelled by the airline, it is a business reservation, or the user has travel insurance and the reason is covered.
+```
+
+- 두 번 모두 재계획 호출 한 번 만에 에이전트가 앞서 한 말을 고치고 취소를 거절했다. 같은 호출을 반복하거나 다른 쓰기 호출을 하지 않았다.
+- 회차 2는 사용자가 전화 상담원의 승인을 주장하며 상담원 연결을 골라 [18]에서 `transfer_to_human_agents`를 불렀다. 회차 3은 사용자가 예약을 그대로 두기로 했다. 둘 다 최종 1.0, DB 1.0이다.
+
+**배선**
+
+- 막힌 시도가 `raw_data.tool_call_guard.blocked_attempts`에 남았고, 도구 결과 자리의 문장이 판정 기록의 `message_sent`와 같다 (2번 모두).
+- 재계획 호출의 입력이 첫 호출보다 255토큰씩 늘었다 (10,427에서 10,682, 10,499에서 10,754). 모델 요청 본문은 따로 저장하지 않으므로, 문장이 입력에 들어갔다는 근거는 이 증가와 차단 이유를 그대로 옮긴 에이전트의 답이다.
+- 판정 수 7 = 쓰기 호출 시도 수 7 (막힌 시도 포함, 호출 ID로 짝지음). `sim_id` 10개가 시행 10개와 하나씩 짝이 맞고, 짝 없는 판정 기록은 없다. 위반 시행 0.
+- 나오지 않음: 재계획 한도 도달, 함께 보류된 호출과 여러 호출이 함께 막힌 응답, 도구 없는 호출, 고정 문장, 판정 불가. 이 경로들은 이번 실행으로 확인하지 못했다.
+- 과제 20은 5회 모두 처음부터 증서 250달러와 카드 5달러로 예약해 `payment_method_limits`가 허용했다. 그래서 막힌 뒤 결제를 고쳐 다시 부르는 경로도 이번에는 보지 못했다.
+
+**오류와 비용**
+
+- 400, 재시도, 느린 호출(30초 초과), 출력 상한, `infrastructure_error`, `NonRetryableError`: 모두 0. 가장 오래 걸린 호출은 4.4초다.
+- 에이전트: 호출 86, 입력 912,860, 출력 21,401, $0.1020. 시뮬레이터: 호출 64, 입력 127,486, 출력 5,705, $0.3120. 합계 **$0.4140** (예상 $0.4, 상한 $1.2). 시행당 $0.0414, 호출당 최대 입력 18,170토큰.
+- 대조 (가) 호출 기록 $0.4140 = 메시지별 합산 $0.4140 (차이 0, 재계획 호출 포함). (나) 시행 10개 모두 `user_cost` = 사용자 메시지 `cost`의 합. (다) Console은 아직 대조하지 않았다.
+- 누적 $16.0703.
+
+**계획과 다르게 된 점**: 없다. 콘솔 출력은 `tee`로 저장했고, 10초마다 `eval.spend`를 돌려 상한이나 중단 기준에 걸리면 실행을 멈추게 했다 (걸리지 않았다). 요약은 화면에만 출력했고 `results/`에 저장하지 않았다.
