@@ -1,0 +1,2486 @@
+{
+  "warnings": [],
+  "provenance": {
+    "measured_code_sha256": "726bdde5193922b0bdec18028ac3a139c0d2cf510482c0e5182f670915f11c76",
+    "gate_set_fingerprint": "5e72972113f69bddf8af870139fa70a9433ba7dc1c97fb327cd82a26491e0bec",
+    "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
+    "agent_llm": "claude-haiku-5-5",
+    "user_llm": "claude-sonnet-5-5",
+    "interval": {
+      "method": "clopper-pearson",
+      "confidence": 0.95,
+      "unit": "trial"
+    }
+  },
+  "runs": [
+    {
+      "label": "B",
+      "group": "run",
+      "condition": "B",
+      "mode": "기록",
+      "run_name": "d25_B_dev",
+      "source_sha256": "fefa69826b7ccc8350c6aeb572b551533396c94ed45ae3448623388c23518b1d",
+      "our_commit": "be2b324ee1802f89a63193684ea6e480885051db",
+      "n_tasks": 30,
+      "num_trials": 5,
+      "violation_trials": 6,
+      "would_block_trials": 6,
+      "enforced_trials": 0,
+      "error_trials": 0,
+      "error_trials_with_records": 0
+    },
+    {
+      "label": "E",
+      "group": "run",
+      "condition": "E",
+      "mode": "차단",
+      "run_name": "d25_E_dev",
+      "source_sha256": "357325cb75cc8fe39336b82d524460d45496afef7d30db4d0980070428e91dd9",
+      "our_commit": "871e8f6277fae386b77f5442cb66439fa9013726",
+      "n_tasks": 30,
+      "num_trials": 5,
+      "violation_trials": 0,
+      "would_block_trials": 5,
+      "enforced_trials": 5,
+      "error_trials": 0,
+      "error_trials_with_records": 0
+    },
+    {
+      "label": "A",
+      "group": "baseline",
+      "condition": "A",
+      "mode": "기록",
+      "run_name": "d24_s4_A_dev",
+      "source_sha256": "0077f7278ca2951fa697dba21b20d61d31bc0781502fd2b1a06d39368e67fae1",
+      "our_commit": "265ee6ff6b0a677dbd5c0b8c71eb35f91047c179",
+      "n_tasks": 30,
+      "num_trials": 5,
+      "violation_trials": 6,
+      "would_block_trials": 6,
+      "enforced_trials": 0,
+      "error_trials": 0,
+      "error_trials_with_records": 0
+    },
+    {
+      "label": "A2",
+      "group": "baseline",
+      "condition": "A",
+      "mode": "기록",
+      "run_name": "d24_s6_A_dev_2",
+      "source_sha256": "33dbc1d2708f0c711126fc38abb962e212172bac7c0b1eef0c5107872fff7783",
+      "our_commit": "9f7bafefd595da8dd3bd9864fdba9016492356d3",
+      "n_tasks": 30,
+      "num_trials": 5,
+      "violation_trials": 7,
+      "would_block_trials": 7,
+      "enforced_trials": 0,
+      "error_trials": 0,
+      "error_trials_with_records": 0
+    }
+  ],
+  "recovery": {
+    "E": {
+      "total": {
+        "n": 5,
+        "final": {
+          "passed": 4,
+          "rate": 0.8,
+          "ci_low": 0.28358206388191054,
+          "ci_high": 0.9949492366205319
+        },
+        "db": {
+          "passed": 4,
+          "rate": 0.8,
+          "ci_low": 0.28358206388191054,
+          "ci_high": 0.9949492366205319
+        }
+      },
+      "by_task": {
+        "0": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "1": {
+          "n": 3,
+          "final": {
+            "passed": 3,
+            "rate": 1.0,
+            "ci_low": 0.2924017738212864,
+            "ci_high": 1.0
+          },
+          "db": {
+            "passed": 3,
+            "rate": 1.0,
+            "ci_low": 0.2924017738212864,
+            "ci_high": 1.0
+          }
+        },
+        "3": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "4": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "5": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "7": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "9": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "10": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "11": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "12": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "14": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "15": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "17": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "20": {
+          "n": 1,
+          "final": {
+            "passed": 1,
+            "rate": 1.0,
+            "ci_low": 0.024999999999999967,
+            "ci_high": 1.0
+          },
+          "db": {
+            "passed": 1,
+            "rate": 1.0,
+            "ci_low": 0.024999999999999967,
+            "ci_high": 1.0
+          }
+        },
+        "21": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "23": {
+          "n": 1,
+          "final": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.9749999999999999
+          },
+          "db": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.9749999999999999
+          }
+        },
+        "27": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "28": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "33": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "34": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "36": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "38": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "39": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "40": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "41": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "42": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "43": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "46": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "47": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        },
+        "49": {
+          "n": 0,
+          "final": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          },
+          "db": {
+            "passed": 0,
+            "rate": null,
+            "ci_low": null,
+            "ci_high": null
+          }
+        }
+      }
+    }
+  },
+  "reference": {
+    "runs": {
+      "B": {
+        "total": {
+          "n": 6,
+          "final": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4592581264399004
+          },
+          "db": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4592581264399004
+          }
+        },
+        "by_task": {
+          "0": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "1": {
+            "n": 2,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            }
+          },
+          "3": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "4": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "5": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "7": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "9": {
+            "n": 3,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.7075982261787133
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.7075982261787133
+            }
+          },
+          "10": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "11": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "12": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "14": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "15": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "17": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "20": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "21": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "23": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "27": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "28": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "33": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "34": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "36": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "38": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "39": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "40": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "41": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "42": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "43": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "46": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "47": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "49": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          }
+        }
+      },
+      "A": {
+        "total": {
+          "n": 6,
+          "final": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4592581264399004
+          },
+          "db": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4592581264399004
+          }
+        },
+        "by_task": {
+          "0": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "1": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "3": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "4": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "5": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "7": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "9": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "10": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "11": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "12": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "14": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "15": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "17": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "20": {
+            "n": 2,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            }
+          },
+          "21": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "23": {
+            "n": 2,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.841886116991581
+            }
+          },
+          "27": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "28": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "33": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "34": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "36": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "38": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "39": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "40": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "41": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "42": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "43": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "46": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "47": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "49": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          }
+        }
+      },
+      "A2": {
+        "total": {
+          "n": 7,
+          "final": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4096163972250034
+          },
+          "db": {
+            "passed": 0,
+            "rate": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.4096163972250034
+          }
+        },
+        "by_task": {
+          "0": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "1": {
+            "n": 3,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.7075982261787133
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.7075982261787133
+            }
+          },
+          "3": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "4": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "5": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "7": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "9": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "10": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "11": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "12": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "14": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "15": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "17": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "20": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "21": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "23": {
+            "n": 1,
+            "final": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            },
+            "db": {
+              "passed": 0,
+              "rate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.9749999999999999
+            }
+          },
+          "27": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "28": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "33": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "34": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "36": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "38": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "39": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "40": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "41": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "42": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "43": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "46": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "47": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          },
+          "49": {
+            "n": 0,
+            "final": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "db": {
+              "passed": 0,
+              "rate": null,
+              "ci_low": null,
+              "ci_high": null
+            }
+          }
+        }
+      }
+    },
+    "totals": [
+      {
+        "group": "run",
+        "labels": [
+          "B"
+        ],
+        "n": 6,
+        "final": {
+          "passed": 0,
+          "rate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.4592581264399004
+        },
+        "db": {
+          "passed": 0,
+          "rate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.4592581264399004
+        }
+      },
+      {
+        "group": "baseline",
+        "labels": [
+          "A",
+          "A2"
+        ],
+        "n": 13,
+        "final": {
+          "passed": 0,
+          "rate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.2470526380004709
+        },
+        "db": {
+          "passed": 0,
+          "rate": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.2470526380004709
+        }
+      }
+    ]
+  },
+  "attempts": {
+    "0": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "1": {
+      "runs": {
+        "B": {
+          "would_block_trials": 2,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 3,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 4,
+        "n_trials": 10
+      }
+    },
+    "3": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "4": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "5": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "7": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "9": {
+      "runs": {
+        "B": {
+          "would_block_trials": 3,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 1,
+        "n_trials": 10
+      }
+    },
+    "10": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "11": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "12": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "14": {
+      "runs": {
+        "B": {
+          "would_block_trials": 1,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 2,
+        "n_trials": 10
+      }
+    },
+    "15": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "17": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "20": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 1,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 3,
+        "n_trials": 10
+      }
+    },
+    "21": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "23": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 1,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 3,
+        "n_trials": 10
+      }
+    },
+    "27": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "28": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "33": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "34": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "36": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "38": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "39": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "40": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "41": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "42": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "43": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "46": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "47": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    },
+    "49": {
+      "runs": {
+        "B": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        },
+        "E": {
+          "would_block_trials": 0,
+          "n_trials": 5
+        }
+      },
+      "baseline": {
+        "would_block_trials": 0,
+        "n_trials": 10
+      }
+    }
+  }
+}

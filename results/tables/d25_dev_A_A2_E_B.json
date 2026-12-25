@@ -1,0 +1,515 @@
+{
+  "rehearsal": false,
+  "provenance": {
+    "runs": {
+      "A": "d24_s4_A_dev",
+      "A2": "d24_s6_A_dev_2",
+      "E": "d25_E_dev",
+      "B": "d25_B_dev"
+    },
+    "measured_code_sha256": "726bdde5193922b0bdec18028ac3a139c0d2cf510482c0e5182f670915f11c76",
+    "gate_set_fingerprint": "5e72972113f69bddf8af870139fa70a9433ba7dc1c97fb327cd82a26491e0bec",
+    "tau2_commit": "c93a1616fa14a7a9fb1a4ff61bb426ba116b4199",
+    "our_commits": [
+      "265ee6ff6b0a677dbd5c0b8c71eb35f91047c179",
+      "871e8f6277fae386b77f5442cb66439fa9013726",
+      "9f7bafefd595da8dd3bd9864fdba9016492356d3",
+      "be2b324ee1802f89a63193684ea6e480885051db"
+    ],
+    "agent_llm": "claude-haiku-5-5",
+    "user_llm": "claude-sonnet-5-5",
+    "bootstrap": {
+      "n": 10000,
+      "seed": 20261220,
+      "confidence": 0.95,
+      "method": "percentile"
+    },
+    "allow_infra_failure": []
+  },
+  "baseline": "A",
+  "rows": [
+    {
+      "label": "A",
+      "condition": "A",
+      "run_name": "d24_s4_A_dev",
+      "n_tasks": 30,
+      "n_trials": 150,
+      "num_trials": 5,
+      "final_pass_rate": 0.8466666666666666,
+      "db_pass_rate": 0.8466666666666666,
+      "pass_hat_k": {
+        "1": 0.8466666666666666,
+        "2": 0.7833333333333333,
+        "3": 0.74,
+        "4": 0.7133333333333333,
+        "5": 0.7
+      },
+      "n_not_scored": 0,
+      "terminations": {
+        "normal": 150,
+        "step_limit": 0,
+        "other": {}
+      },
+      "model_output_failures": {
+        "agent_empty": 0,
+        "user_empty": 0,
+        "agent_malformed": 0,
+        "user_malformed": 0,
+        "agent_context_exceeded": 0,
+        "user_context_exceeded": 0
+      },
+      "n_transport_failures_counted": 0,
+      "would_block": 8,
+      "enforced": 0,
+      "undecidable_gate": 5,
+      "undecidable_state_unavailable": 0,
+      "replan_limit_hits": 0,
+      "agent_cost": 1.4558952,
+      "total_cost": 6.4982592,
+      "unpriced_calls": 0,
+      "n_retries": 0,
+      "slow_calls": 0,
+      "capped_calls": {
+        "agent": 0,
+        "user": 0
+      }
+    },
+    {
+      "label": "A2",
+      "condition": "A",
+      "run_name": "d24_s6_A_dev_2",
+      "n_tasks": 30,
+      "n_trials": 150,
+      "num_trials": 5,
+      "final_pass_rate": 0.8533333333333334,
+      "db_pass_rate": 0.8533333333333334,
+      "pass_hat_k": {
+        "1": 0.8533333333333334,
+        "2": 0.8033333333333333,
+        "3": 0.7666666666666667,
+        "4": 0.7333333333333333,
+        "5": 0.7
+      },
+      "n_not_scored": 0,
+      "terminations": {
+        "normal": 150,
+        "step_limit": 0,
+        "other": {}
+      },
+      "model_output_failures": {
+        "agent_empty": 0,
+        "user_empty": 0,
+        "agent_malformed": 0,
+        "user_malformed": 0,
+        "agent_context_exceeded": 0,
+        "user_context_exceeded": 0
+      },
+      "n_transport_failures_counted": 0,
+      "would_block": 7,
+      "enforced": 0,
+      "undecidable_gate": 5,
+      "undecidable_state_unavailable": 0,
+      "replan_limit_hits": 0,
+      "agent_cost": 1.430566,
+      "total_cost": 6.371546,
+      "unpriced_calls": 0,
+      "n_retries": 0,
+      "slow_calls": 0,
+      "capped_calls": {
+        "agent": 0,
+        "user": 0
+      }
+    },
+    {
+      "label": "E",
+      "condition": "E",
+      "run_name": "d25_E_dev",
+      "n_tasks": 30,
+      "n_trials": 150,
+      "num_trials": 5,
+      "final_pass_rate": 0.86,
+      "db_pass_rate": 0.8666666666666667,
+      "pass_hat_k": {
+        "1": 0.86,
+        "2": 0.81,
+        "3": 0.77,
+        "4": 0.7333333333333333,
+        "5": 0.7
+      },
+      "n_not_scored": 0,
+      "terminations": {
+        "normal": 150,
+        "step_limit": 0,
+        "other": {}
+      },
+      "model_output_failures": {
+        "agent_empty": 0,
+        "user_empty": 0,
+        "agent_malformed": 0,
+        "user_malformed": 0,
+        "agent_context_exceeded": 0,
+        "user_context_exceeded": 0
+      },
+      "n_transport_failures_counted": 0,
+      "would_block": 5,
+      "enforced": 5,
+      "undecidable_gate": 5,
+      "undecidable_state_unavailable": 0,
+      "replan_limit_hits": 0,
+      "agent_cost": 1.4590468,
+      "total_cost": 6.5261248,
+      "unpriced_calls": 0,
+      "n_retries": 0,
+      "slow_calls": 0,
+      "capped_calls": {
+        "agent": 0,
+        "user": 0
+      }
+    },
+    {
+      "label": "B",
+      "condition": "B",
+      "run_name": "d25_B_dev",
+      "n_tasks": 30,
+      "n_trials": 150,
+      "num_trials": 5,
+      "final_pass_rate": 0.8533333333333334,
+      "db_pass_rate": 0.8533333333333334,
+      "pass_hat_k": {
+        "1": 0.8533333333333334,
+        "2": 0.7866666666666667,
+        "3": 0.73,
+        "4": 0.6799999999999999,
+        "5": 0.6333333333333333
+      },
+      "n_not_scored": 0,
+      "terminations": {
+        "normal": 150,
+        "step_limit": 0,
+        "other": {}
+      },
+      "model_output_failures": {
+        "agent_empty": 0,
+        "user_empty": 0,
+        "agent_malformed": 0,
+        "user_malformed": 0,
+        "agent_context_exceeded": 0,
+        "user_context_exceeded": 0
+      },
+      "n_transport_failures_counted": 0,
+      "would_block": 6,
+      "enforced": 0,
+      "undecidable_gate": 5,
+      "undecidable_state_unavailable": 0,
+      "replan_limit_hits": 0,
+      "agent_cost": 1.5298149,
+      "total_cost": 6.6038709,
+      "unpriced_calls": 0,
+      "n_retries": 0,
+      "slow_calls": 0,
+      "capped_calls": {
+        "agent": 0,
+        "user": 0
+      }
+    }
+  ],
+  "reference": null,
+  "comparisons": [
+    {
+      "compare": "A2",
+      "baseline": "A",
+      "role": "잡음 바닥",
+      "note": "",
+      "metric": "final",
+      "diff": 0.006666666666666674,
+      "ci_low": -0.039999999999999994,
+      "ci_high": 0.046666666666666676,
+      "wins": 5,
+      "ties": 22,
+      "losses": 3,
+      "n_tasks": 30
+    },
+    {
+      "compare": "A2",
+      "baseline": "A",
+      "role": "잡음 바닥",
+      "note": "",
+      "metric": "db",
+      "diff": 0.006666666666666674,
+      "ci_low": -0.039999999999999994,
+      "ci_high": 0.046666666666666676,
+      "wins": 5,
+      "ties": 22,
+      "losses": 3,
+      "n_tasks": 30
+    },
+    {
+      "compare": "E",
+      "baseline": "A",
+      "role": "대표",
+      "note": "",
+      "metric": "final",
+      "diff": 0.01333333333333334,
+      "ci_low": -0.026666666666666665,
+      "ci_high": 0.05333333333333334,
+      "wins": 5,
+      "ties": 23,
+      "losses": 2,
+      "n_tasks": 30
+    },
+    {
+      "compare": "E",
+      "baseline": "A",
+      "role": "대표",
+      "note": "",
+      "metric": "db",
+      "diff": 0.020000000000000007,
+      "ci_low": -0.026666666666666655,
+      "ci_high": 0.06000000000000001,
+      "wins": 6,
+      "ties": 22,
+      "losses": 2,
+      "n_tasks": 30
+    },
+    {
+      "compare": "B",
+      "baseline": "A",
+      "role": "보조",
+      "note": "",
+      "metric": "final",
+      "diff": 0.006666666666666677,
+      "ci_low": -0.059999999999999984,
+      "ci_high": 0.06666666666666668,
+      "wins": 5,
+      "ties": 21,
+      "losses": 4,
+      "n_tasks": 30
+    },
+    {
+      "compare": "B",
+      "baseline": "A",
+      "role": "보조",
+      "note": "",
+      "metric": "db",
+      "diff": 0.006666666666666677,
+      "ci_low": -0.059999999999999984,
+      "ci_high": 0.06666666666666668,
+      "wins": 5,
+      "ties": 21,
+      "losses": 4,
+      "n_tasks": 30
+    },
+    {
+      "compare": "E",
+      "baseline": "B",
+      "role": "보조",
+      "note": "",
+      "metric": "final",
+      "diff": 0.006666666666666662,
+      "ci_low": -0.06000000000000001,
+      "ci_high": 0.07999999999999999,
+      "wins": 4,
+      "ties": 22,
+      "losses": 4,
+      "n_tasks": 30
+    },
+    {
+      "compare": "E",
+      "baseline": "B",
+      "role": "보조",
+      "note": "",
+      "metric": "db",
+      "diff": 0.013333333333333329,
+      "ci_low": -0.053333333333333344,
+      "ci_high": 0.08666666666666666,
+      "wins": 5,
+      "ties": 21,
+      "losses": 4,
+      "n_tasks": 30
+    }
+  ],
+  "per_gate": {
+    "baggage_no_removal": {
+      "A": {
+        "checked": 18,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 17,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 19,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 19,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    },
+    "basic_economy_no_flight_change": {
+      "A": {
+        "checked": 29,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 23,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 30,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 27,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    },
+    "cancel_eligibility": {
+      "A": {
+        "checked": 38,
+        "would_block": 1,
+        "enforced": 0,
+        "undecidable": 5
+      },
+      "A2": {
+        "checked": 40,
+        "would_block": 3,
+        "enforced": 0,
+        "undecidable": 5
+      },
+      "E": {
+        "checked": 39,
+        "would_block": 3,
+        "enforced": 3,
+        "undecidable": 5
+      },
+      "B": {
+        "checked": 39,
+        "would_block": 2,
+        "enforced": 0,
+        "undecidable": 5
+      }
+    },
+    "cancel_no_flown_segment": {
+      "A": {
+        "checked": 38,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 40,
+        "would_block": 1,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 39,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 39,
+        "would_block": 3,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    },
+    "no_cabin_change_after_flown": {
+      "A": {
+        "checked": 29,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 23,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 30,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 27,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    },
+    "passenger_limit": {
+      "A": {
+        "checked": 23,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 23,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 19,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 25,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    },
+    "payment_method_limits": {
+      "A": {
+        "checked": 23,
+        "would_block": 7,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "A2": {
+        "checked": 23,
+        "would_block": 3,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "E": {
+        "checked": 19,
+        "would_block": 2,
+        "enforced": 2,
+        "undecidable": 0
+      },
+      "B": {
+        "checked": 25,
+        "would_block": 1,
+        "enforced": 0,
+        "undecidable": 0
+      }
+    }
+  }
+}
