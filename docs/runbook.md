@@ -84,7 +84,7 @@
   - 4단계: 집중 실험 합계 약 $18을 셋으로 나눴다. 차단 뒤 재계획은 모델 호출을 늘린다.
   - 1단계: 조건 A 시행당 $0.0433 × 10에 재계획 여유를 더했다.
 - 실행은 한 번에 하나씩 한다. 끝날 때마다 확인 항목을 일지에 적고, 사용자 승인 뒤에 다음 단계로 간다.
-- 회복률 분석 스크립트는 집중 실험(4단계) 전에 별도 코드 PR로 만든다. 요약 파일의 `guard.per_trial`과 `trials`로 계산한다. 이번 문서 PR에서는 만들지 않는다.
+- 회복률 분석 스크립트는 `eval/recovery_table.py`다 (2026-12-25, 브랜치 `feat/recovery-analysis`의 PR). 요약 파일의 `guard.per_trial`과 `trials`로 계산한다. 차단 모드에서 위반 시행이 나오면 표 맨 위에 경고를 적고 종료 코드 1로 끝난다. 가드 자료가 없는 시행(`sim_id` 없음)이 있으면 표를 만들지 않는다.
 
 ### 0) 무료 확인
 
@@ -135,6 +135,14 @@
 - 재계획 한도 도달, 함께 보류된 호출, 판정 불가
 - 위반 시행 수 (0이어야 한다)
 - 결과표: E 대 A (기준 `d24_s4_A_dev`)
+- 위반 시행 수, 차단 뒤 회복률, 시도율:
+
+```
+PYTHONUTF8=1 uv run python -m eval.recovery_table \
+  --run E=results/dev/d<일>_E_dev.json \
+  --baseline A=results/dev/d24_s4_A_dev.json --baseline A2=results/dev/d24_s6_A_dev_2.json \
+  --out results/tables/d<일>_dev_E_recovery
+```
 
 ### 3) 조건 B 개발 전체
 
@@ -142,14 +150,32 @@
 - 기록 모드이므로 막았을 호출 표와 위반 시행 수(막았을 호출이 있는 시행 수)를 적는다.
 - 결과표: B 대 A, E 대 B. 사전 지정 비교는 이 단계에서 모두 나온다.
 
+위반 시행 수, 회복률, 시도율은 B와 E를 함께 넣어 낸다:
+
+```
+PYTHONUTF8=1 uv run python -m eval.recovery_table \
+  --run B=results/dev/d<일>_B_dev.json --run E=results/dev/d<일>_E_dev.json \
+  --baseline A=results/dev/d24_s4_A_dev.json --baseline A2=results/dev/d24_s6_A_dev_2.json \
+  --out results/tables/d<일>_dev_B_E_recovery
+```
+
 ### 4) 집중 실험 C, D, E
 
-- 전제: 회복률 분석 스크립트의 코드 PR이 병합되어 있어야 한다.
+- 전제: 회복률 분석 스크립트의 코드 PR이 병합되어 있어야 한다. `eval/recovery_table.py`를 더한 PR(브랜치 `feat/recovery-analysis`, 2026-12-25)이 그것이다.
 - 순서: C, D, E 한 실행씩 돌리고, 실행마다 2)의 확인 항목을 적는다.
 - 분석: 설계 문서 8절의 추가 분석 (1)-(3)을 낸다.
   - 위반 시행 수 (0이어야 한다)
   - 조건별, 과제별 회복률. 최종 보상과 DB 기준 둘 다, Clopper-Pearson 구간(참고용)과 함께.
   - 시도율과 기준선 비율의 나란한 표
+- 분석 명령 (세 실행이 모두 끝난 뒤):
+
+```
+PYTHONUTF8=1 uv run python -m eval.recovery_table \
+  --run C=results/dev/d<일>_focus_C.json --run D=results/dev/d<일>_focus_D.json --run E=results/dev/d<일>_focus_E.json \
+  --baseline A=results/dev/d24_s4_A_dev.json --baseline A2=results/dev/d24_s6_A_dev_2.json \
+  --out results/tables/d<일>_focus_C_D_E_recovery
+```
+
 - 결과 파일: 개발 집합 실행이므로 요약만 `results/`에 커밋한다 (절대 규칙 9).
 
 ## 공통 설정
