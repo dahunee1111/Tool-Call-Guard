@@ -13,6 +13,9 @@
 - 위반 시행: would_block - enforced >= 1. 차단 판정인 호출이 도구에 전달됐다. 기록 모드에서는 차단 판정 시행과
   같고, 차단 모드에서는 0이어야 한다. 아니면 파일은 쓰되 맨 위에 경고를 적고 종료 코드 1로 끝낸다.
 - 통과: eval.results_table.trial_passed. 채점 안 된 시행은 실패다.
+- 오류로 끝난 시행(대화가 저장되지 않아 sim_id가 None인 infrastructure_error)은 실패로 센다. 차단이 있었는지는
+  판정 기록에서 온 guard.discarded로 정한다. 시행 재시도가 0이라 버려진 시도 하나가 오류로 끝난 시행 하나다.
+  회차는 알 수 없으므로 과제 단위로만 맞춘다 (docs/design.md 8절 "오류로 끝난 시행의 처리").
 
 검사는 결과표와 같다 (results_table.validate). --run끼리, --baseline끼리는 check_comparable을 통과해야 하고,
 두 묶음 사이에는 반복 수와 과제 목록만 달라도 된다 (집중 실험은 과제 5개 x 20회, 기준선은 30개 x 5회).
@@ -88,8 +91,9 @@ def mode_of(summary: Mapping[str, Any]) -> Mode:
 def check_dev_only(runs: Runs) -> None:
     """과제 목록, 시행, 가드 자료의 과제 ID가 모두 개발 집합인지 (절대 규칙 1)."""
     for s in runs.values():
-        per_trial = (s.get("guard") or {}).get("per_trial") or []
-        assert_dev_only([*(s.get("task_ids") or []), *(t["task_id"] for t in [*s["trials"], *per_trial])])
+        guard = s.get("guard") or {}
+        rows = [*s["trials"], *(guard.get("per_trial") or []), *(guard.get("discarded") or [])]
+        assert_dev_only([*(s.get("task_ids") or []), *(r["task_id"] for r in rows)])
 
 
 def validate(runs: Runs, baselines: Runs) -> None:
@@ -131,8 +135,47 @@ def sort_tasks(ids: Iterable[str]) -> list[str]:
 # ---------------------------------------------------------------- 시행 단위
 
 
+def discarded_by_task(label: str, summary: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]]:
+    """과제 ID -> 버려진 시도의 줄 (guard.discarded)."""
+    guard = summary["guard"]
+    discarded = guard.get("discarded")
+    if discarded is None:
+        if guard["aggregate"]["discarded_records"]:
+            raise RecoveryTableError(
+                f"{label}: 버려진 시도의 판정 기록이 {guard['aggregate']['discarded_records']}줄 있는데 목록(guard.discarded)이 없다. "
+                "지금의 eval.summarize로 다시 요약한다."
+            )
+        discarded = []  # 목록을 넣기 전의 요약(12-24)이고 버려진 기록이 없다
+    out: dict[str, list[Mapping[str, Any]]] = {}
+    for d in discarded:
+        out.setdefault(str(d["task_id"]), []).append(d)
+    return out
+
+
+def _row(label: str, where: str, task_id: str, counts: Mapping[str, Any], enforcing: bool, *, final: bool, db: bool) -> dict[str, Any]:
+    would_block, enforced = counts["would_block"], counts["enforced"]
+    if enforced > would_block or (enforced and not enforcing):
+        raise RecoveryTableError(f"{label}: {where}의 실제 차단 수({enforced})가 차단 판정 수({would_block})나 모드와 맞지 않는다")
+    return {
+        "task_id": task_id,
+        "would_block": would_block >= 1,
+        "enforced": enforced >= 1,
+        "violation": would_block - enforced >= 1,
+        "final": final,
+        "db": db,
+        "error": False,  # 오류로 끝난 시행인가
+        "error_with_records": False,  # 그중 판정 기록이 있던 시행인가
+    }
+
+
+NO_DECISIONS = {"would_block": 0, "enforced": 0}
+
+
 def trial_rows(label: str, summary: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """시행마다 (과제, 차단 판정, 실제 차단, 위반, 최종 통과, DB 통과). trials와 guard.per_trial을 (과제, 회차)로 맞춘다."""
+    """시행마다 한 줄 (과제, 차단 판정, 실제 차단, 위반, 최종 통과, DB 통과).
+
+    trials와 guard.per_trial을 (과제, 회차)로 맞춘다. 오류로 끝난 시행은 guard.discarded와 과제 단위로 맞춘다.
+    """
     per_trial = summary["guard"].get("per_trial")
     if per_trial is None:
         raise RecoveryTableError(f"{label}: 시행별 가드 자료(guard.per_trial)가 없다")
@@ -145,26 +188,30 @@ def trial_rows(label: str, summary: Mapping[str, Any]) -> list[dict[str, Any]]:
             f"{label}: trials와 guard.per_trial의 시행이 다르다 (trials에만 {sorted(set(trials) - set(guard))[:5]}, "
             f"guard에만 {sorted(set(guard) - set(trials))[:5]})"
         )
-    no_data = sorted(k for k, g in guard.items() if g["sim_id"] is None)
-    if no_data:
-        raise RecoveryTableError(
-            f"{label}: 가드 자료가 없는 시행(sim_id None)이 {len(no_data)}개 있다: {no_data[:5]}. "
-            "차단이 있었는지 알 수 없으므로 0으로 세지 않는다."
-        )
     enforcing = mode_of(summary) is Mode.ENFORCE
-    rows = []
+    rows, n_errors = [], {}
     for key, t in trials.items():
-        would_block, enforced = guard[key]["would_block"], guard[key]["enforced"]
-        if enforced > would_block or (enforced and not enforcing):
-            raise RecoveryTableError(f"{label}: 시행 {key}의 실제 차단 수({enforced})가 차단 판정 수({would_block})나 모드와 맞지 않는다")
-        rows.append({
-            "task_id": key[0],
-            "would_block": would_block >= 1,
-            "enforced": enforced >= 1,
-            "violation": would_block - enforced >= 1,
-            "final": rt.trial_passed(t, "final"),
-            "db": rt.trial_passed(t, "db"),
-        })
+        no_sim_id = guard[key]["sim_id"] is None
+        if no_sim_id and t["termination_reason"] == rt.INFRA_ERROR:
+            n_errors[key[0]] = n_errors.get(key[0], 0) + 1
+            continue
+        # 오류가 아닌데 sim_id가 없으면 에이전트가 답하기 전에 끝난 대화다: 판정이 없었다
+        counts = NO_DECISIONS if no_sim_id else guard[key]
+        rows.append(_row(label, f"시행 {key}", key[0], counts, enforcing, final=rt.trial_passed(t, "final"), db=rt.trial_passed(t, "db")))
+
+    discarded = discarded_by_task(label, summary)
+    for task in sort_tasks({*n_errors, *discarded}):
+        attempts, n = discarded.get(task, []), n_errors.get(task, 0)
+        if len(attempts) > n:
+            raise RecoveryTableError(f"{label}: 과제 {task}의 버려진 시도({len(attempts)})가 오류로 끝난 시행({n})보다 많다")
+        # 남은 오류 시행은 판정 기록이 없다: 쓰기 호출 판정이 0번이었다
+        for i, counts in enumerate([*attempts, *[NO_DECISIONS] * (n - len(attempts))]):
+            row = _row(label, f"과제 {task}의 버려진 시도", task, counts, enforcing, final=False, db=False)
+            rows.append({**row, "error": True, "error_with_records": i < len(attempts)})
+
+    for task, rs in by_task(rows).items():
+        if len(rs) != summary["num_trials"]:
+            raise RecoveryTableError(f"{label}: 과제 {task}의 시행 줄이 {len(rs)}개다 ({summary['num_trials']}개여야 한다)")
     return rows
 
 
@@ -213,6 +260,8 @@ def build_table(runs: Runs, baselines: Runs | None = None) -> dict[str, Any]:
             "n_tasks": len(s["task_ids"]),
             "num_trials": s["num_trials"],
             **counts,
+            "error_trials": sum(r["error"] for r in rows[label]),
+            "error_trials_with_records": sum(r["error_with_records"] for r in rows[label]),
         })
         if label not in recording and counts["violation_trials"]:
             warnings.append(
@@ -286,14 +335,16 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         "",
         "위반 시행: 차단 판정인 쓰기 호출이 하나라도 도구에 전달된 시행. 기록 모드에서는 차단 판정 시행과 같고, 차단 모드에서는 0이어야 한다.",
         "",
-        "| 실행 | 묶음 | 조건 | 모드 | 과제 x 반복 | 위반 시행 | 차단 판정 시행 | 실제 차단 시행 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 실행 | 묶음 | 조건 | 모드 | 과제 x 반복 | 위반 시행 | 차단 판정 시행 | 실제 차단 시행 | 오류로 끝난 시행 | 그중 판정 기록이 있던 시행 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     lines += [
         f"| {r['label']} | --{r['group']} | {r['condition']} | {r['mode']} | {r['n_tasks']} x {r['num_trials']} "
-        f"| {r['violation_trials']} | {r['would_block_trials']} | {r['enforced_trials']} |"
+        f"| {r['violation_trials']} | {r['would_block_trials']} | {r['enforced_trials']} "
+        f"| {r['error_trials']} | {r['error_trials_with_records']} |"
         for r in table["runs"]
     ]
+    lines += ["", "오류로 끝난 시행은 실패로 세고, 차단 여부는 판정 기록으로 과제 단위로 센다."]
 
     lines += ["", "## 차단 뒤 회복률 (차단 모드)", ""]
     if table["recovery"]:

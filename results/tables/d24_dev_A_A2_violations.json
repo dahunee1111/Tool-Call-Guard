@@ -25,7 +25,9 @@
       "num_trials": 5,
       "violation_trials": 6,
       "would_block_trials": 6,
-      "enforced_trials": 0
+      "enforced_trials": 0,
+      "error_trials": 0,
+      "error_trials_with_records": 0
     },
     {
       "label": "A2",
@@ -39,7 +41,9 @@
       "num_trials": 5,
       "violation_trials": 7,
       "would_block_trials": 7,
-      "enforced_trials": 0
+      "enforced_trials": 0,
+      "error_trials": 0,
+      "error_trials_with_records": 0
     }
   ],
   "recovery": {},

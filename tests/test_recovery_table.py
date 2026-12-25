@@ -15,19 +15,25 @@ ROOT = Path(__file__).resolve().parents[1]
 DEV = ROOT / "results" / "dev"
 
 
-def run(condition, tasks, *, name=None, **overrides):
-    """tasks: 과제 ID -> 시행 목록. 시행은 (결과 기호, 차단 판정 수, 실제 차단 수). 기호는 test_results_table 참고."""
+def run(condition, tasks, *, name=None, discarded=(), **overrides):
+    """tasks: 과제 ID -> 시행 목록. 시행은 (결과 기호, 차단 판정 수, 실제 차단 수). 기호는 test_results_table 참고.
+
+    기호 "X"(에이전트 빈 응답)는 오류로 끝난 시행이라 sim_id가 없다. discarded: 버려진 시도의 (과제, 차단 판정 수, 실제 차단 수).
+    """
     name = name or f"run_{condition}"
     s = summary(condition, {t: "".join(code for code, *_ in trials) for t, trials in tasks.items()}, name=name, source_sha256=name)
     s["guard"]["per_trial"] = [
-        {"task_id": t, "trial": i, "sim_id": f"{name}-{t}-{i}", "would_block": wb, "enforced": en}
-        for t, trials in tasks.items() for i, (_, wb, en) in enumerate(trials)
+        {"task_id": t, "trial": i, "sim_id": None if code == "X" else f"{name}-{t}-{i}", "would_block": wb, "enforced": en}
+        for t, trials in tasks.items() for i, (code, wb, en) in enumerate(trials)
     ]
+    s["guard"]["discarded"] = [{"task_id": t, "sim_id": f"dead-{i}", "would_block": wb, "enforced": en} for i, (t, wb, en) in enumerate(discarded)]
+    s["guard"]["aggregate"]["discarded_records"] = len(discarded)
     s.update(overrides)
     return s
 
 
 NONE = ("P", 0, 0)
+ERROR = ("X", 0, 0)
 RECORD = {"1": [("F", 1, 0), NONE, NONE], "9": [("D", 2, 0), ("P", 1, 0), NONE], "14": [NONE, NONE, NONE]}
 ENFORCE = {"1": [("P", 1, 1), ("D", 2, 2), ("U", 1, 1)], "9": [("F", 1, 1), NONE, NONE], "14": [NONE, NONE, NONE]}
 
@@ -112,6 +118,52 @@ def test_tasks_with_zero_in_every_column_are_collected_in_one_line():
     assert "모든 열이 0인 과제: 14." in md and "\n| 14 |" not in md
 
 
+# ------------------------------------------------ 오류로 끝난 시행 (사용자 결정 2026-12-25)
+
+
+def error_columns(table):
+    return [(r["error_trials"], r["error_trials_with_records"]) for r in table["runs"]]
+
+
+def test_error_after_a_real_block_is_a_failed_recovery_and_error_without_records_is_no_block():
+    # 과제 1: 막힌 뒤 통과, 막힌 뒤 오류, 판정 전에 오류
+    table = rec.build_table({"E": run("E", {"1": [("P", 1, 1), ERROR, ERROR]}, discarded=[("1", 2, 2)])})
+    cell = table["recovery"]["E"]["by_task"]["1"]
+    assert (cell["n"], cell["final"]["passed"], cell["db"]["passed"]) == (2, 1, 1)
+    assert table["attempts"]["1"]["runs"]["E"] == {"would_block_trials": 2, "n_trials": 3}
+    assert error_columns(table) == [(2, 1)] and table["runs"][0]["violation_trials"] == 0 and table["warnings"] == []
+    md = rec.format_markdown(table)
+    assert "| E | --run | E | 차단 | 1 x 3 | 0 | 2 | 2 | 2 | 1 |" in md
+    assert "오류로 끝난 시행은 실패로 세고, 차단 여부는 판정 기록으로 과제 단위로 센다." in md
+
+
+def test_record_mode_error_after_a_would_block_call_is_a_violation_and_in_the_reference():
+    table = rec.build_table({"A": run("A", {"1": [("F", 1, 0), ERROR, NONE]}, discarded=[("1", 1, 0)])})
+    assert table["runs"][0]["violation_trials"] == 2
+    total = table["reference"]["runs"]["A"]["total"]
+    assert (total["n"], total["final"]["passed"], total["db"]["passed"]) == (2, 0, 0)
+
+
+def test_violation_in_a_discarded_attempt_of_enforce_mode_is_warned():
+    table = rec.build_table({"E": run("E", {"1": [ERROR, NONE]}, discarded=[("1", 2, 1)])})
+    assert table["runs"][0]["violation_trials"] == 1 and len(table["warnings"]) == 1
+
+
+def test_trial_without_sim_id_that_is_not_an_error_keeps_its_result_and_has_no_blocks():
+    s = run("E", {"1": [NONE, ("F", 0, 0)]})
+    for g in s["guard"]["per_trial"]:
+        g["sim_id"] = None
+    assert [(r["would_block"], r["final"], r["error"]) for r in rec.trial_rows("E", s)] == [(False, True, False), (False, False, False)]
+
+
+def test_every_task_keeps_num_trials_rows():
+    s = run("E", {"1": [ERROR, ERROR, NONE], "9": [ERROR, ("F", 1, 1), NONE]}, discarded=[("1", 1, 1), ("9", 0, 0)])
+    assert {t: len(rs) for t, rs in rec.by_task(rec.trial_rows("E", s)).items()} == {"1": 3, "9": 3}
+    s["num_trials"] = 4
+    with pytest.raises(rec.RecoveryTableError, match="4개여야"):
+        rec.trial_rows("E", s)
+
+
 # ------------------------------------------------ 거부
 
 
@@ -130,17 +182,27 @@ def test_mismatched_trials_and_guard_data_are_refused():
         rec.build_table({"E": s})
 
 
-def test_trial_without_guard_data_is_refused_instead_of_counted_as_zero():
-    s = run("E", ENFORCE)
-    s["guard"]["per_trial"][-1]["sim_id"] = None
-    with pytest.raises(rec.RecoveryTableError, match="sim_id None"):
+def test_more_discarded_attempts_than_error_trials_is_refused():
+    for discarded in ([("1", 1, 1)] * 2, [("9", 1, 1)]):  # 과제 1의 오류 시행은 하나, 과제 9는 없다
+        with pytest.raises(rec.RecoveryTableError, match="오류로 끝난 시행.*보다 많다"):
+            rec.build_table({"E": run("E", {"1": [ERROR, NONE], "9": [NONE, NONE]}, discarded=discarded)})
+
+
+def test_discarded_records_without_the_list_need_a_new_summary():
+    s = run("E", {"1": [ERROR, NONE]}, discarded=[("1", 1, 1)])
+    del s["guard"]["discarded"]
+    with pytest.raises(rec.RecoveryTableError, match="다시 요약한다"):
         rec.build_table({"E": s})
+    s["guard"]["aggregate"]["discarded_records"] = 0  # 12-24 요약: 목록이 없고 버려진 기록도 없다
+    assert rec.build_table({"E": s})["runs"][0]["error_trials"] == 1
 
 
 @pytest.mark.parametrize("condition, counts", [("A", (1, 1)), ("E", (1, 2))])
 def test_impossible_enforced_counts_are_refused(condition, counts):
     with pytest.raises(rec.RecoveryTableError, match="맞지 않는다"):
         rec.build_table({"X": run(condition, {"1": [("P", *counts)]})})
+    with pytest.raises(rec.RecoveryTableError, match="맞지 않는다"):
+        rec.build_table({"X": run(condition, {"1": [ERROR]}, discarded=[("1", *counts)])})
 
 
 def test_incomparable_runs_are_refused_within_and_between_groups():
@@ -189,6 +251,8 @@ def test_test_set_task_is_refused_without_output(tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         rec.main([*write(tmp_path, E=s), "--out", str(tmp_path / "t")])
     assert e.value.code == 1 and outputs(tmp_path / "t") == [] and capsys.readouterr().out == ""
+    with pytest.raises(TestSetLeakError):  # 버려진 시도의 과제도 본다
+        rec.build_table({"E": run("E", {"1": [ERROR]}, discarded=[(load_split().test[0], 1, 1)])})
 
 
 # ------------------------------------------------ 커밋된 기준선 (조건 B-E의 결과를 보기 전에 센 값)
@@ -197,6 +261,7 @@ def test_test_set_task_is_refused_without_output(tmp_path, capsys):
 def test_committed_baseline_values():
     table = rec.build_table({"A": rt.load_summary(DEV / "d24_s4_A_dev.json"), "A2": rt.load_summary(DEV / "d24_s6_A_dev_2.json")})
     assert [(r["violation_trials"], r["enforced_trials"]) for r in table["runs"]] == [(6, 0), (7, 0)]
+    assert error_columns(table) == [(0, 0), (0, 0)]
     (total,) = table["reference"]["totals"]
     assert (total["n"], total["final"]["passed"], total["db"]["passed"]) == (13, 0, 0)
     assert total["final"]["ci_low"] == 0 and round(total["final"]["ci_high"], 3) == 0.247

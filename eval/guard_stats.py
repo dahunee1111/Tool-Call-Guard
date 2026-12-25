@@ -4,7 +4,8 @@
 - 우리 에이전트는 넘기는 메시지의 raw_data["tool_call_guard"]에 sim_id를 넣는다.
 - τ²-bench가 API 장애로 시행을 재시도하면 에이전트를 새로 만든다 (새 sim_id). 끊긴 시도의 판정
   기록은 파일에 남지만 결과 파일에는 그 sim_id가 없다. 그래서 결과 파일에 남은 sim_id의 기록만
-  집계하고, 버려진 시도의 기록 수는 따로 보고한다.
+  집계하고, 버려진 시도의 기록 수는 따로 보고한다. 버려진 시도마다 한 줄(discarded)도 남긴다: 시행 재시도가
+  0이면 버려진 시도 하나가 오류로 끝난 시행 하나다 (eval/recovery_table.py가 쓴다).
 - 시행 번호도 결과 파일에서 sim_id로 찾는다 (τ²-bench는 에이전트에게 시행 번호를 주지 않는다).
 """
 
@@ -44,7 +45,8 @@ def sim_id_of(sim: SimulationRun) -> str | None:
     return ids.pop()
 
 
-def _trial_counts(records: list[DecisionRecord], guard_data: list[dict[str, Any]]) -> dict[str, int]:
+def _record_counts(records: list[DecisionRecord]) -> dict[str, int]:
+    """판정 기록만으로 셀 수 있는 수. 대화가 남지 않은 시도에도 쓴다."""
     blocks = Counter(r.call_fingerprint for r in records if r.would_block)
     undecidable = Counter(
         g.get("undecidable_source") or "gate" for r in records for g in r.gate_results if g["outcome"] == "undecidable"
@@ -57,6 +59,12 @@ def _trial_counts(records: list[DecisionRecord], guard_data: list[dict[str, Any]
         "withheld": sum(r.withheld for r in records),
         "undecidable_gate": undecidable["gate"],
         "undecidable_state_unavailable": undecidable["state_unavailable"],
+    }
+
+
+def _trial_counts(records: list[DecisionRecord], guard_data: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        **_record_counts(records),
         "replan_limit_hits": sum(bool(d.get("replan_limit_hit")) for d in guard_data),
         "co_blocked_replies": sum(int(d.get("co_blocked_replies", 0)) for d in guard_data),
         "replans": sum(int(d.get("replans", 0)) for d in guard_data),
@@ -146,6 +154,12 @@ def guard_stats(
         counts = _trial_counts(used.get(sid, []) if sid else [], _guard_data(sim))
         per_trial.append({"task_id": str(sim.task_id), "trial": sim.trial, "sim_id": sid, **counts})
 
+    # 버려진 시도마다 한 줄. 메시지가 없으므로 메시지에서 나오는 수(replans 등)는 넣지 않는다 (모르는 값이다).
+    by_sim: dict[str, list[DecisionRecord]] = {}
+    for r in discarded:
+        by_sim.setdefault(r.sim_id, []).append(r)
+    discarded_rows = [{"sim_id": sid, "task_id": rs[0].task_id, **_record_counts(rs)} for sid, rs in by_sim.items()]
+
     # 4) 조건 합계
     keys = [k for k in per_trial[0] if k not in ("task_id", "trial", "sim_id")] if per_trial else []
     totals = {k: sum(t[k] for t in per_trial) for k in keys}
@@ -157,8 +171,8 @@ def guard_stats(
         "n_trials_with_no_tools_violation": sum(t["no_tools_violations"] > 0 for t in per_trial),
         "n_trials_with_fallback_text": sum(t["fallback_texts"] > 0 for t in per_trial),
         "discarded_records": len(discarded),
-        "discarded_sim_ids": len({r.sim_id for r in discarded}),
+        "discarded_sim_ids": len(discarded_rows),
         # 결과 파일에 남은 시행의 판정 기록만 센다 (끊긴 시도의 기록은 뺀다)
         "per_gate": per_gate_counts(r for rs in used.values() for r in rs),
     }
-    return {"run_name": run_name, "per_trial": per_trial, "aggregate": aggregate}
+    return {"run_name": run_name, "per_trial": per_trial, "discarded": discarded_rows, "aggregate": aggregate}
