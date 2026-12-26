@@ -1740,3 +1740,13 @@ This tool call was blocked by a policy check and was not executed.
 
 - 이 PR을 병합한 뒤 `pre-test-freeze` 태그를 붙인다.
 - 12-27에 시험 집합 ID 함수를 추가하고 최종 측정을 한다.
+
+### PR #42 병합 뒤 (무료)
+
+- 태그: `pre-test-freeze`를 PR #42의 병합 커밋 `3e2c2f8411d150e84d9fb19b22c6b095f5d9e084`에 붙이고 push했다. 그 커밋에서 테스트 740개가 통과했고 측정 코드 해시는 `726bdde5…`다.
+- 시험 집합을 여는 코드 PR (브랜치 `feat/final-test-split`). 태그 뒤에 만들었다. 병합은 12-27 최종 측정 직전에 사용자가 한다.
+  - 시험 집합은 `--final-test`와 `--task-split-name test`를 함께 줄 때만 열린다. 설정과 코드가 동결 값(`eval/frozen.py`)과 다르면 거부한다.
+  - 요약, 결과표, 회복률 표, 정답 행동 재생의 계산은 바꾸지 않았다. 표에는 과제 분할 이름 한 줄이 늘었다.
+  - 회복률 표는 시험 집합 과제가 있으면 모두 거부했는데, 이제 개발과 시험이 섞일 때만 거부한다. 기존 테스트 하나를 이에 맞게 고쳤다.
+  - 측정 코드, `uv.lock`, `docs/pre-test-freeze.md`는 바꾸지 않았다.
+- 유료 실행은 없다. 누적은 $46.3850 그대로다. 최종 측정 명령은 dry-run만 했다.

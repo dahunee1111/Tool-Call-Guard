@@ -11,24 +11,34 @@ StateFailurePolicy.RAISE, 측정과 같은 상태 읽기 경로)를 돌린다. �
 이 검사는 정답 행동을 잘못 막지 않는지(오탐)만 본다. 위반을 막는지는 게이트 단위 테스트가 본다.
 게이트를 만드는 근거로 정답을 쓰지 않는다 (CLAUDE.md 게이트 설계 원칙).
 
-시험 집합: 과제는 τ²-bench get_tasks("train")으로 받는다. 우리 코드는 시험 과제를 읽지도 출력하지도
+시험 집합: 기본 동작은 과제를 τ²-bench get_tasks("train")으로 받는다. 우리 코드는 시험 과제를 읽지도 출력하지도
 저장하지도 않는다. τ²-bench가 내부에서 tasks.json 전체를 메모리에 올린 뒤 ID로 거르는 것은 tau2 run과 같다.
 
-    PYTHONUTF8=1 uv run python -m eval.gold_replay
+--final-test: 최종 측정이 끝난 뒤 시험 집합 20개로 같은 검사를 한다 (docs/pre-test-freeze.md (마) 2번).
+results/final에 조건 A, E, B의 요약이 모두 있어야 시험 과제를 읽는다. 수를 보고할 뿐이고, 이 결과로 게이트를 고치지 않는다.
+
+    PYTHONUTF8=1 uv run python -m eval.gold_replay [--final-test]
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable
 
+from eval import frozen
 from eval.run_tau2 import build_registry
-from eval.splits import assert_dev_only, dev_task_ids
+from eval.splits import REPO_ROOT, SPLIT_NAMES, TEST, SplitError, assert_dev_only, dev_task_ids, split_of, test_task_ids
 from tool_call_guard.airline.gates.common import MALFORMED_ARGUMENTS
 
 # (과제 ID, 정답 행동 순번(0부터), 게이트 ID). 하나씩 사용자 승인을 받아 넣는다. 승인 기록은 docs/limitations.md.
 KNOWN_CONFLICTS: frozenset[tuple[str, int, str]] = frozenset()
+
+
+FINAL_DIR = REPO_ROOT / "results" / "final"
 
 
 class GoldReplayError(Exception):
@@ -91,6 +101,34 @@ def load_dev_tasks() -> list[Any]:
     return tasks
 
 
+def missing_final_conditions(final_dir: Path = FINAL_DIR) -> list[str]:
+    """최종 측정 요약이 아직 없는 조건. 이름, 조건, 측정 표시, 시험 집합 20개를 모두 본다."""
+    done = set()
+    for path in sorted(final_dir.glob("*.json")):
+        s = json.loads(path.read_text(encoding="utf-8"))
+        condition = str(s.get("condition"))
+        if (
+            condition in frozen.CONDITIONS and frozen.is_run_name(path.stem, condition) and s.get("run_name") == path.stem
+            and s.get("measurement") is True and {str(i) for i in s.get("task_ids") or []} == set(test_task_ids())
+        ):
+            done.add(condition)
+    return [c for c in frozen.CONDITIONS if c not in done]
+
+
+def load_final_tasks(final_dir: Path = FINAL_DIR) -> list[Any]:
+    """시험 집합 과제 20개. 최종 측정의 요약 셋이 모두 있을 때만 읽는다."""
+    missing = missing_final_conditions(final_dir)
+    if missing:
+        raise GoldReplayError(f"최종 측정이 끝나지 않아 시험 과제를 읽지 않는다. 요약이 없는 조건: {', '.join(missing)} ({final_dir})")
+    from tau2.domains.airline.environment import get_tasks
+
+    tasks = get_tasks(TEST)
+    ids = [str(t.id) for t in tasks]
+    if split_of(ids) != TEST or sorted(ids) != sorted(test_task_ids()):
+        raise GoldReplayError("get_tasks('test')의 과제가 공식 분할의 시험 집합과 다르다")
+    return tasks
+
+
 def replay_task(task: Any, registry: Any, db: Any = None) -> tuple[list[ReplayedCall], str]:
     """과제 하나의 정답 행동을 실행한다. (게이트를 거친 쓰기 호출, 끝난 뒤 DB 해시)를 돌려준다.
 
@@ -130,12 +168,15 @@ def replay_task(task: Any, registry: Any, db: Any = None) -> tuple[list[Replayed
 
 
 def replay_dev_set(registry: Any = None) -> ReplayReport:
+    return replay_tasks(load_dev_tasks(), registry)
+
+
+def replay_tasks(tasks: list[Any], registry: Any = None) -> ReplayReport:
     from tau2.domains.airline.data_model import FlightDB
     from tau2.domains.airline.utils import AIRLINE_DB_PATH
 
     registry = build_registry() if registry is None else registry
     db = FlightDB.load(AIRLINE_DB_PATH)  # 한 번 읽고 과제마다 깊은 복사 (get_environment가 복사한다)
-    tasks = load_dev_tasks()
     report = ReplayReport(n_tasks=len(tasks), gate_set_fingerprint=registry.fingerprint())
     for task in tasks:
         calls, _ = replay_task(task, registry, db)
@@ -143,11 +184,35 @@ def replay_dev_set(registry: Any = None) -> ReplayReport:
     return report
 
 
+def print_final(report: ReplayReport) -> None:
+    malformed = report.malformed_argument_undecidables()
+    print(f"{SPLIT_NAMES[TEST]} {report.n_tasks}개 과제, 게이트를 거친 쓰기 호출 {len(report.calls)}개")
+    print(f"게이트 묶음 지문 {report.gate_set_fingerprint}")
+    print(f"막았을 호출 {sum(bool(c.blocking_gates) for c in report.calls)}개, 인자 형식 이상 {len(malformed)}건, 판정 불가 {len(report.undecidable())}건")
+    for c in report.calls:
+        if c.blocking_gates or c.undecidable_gates or c.tool_error:
+            print(f"  과제 {c.task_id} #{c.index} {c.tool_name}: 막음 {list(c.blocking_gates)}"
+                  f" 판정 불가 {list(c.undecidable_gates)} 도구 오류 {c.tool_error}")
+    for m in malformed:
+        print(f"인자를 잘못 읽은 판정 불가: {m}")
+    print("이 결과로 게이트를 고치지 않는다 (docs/pre-test-freeze.md (마)).")
+
+
 def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="정답 행동 재생 검사 (모델 호출 없음)")
+    parser.add_argument("--final-test", action="store_true", help="시험 집합 20개로 한다. results/final에 A, E, B 요약이 모두 있어야 한다.")
+    opts = parser.parse_args(argv)
     from loguru import logger
 
     logger.remove()  # τ²-bench 도구가 남기는 정보 로그를 끈다 (도구 오류는 report에 따로 남는다)
     logger.add(sys.stderr, level="ERROR")
+    if opts.final_test:
+        try:
+            tasks = load_final_tasks()
+        except (GoldReplayError, SplitError) as e:
+            parser.exit(1, f"재생 거부: {e}\n")
+        print_final(replay_tasks(tasks))
+        return 0
     report = replay_dev_set()
     print(f"개발 집합 {report.n_tasks}개 과제, 게이트를 거친 쓰기 호출 {len(report.calls)}개")
     print(f"게이트 묶음 지문 {report.gate_set_fingerprint}")

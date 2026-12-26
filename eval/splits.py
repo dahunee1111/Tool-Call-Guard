@@ -3,8 +3,8 @@
 규칙 (CLAUDE.md 절대 규칙 1, 7):
 - 개발 집합 = train 30개, 시험 집합 = test 20개.
 - 이 모듈은 `split_tasks.json`(ID 목록)만 연다. 과제 내용이 든 `tasks.json`은 열지 않는다.
-- 시험 집합 ID는 "섞이지 않았는지" 확인하는 데만 쓴다. 시험 집합 ID를 돌려주는 함수는
-  21일차(시험 집합 동결 절차 뒤)에 추가한다.
+- 개발 실행에서는 시험 집합 ID를 "섞이지 않았는지" 확인하는 데만 쓴다 (assert_dev_only, dev_task_ids).
+- 시험 집합 ID를 돌려주는 test_task_ids는 동결 태그(pre-test-freeze) 뒤에 추가했다. 최종 측정(--final-test)에서만 쓴다.
 """
 
 from __future__ import annotations
@@ -20,6 +20,9 @@ SPLIT_PATH = (
 )
 EXPECTED_TRAIN_COUNT = 30
 EXPECTED_TEST_COUNT = 20
+TRAIN = "train"
+TEST = "test"
+SPLIT_NAMES = {TRAIN: "개발 집합 (train)", TEST: "시험 집합 (test)"}
 
 
 class SplitError(Exception):
@@ -27,7 +30,7 @@ class SplitError(Exception):
 
 
 class TestSetLeakError(SplitError):
-    """개발 실행에 시험 집합 과제 ID가 섞였다."""
+    """개발 실행에 시험 집합 과제 ID가 섞였다. 또는 한 표에 두 집합이 섞였다."""
 
     __test__ = False  # pytest가 이름 때문에 테스트 클래스로 착각하지 않게 한다.
 
@@ -93,3 +96,28 @@ def dev_task_ids(requested: Iterable[str] | None = None, split: Split | None = N
         raise SplitError(f"과제 ID가 중복됐다: {ids}")
     assert_dev_only(ids, split)
     return ids
+
+
+def test_task_ids(split: Split | None = None) -> list[str]:
+    """최종 측정에 쓸 시험 집합 과제 ID 20개 (분할 파일 순서). 개발 실행에는 쓰지 않는다."""
+    return list((split or load_split()).test)
+
+
+test_task_ids.__test__ = False  # pytest가 이름 때문에 테스트 함수로 착각하지 않게 한다.
+
+
+def split_of(task_ids: Iterable[str], split: Split | None = None) -> str:
+    """과제 ID들이 속한 분할 이름(TRAIN 또는 TEST). 두 집합이 섞였거나 모르는 ID가 있으면 예외를 던진다."""
+    split = split or load_split()
+    ids = {str(task_id) for task_id in task_ids}
+    if not ids:
+        raise SplitError("과제 ID 목록이 비어 있다")
+    unknown = sorted(ids - set(split.train) - set(split.test))
+    if unknown:
+        raise UnknownTaskError(f"개발 집합에도 시험 집합에도 없는 과제 ID: {unknown}")
+    in_test = sorted(ids & set(split.test))
+    if not in_test:
+        return TRAIN
+    if len(in_test) < len(ids):
+        raise TestSetLeakError(f"개발 집합과 시험 집합의 과제가 섞였다. 시험 집합 과제: {in_test}")
+    return TEST

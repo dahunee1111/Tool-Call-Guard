@@ -52,14 +52,14 @@ def summary(condition, outcomes, *, name=None, **overrides):
     return s
 
 
-BASE = {"1": "PPF", "2": "FFF", "3": "PPP", "4": "DFU"}
+BASE = {"1": "PPF", "5": "FFF", "3": "PPP", "4": "DFU"}
 
 
 # ------------------------------------------------ 통과율과 pass^k
 
 
 def test_pass_rate_averages_within_task_first_and_unscored_is_failure():
-    s = summary("A", {"1": "PPF", "2": "FFF", "3": "PPP", "4": "DFU"})
+    s = summary("A", {"1": "PPF", "5": "FFF", "3": "PPP", "4": "DFU"})
     # 과제 통과율 2/3, 0, 1, 0 -> 평균 5/12. DB: 2/3, 0, 1, 1/3 -> 2/4
     assert isclose(rt.pass_rate(s, "final"), (2 / 3 + 0 + 1 + 0) / 4)
     assert isclose(rt.pass_rate(s, "db"), (2 / 3 + 0 + 1 + 1 / 3) / 4)
@@ -67,14 +67,14 @@ def test_pass_rate_averages_within_task_first_and_unscored_is_failure():
 
 def test_task_mean_first_differs_from_pooled_trials_when_trial_counts_differ():
     # 과제 안에서 먼저 평균한다는 정의를 고정한다 (반복 수가 같으면 전체 시행 평균과 같다)
-    s = summary("A", {"1": "PPP", "2": "FFF"})
+    s = summary("A", {"1": "PPP", "5": "FFF"})
     assert rt.pass_rate(s, "final") == 0.5
     s["trials"] = s["trials"][:3] + s["trials"][3:4]  # 과제 2를 1번만 (완결성 검사는 따로)
     assert rt.pass_rate(s, "final") == 0.5  # 과제 평균 (1 + 0) / 2. 시행 평균이면 3/4
 
 
 def test_pass_hat_k_matches_the_tau2_definition():
-    s = summary("A", {"1": "PPF", "2": "PPP"})
+    s = summary("A", {"1": "PPF", "5": "PPP"})
     assert isclose(rt.pass_hat_k(s, 1), (2 / 3 + 1) / 2)
     assert isclose(rt.pass_hat_k(s, 2), (1 / 3 + 1) / 2)
     assert isclose(rt.pass_hat_k(s, 3), (0 + 1) / 2)
@@ -109,7 +109,7 @@ def test_percentile_is_linear_interpolation():
 
 
 def test_compare_counts_wins_ties_losses_per_task():
-    x = summary("E", {"1": "PPP", "2": "FFF", "3": "PFF", "4": "DFU"})
+    x = summary("E", {"1": "PPP", "5": "FFF", "3": "PFF", "4": "DFU"})
     c = rt.compare(x, summary("A", BASE), "final")
     # 과제별 차이: 1/3, 0, -2/3, 0
     assert (c["wins"], c["ties"], c["losses"]) == (1, 2, 1)
@@ -120,7 +120,7 @@ def test_compare_counts_wins_ties_losses_per_task():
 
 
 def runs(**extra):
-    return {"A": summary("A", BASE), "E": summary("E", {"1": "PPP", "2": "PFF", "3": "PPP", "4": "PFF"}), **extra}
+    return {"A": summary("A", BASE), "E": summary("E", {"1": "PPP", "5": "PFF", "3": "PPP", "4": "PFF"}), **extra}
 
 
 def test_incomparable_runs_are_refused():
@@ -142,7 +142,7 @@ def test_missing_or_duplicated_trials_are_refused():
 
 
 def test_infrastructure_error_refuses_the_run_unless_explicitly_allowed():
-    r = runs(C=summary("C", {"1": "PPI", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    r = runs(C=summary("C", {"1": "PPI", "5": "FFF", "3": "PPP", "4": "FFF"}))
     with pytest.raises(rt.ResultsTableError, match="새 이름으로 다시"):
         rt.build_table(r, baseline="A")
     table = rt.build_table(r, baseline="A", allow_infra_failure=frozenset({"C"}))
@@ -154,7 +154,7 @@ def test_infrastructure_error_refuses_the_run_unless_explicitly_allowed():
 
 def test_model_output_failures_count_as_failures_and_keep_the_run():
     """원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 모델 출력 실패로 실행을 버리지 않는다."""
-    r = runs(C=summary("C", {"1": "PPX", "2": "YFF", "3": "PPP", "4": "MCF"}))
+    r = runs(C=summary("C", {"1": "PPX", "5": "YFF", "3": "PPP", "4": "MCF"}))
     table = rt.build_table(r, baseline="A")  # --allow-infra-failure 없이 받는다
     row = next(x for x in table["rows"] if x["label"] == "C")
     assert row["model_output_failures"] == {"agent_empty": 1, "user_empty": 1, "agent_malformed": 1, "user_malformed": 0,
@@ -166,10 +166,10 @@ def test_model_output_failures_count_as_failures_and_keep_the_run():
 
 def test_terminations_are_shown_per_run_and_reference():
     """"채점 안 됨"이 단계 한도인지 다른 사유인지 표로 알 수 있어야 한다 (docs/design.md 8절)."""
-    r = runs(C=summary("C", {"1": "PPX", "2": "UUF", "3": "PPP", "4": "DFU"}))
+    r = runs(C=summary("C", {"1": "PPX", "5": "UUF", "3": "PPP", "4": "DFU"}))
     r["C"]["trials"][0]["termination_reason"] = "agent_stop"  # 에이전트가 끝낸 것도 정상 종료다
     r["C"]["trials"][-1]["termination_reason"] = "too_many_errors"
-    ref = summary("tau2_llm_agent", {"1": "PPX", "2": "UFF", "3": "PPP", "4": "DFU"}, guard=None)
+    ref = summary("tau2_llm_agent", {"1": "PPX", "5": "UFF", "3": "PPP", "4": "DFU"}, guard=None)
     table = rt.build_table(r, baseline="A", reference=ref)
     row = next(x for x in table["rows"] if x["label"] == "C")
     assert row["terminations"] == {"normal": 8, "step_limit": 2, "other": {"infrastructure_error": 1, "too_many_errors": 1}}
@@ -198,7 +198,7 @@ def test_condition_table_is_split_into_results_and_guard_operations():
 
 
 def test_allowing_transport_failures_does_not_allow_unknown_ones():
-    r = runs(C=summary("C", {"1": "PPQ", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    r = runs(C=summary("C", {"1": "PPQ", "5": "FFF", "3": "PPP", "4": "FFF"}))
     for allow in (frozenset(), frozenset({"C"})):
         with pytest.raises(rt.ResultsTableError, match="구분할 수 없는"):
             rt.build_table(r, baseline="A", allow_infra_failure=allow)
@@ -259,7 +259,7 @@ def test_measurement_runs_need_a_call_log_but_old_rehearsals_do_not():
 
 
 def test_infra_trial_without_a_class_is_refused():
-    r = runs(C=summary("C", {"1": "PPX", "2": "FFF", "3": "PPP", "4": "FFF"}))
+    r = runs(C=summary("C", {"1": "PPX", "5": "FFF", "3": "PPP", "4": "FFF"}))
     del r["C"]["trials"][2]["failure_class"]
     with pytest.raises(rt.ResultsTableError, match="다시 요약"):
         rt.build_table(r, baseline="A")
@@ -273,7 +273,7 @@ def test_runs_with_trial_retries_are_refused(value):
 
 
 def test_reference_with_model_output_failure_is_accepted_but_transport_is_not():
-    ref = summary("tau2_llm_agent", {"1": "PPX", "2": "FFF", "3": "PPP", "4": "DFU"},
+    ref = summary("tau2_llm_agent", {"1": "PPX", "5": "FFF", "3": "PPP", "4": "DFU"},
                   guard=None, measured_code_sha256=None, gate_set_fingerprint=None, max_replans=None)
     assert rt.build_table(runs(), baseline="A", reference=ref)["reference"] is not None
     ref["trials"][2].update(failure_class="transport")
@@ -327,7 +327,7 @@ def test_preregistration_is_fixed():
 
 
 def test_baseline_can_be_changed():
-    r = {"A": summary("A", BASE), "B": summary("B", {"1": "FFF", "2": "FFF", "3": "FFF", "4": "FFF"}),
+    r = {"A": summary("A", BASE), "B": summary("B", {"1": "FFF", "5": "FFF", "3": "FFF", "4": "FFF"}),
          "E": summary("E", BASE)}
     table = rt.build_table(r, baseline="A", comparisons=[("E", "B")])
     (c,) = [c for c in table["comparisons"] if c["metric"] == "final"]

@@ -19,6 +19,7 @@
 
 검사는 결과표와 같다 (results_table.validate). --run끼리, --baseline끼리는 check_comparable을 통과해야 하고,
 두 묶음 사이에는 반복 수와 과제 목록만 달라도 된다 (집중 실험은 과제 5개 x 20회, 기준선은 30개 x 5회).
+모든 실행의 과제는 한 분할(개발 집합 또는 시험 집합)에 속해야 하고, 표에 분할 이름을 적는다.
 구간은 시행 단위 Clopper-Pearson 95% 구간이고 참고용이다. 유의성 검정은 하지 않는다.
 """
 
@@ -34,7 +35,7 @@ from typing import Any, Iterable, Mapping
 from agents.graph import CONDITIONS
 from eval import results_table as rt
 from eval.compare_runs import IncomparableRunsError, check_comparable
-from eval.splits import SplitError, assert_dev_only
+from eval.splits import SPLIT_NAMES, SplitError, split_of
 from tool_call_guard.core import Mode
 
 CONFIDENCE = 0.95
@@ -88,12 +89,14 @@ def mode_of(summary: Mapping[str, Any]) -> Mode:
     return CONDITIONS[summary["condition"]].mode
 
 
-def check_dev_only(runs: Runs) -> None:
-    """과제 목록, 시행, 가드 자료의 과제 ID가 모두 개발 집합인지 (절대 규칙 1)."""
-    for s in runs.values():
+def check_split(runs: Iterable[Mapping[str, Any]]) -> str:
+    """모든 실행의 과제 목록, 시행, 가드 자료의 과제 ID가 한 분할에 속하는지 보고 그 이름을 돌려준다. 섞이면 예외."""
+    ids: set[str] = set()
+    for s in runs:
         guard = s.get("guard") or {}
         rows = [*s["trials"], *(guard.get("per_trial") or []), *(guard.get("discarded") or [])]
-        assert_dev_only([*(s.get("task_ids") or []), *(r["task_id"] for r in rows)])
+        ids.update(str(i) for i in [*(s.get("task_ids") or []), *(r["task_id"] for r in rows)])
+    return split_of(ids)
 
 
 def validate(runs: Runs, baselines: Runs) -> None:
@@ -117,8 +120,10 @@ def validate(runs: Runs, baselines: Runs) -> None:
         enforcing = [label for label, s in baselines.items() if mode_of(s) is not Mode.RECORD]
         if enforcing:
             raise RecoveryTableError(f"--baseline에는 기록 모드 실행만 넣는다: {enforcing}")
-        # 두 묶음 사이: 반복 수와 과제 목록을 뺀 나머지가 같아야 한다 (두 값을 같은 값으로 덮어 비교에서 뺀다)
-        check_comparable({label: {**s, "num_trials": 0, "task_ids": []} for label, s in everything.items()})
+        # 두 묶음 사이: 반복 수와 과제 목록을 뺀 나머지가 같아야 한다 (두 값을 같은 값으로 덮어 비교에서 뺀다).
+        # 과제 목록은 모든 실행의 합집합으로 덮는다: 두 묶음의 분할이 다르면 여기서도 거부된다.
+        all_ids = sort_tasks(_task_ids(everything))
+        check_comparable({label: {**s, "num_trials": 0, "task_ids": all_ids} for label, s in everything.items()})
         extra = _task_ids(runs) - _task_ids(baselines)
         if extra:
             raise RecoveryTableError(f"--run의 과제가 --baseline에 없다: {sort_tasks(extra)}")
@@ -240,7 +245,7 @@ def rate_block(rows: list[dict[str, Any]], which: str) -> dict[str, Any]:
 
 def build_table(runs: Runs, baselines: Runs | None = None) -> dict[str, Any]:
     baselines = baselines or {}
-    check_dev_only({**{f"run:{k}": s for k, s in runs.items()}, **{f"baseline:{k}": s for k, s in baselines.items()}})
+    split = check_split([*runs.values(), *baselines.values()])
     validate(runs, baselines)
     everything = {**runs, **baselines}
     rows = {label: trial_rows(label, s) for label, s in everything.items()}
@@ -283,6 +288,7 @@ def build_table(runs: Runs, baselines: Runs | None = None) -> dict[str, Any]:
     return {
         "warnings": warnings,
         "provenance": {
+            "split": split,
             **{k: first.get(k) for k in ("measured_code_sha256", "gate_set_fingerprint", "tau2_commit", "agent_llm", "user_llm")},
             "interval": {"method": "clopper-pearson", "confidence": CONFIDENCE, "unit": "trial"},
         },
@@ -328,6 +334,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         "# 위반 시행, 차단 뒤 회복률, 시도율",
         "",
         f"- 측정 코드 `{p['measured_code_sha256']}`, 게이트 묶음 `{p['gate_set_fingerprint']}`, τ²-bench `{p['tau2_commit']}`",
+        f"- 과제 분할: {SPLIT_NAMES[p['split']]}",
         f"- 에이전트 `{p['agent_llm']}`, 사용자 시뮬레이터 `{p['user_llm']}`",
         "- 정의: docs/design.md 8절 \"기준선 뒤에 정한 실행 구성과 추가 분석\"의 추가 분석 (1)-(3). 채점 안 된 시행은 실패다.",
         "",

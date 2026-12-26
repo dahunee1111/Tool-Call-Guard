@@ -10,6 +10,9 @@
 
 비용의 기준은 결과 파일 옆의 호출 기록(tool_call_guard/calls.jsonl)이다. 메시지별 합산과 τ²-bench 기록값은 대조용이다.
 
+시험 집합 최종 측정은 --final-test를 준다. 요약을 results/final/<이름>.json에, 실행 기록 전체를
+results/final/<이름>/에 복사한다 (CLAUDE.md 절대 규칙 9). --retry-log(콘솔 로그)가 필요하고 console.txt로 복사한다.
+
 배선 확인 실행(--wiring-gate로 돈 실행)은 측정 결과로 요약하지 않는다. --wiring-check를 주면 화면에만
 출력하고 파일로 저장하지 않는다.
 """
@@ -25,6 +28,27 @@ from eval.records import CONDITIONS, GUARDED_CONDITIONS, RecordError, load_resul
 from eval.splits import REPO_ROOT, SplitError
 
 DEFAULT_OUT_DIR = REPO_ROOT / "results" / "dev"
+FINAL_OUT_DIR = REPO_ROOT / "results" / "final"
+GUARD_DIR = "tool_call_guard"
+CONSOLE_FILE = "console.txt"  # *.log는 git이 무시하므로 이름을 바꿔 복사한다
+
+
+def copy_final_records(results_path: Path, console_log: Path, out_dir: Path) -> list[Path]:
+    """최종 측정의 실행 기록을 원본 그대로 복사한다. 이미 있는 파일은 내용이 같을 때만 넘어가고, 다르면 아무것도 쓰지 않는다."""
+    guard = results_path.parent / GUARD_DIR
+    sources = {
+        Path("results.json"): results_path,
+        **{Path(GUARD_DIR) / n: guard / n for n in ("run_settings.json", "decisions.jsonl", call_log.FILE_NAME)},
+        Path(CONSOLE_FILE): console_log,
+    }
+    contents = {out_dir / rel: src.read_bytes() for rel, src in sources.items()}
+    different = [p for p, data in contents.items() if p.exists() and p.read_bytes() != data]
+    if different:
+        raise RecordError(f"이미 있는 실행 기록과 내용이 다르다 (덮어쓰지 않는다): {', '.join(map(str, different))}")
+    for p, data in contents.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    return list(contents)
 
 
 def write_summary(data: dict, out_path: Path, *, force: bool = False) -> None:
@@ -119,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-name", required=True)
     parser.add_argument("--retry-log", type=Path, help="τ²-bench 실행 로그 (재시도 기록용)")
     parser.add_argument("--decisions", type=Path, help="판정 기록 (기본: 결과 파일 옆 tool_call_guard/decisions.jsonl)")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--out-dir", type=Path, help="기본: results/dev, --final-test면 results/final")
     parser.add_argument("--force", action="store_true", help="같은 이름의 요약 파일을 덮어쓴다")
     parser.add_argument("--run-settings", type=Path, help="실행 설정 파일 (기본: 결과 파일 옆 tool_call_guard/run_settings.json)")
     parser.add_argument(
@@ -131,7 +155,19 @@ def main(argv: list[str] | None = None) -> int:
         help="총연습: 배선 확인 실행의 요약을 이 폴더에 저장한다 (--wiring-check와 함께만). "
         "results/ 아래와 저장소의 추적되는 곳은 거부한다. 권장: external/tau2-bench/data/simulations/rehearsal",
     )
+    parser.add_argument(
+        "--final-test", action="store_true",
+        help="시험 집합 최종 측정의 기록을 요약하고, 실행 기록 전체를 results/final/<이름>/에 복사한다. --retry-log가 필요하다.",
+    )
     args = parser.parse_args(argv)
+    if args.final_test:
+        if args.wiring_check:
+            parser.exit(1, "--final-test와 --wiring-check는 함께 쓸 수 없다\n")
+        if args.retry_log is None:
+            parser.exit(1, "--final-test에는 --retry-log(콘솔 로그)가 필요하다. 실행 기록과 함께 커밋한다\n")
+        if args.decisions is not None or args.run_settings is not None:
+            parser.exit(1, "--final-test에는 --decisions와 --run-settings를 줄 수 없다. 결과 파일 옆의 원본만 쓴다\n")
+    out_dir = args.out_dir or (FINAL_OUT_DIR if args.final_test else DEFAULT_OUT_DIR)
     if args.rehearsal_out is not None:
         if not args.wiring_check:
             parser.exit(1, "--rehearsal-out은 --wiring-check와 함께만 쓴다 (총연습은 배선 확인 실행이다)\n")
@@ -174,10 +210,13 @@ def main(argv: list[str] | None = None) -> int:
             run_settings=run_settings,
             allow_wiring=args.wiring_check,
             calls=calls,
+            final_test=args.final_test,
         )
         data = summary.to_dict()
         if data["measurement"]:
-            saved = args.out_dir / f"{args.run_name}.json"
+            saved = out_dir / f"{args.run_name}.json"
+            if args.final_test and (args.force or not saved.exists()):
+                copy_final_records(args.results, args.retry_log, out_dir / args.run_name)
             write_summary(data, saved, force=args.force)
         elif args.rehearsal_out is not None:
             data["rehearsal"] = True

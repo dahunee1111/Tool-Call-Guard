@@ -244,15 +244,18 @@ def test_violation_in_enforce_mode_writes_a_warning_and_exits_1(tmp_path, capsys
     assert table["runs"][0]["violation_trials"] == 1 and len(table["warnings"]) == 1
 
 
-def test_test_set_task_is_refused_without_output(tmp_path, capsys):
-    s = run("E", {load_split().test[0]: [NONE]})
+def test_mixed_splits_are_refused_without_output(tmp_path, capsys):
+    in_test = load_split().test[0]
+    s = run("E", {"1": [NONE], in_test: [NONE]})  # 한 실행 안에서 섞임
     with pytest.raises(TestSetLeakError):
         rec.build_table({"E": s})
     with pytest.raises(SystemExit) as e:
         rec.main([*write(tmp_path, E=s), "--out", str(tmp_path / "t")])
     assert e.value.code == 1 and outputs(tmp_path / "t") == [] and capsys.readouterr().out == ""
     with pytest.raises(TestSetLeakError):  # 버려진 시도의 과제도 본다
-        rec.build_table({"E": run("E", {"1": [ERROR]}, discarded=[(load_split().test[0], 1, 1)])})
+        rec.build_table({"E": run("E", {"1": [ERROR]}, discarded=[(in_test, 1, 1)])})
+    with pytest.raises(TestSetLeakError):  # 시험 집합 실행과 개발 집합 기준선
+        rec.build_table({"E": run("E", {in_test: [NONE]})}, {"A": run("A", {"1": [NONE]})})
 
 
 # ------------------------------------------------ 커밋된 기준선 (조건 B-E의 결과를 보기 전에 센 값)
