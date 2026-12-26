@@ -6,7 +6,9 @@
   집계에서는 최종 점수와 DB 점수 모두 실패로 센다.
 - 비용의 기준은 호출 기록(calls.jsonl, eval/call_log.py)의 합계다. 메시지별 `usage`와 `cost`의 합산, τ²-bench가 시행
   단위로 기록한 값은 대조용으로 따로 남긴다. 시행별 토큰과 비용은 메시지별 합산이다 (호출 기록에는 시행 번호가 없다).
-- 개발 집합 기록만 다룬다. 시험 집합 과제가 섞여 있으면 아무것도 저장하지 않고 예외를 던진다.
+- 기본은 개발 집합 기록만 다룬다. 시험 집합 과제가 섞여 있으면 아무것도 저장하지 않고 예외를 던진다.
+  최종 측정(final_test)일 때만 시험 집합 기록을 받는다. 그때는 과제가 시험 집합 20개와 정확히 같고 실행 설정이
+  동결 값(eval/frozen.py)과 같아야 한다. 계산은 개발 집합과 같다.
 - 채점기가 문자열 일치(substring)가 아니면 거부한다.
 """
 
@@ -25,11 +27,11 @@ from tau2.data_model.semantic_communication import CommunicateScorer
 from tau2.data_model.simulation import Results, SimulationRun
 from tau2.data_model.tasks import RewardType
 
-from eval import call_log
+from eval import call_log, frozen
 from eval.failure_classes import ALL_CLASSES as ALL_FAILURE_CLASSES
 from eval.failure_classes import CONTEXT_EXCEEDED
 from eval.failure_classes import classify as classify_failure
-from eval.splits import REPO_ROOT, Split, assert_dev_only
+from eval.splits import REPO_ROOT, TEST, Split, assert_dev_only, test_task_ids
 
 # 집계에서 받아들이는 조건 이름. tau2_llm_agent는 τ²-bench 내장 에이전트(참고값)다.
 CONDITIONS = ("A", "B", "C", "D", "E", "tau2_llm_agent")
@@ -360,6 +362,27 @@ def _our_commit() -> str | None:
     return out.stdout.strip() or None
 
 
+def check_final_test(
+    *, run_name: str, condition: str, run_settings: dict, sim_ids: list[str], task_ids: list[str], split: Split | None = None
+) -> None:
+    """최종 측정의 기록인가: 실행 설정이 동결 값과 같고, 분할과 과제가 시험 집합 20개인가."""
+    problems = frozen.problems(run_settings, condition)
+    if not frozen.is_run_name(run_name, condition):
+        problems.append(f"실행 이름이 d<두 자리 일>_{condition}_test 꼴이 아니다: {run_name}")
+    if run_settings.get("run_name") != run_name:
+        problems.append(f"실행 이름이 실행 설정 파일과 다르다: {run_name}, {run_settings.get('run_name')}")
+    if run_settings.get("task_split_name") != TEST:
+        problems.append(f"실행 설정의 분할이 {TEST}가 아니다: {run_settings.get('task_split_name')}")
+    if run_settings.get("our_commit_dirty") is not False:
+        problems.append("커밋하지 않은 변경이 있는 코드로 돌린 실행이다")
+    expected = set(test_task_ids(split))
+    for where, ids in (("실행 설정", run_settings.get("task_ids") or []), ("시뮬레이션", sim_ids), ("결과 파일의 과제 정의", task_ids)):
+        if {str(i) for i in ids} != expected:
+            problems.append(f"{where}의 과제가 시험 집합 {len(expected)}개와 다르다")
+    if problems:
+        raise RecordError("최종 측정의 기록으로 받을 수 없다:\n" + "\n".join(f"- {p}" for p in problems))
+
+
 def summarize_results(
     results: Results,
     *,
@@ -372,6 +395,7 @@ def summarize_results(
     run_settings: dict | None = None,
     allow_wiring: bool = False,
     calls: list[dict] | None = None,
+    final_test: bool = False,
 ) -> RunSummary:
     """calls: 호출 기록(call_log.read). 실행 설정 파일에 call_log가 있는 실행에는 반드시 준다.
 
@@ -379,6 +403,7 @@ def summarize_results(
 
     run_settings: 실행 설정 파일(run_settings.json)의 내용. 모든 실행에 반드시 준다 (eval.run_tau2가 만든다).
     allow_wiring: 배선 확인 실행을 요약한다. 그 요약은 measurement=False가 된다.
+    final_test: 시험 집합 최종 측정의 기록을 요약한다. 개발 집합 기록은 거부한다.
     """
     if condition not in CONDITIONS:
         raise RecordError(f"알 수 없는 조건: {condition} (가능: {', '.join(CONDITIONS)})")
@@ -399,10 +424,15 @@ def summarize_results(
     if scorer != CommunicateScorer.SUBSTRING:
         raise RecordError(f"채점기가 substring이 아니다: {scorer}. 규칙 6에 따라 요약하지 않는다.")
 
-    # 시뮬레이션과 파일에 담긴 과제 정의 양쪽 모두 개발 집합인지 확인한다.
+    # 시뮬레이션과 파일에 담긴 과제 정의 양쪽 모두 개발 집합인지 (최종 측정이면 시험 집합 20개인지) 확인한다.
     sim_ids = [str(sim.task_id) for sim in results.simulations]
     task_ids = [str(task.id) for task in results.tasks]
-    assert_dev_only(sim_ids + task_ids, split)
+    if final_test:
+        check_final_test(
+            run_name=run_name, condition=condition, run_settings=run_settings, sim_ids=sim_ids, task_ids=task_ids, split=split
+        )
+    else:
+        assert_dev_only(sim_ids + task_ids, split)
 
     agent_info = run_info.agent_info
     user_info = run_info.user_info

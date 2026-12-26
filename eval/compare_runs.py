@@ -14,6 +14,8 @@ check_reference_comparable (내장 에이전트 참고값과 조건 A): 느슨�
 보지 않는다. 나머지(tau2_commit, 모델 설정, max_steps, max_retries, seed, num_trials, task_ids)는 같아야 한다.
 조건이 tau2_llm_agent와 A가 아닌 실행은 받지 않는다 (C-E를 느슨한 검사로 비교하지 못하게).
 
+두 검사 모두 과제가 한 분할(개발 집합 또는 시험 집합)에만 속하는지도 본다 (one_split).
+
 값이 없는 실행도 거부한다 (None끼리 같다고 보지 않는다). 그래서 게이트가 없는 내장 에이전트(참고값)는
 조건 표(check_comparable)에 들어가지 않는다. 결과표 코드(eval/results_table.py)가 표를 만들기 전에 이 검사를 부른다.
 """
@@ -21,6 +23,8 @@ check_reference_comparable (내장 에이전트 참고값과 조건 A): 느슨�
 from __future__ import annotations
 
 from typing import Any, Callable, Mapping
+
+from eval.splits import SplitError, split_of
 
 MODEL_KEYS = ("agent_llm", "agent_llm_args", "user_llm", "user_llm_args")
 
@@ -77,12 +81,21 @@ def _check(runs: Mapping[str, Mapping[str, Any]], keys: tuple[str, ...], title: 
         raise IncomparableRunsError(f"{title}:\n" + "\n".join(f"- {p}" for p in problems))
 
 
+def one_split(runs: Mapping[str, Mapping[str, Any]]) -> str:
+    """모든 실행의 과제가 속한 분할 이름. 개발 집합과 시험 집합이 섞였으면 IncomparableRunsError."""
+    try:
+        return split_of(i for run in runs.values() for i in run["task_ids"])
+    except SplitError as e:
+        raise IncomparableRunsError(f"한 표로 비교할 수 없는 실행이다: {e}") from e
+
+
 def check_comparable(runs: Mapping[str, Mapping[str, Any]]) -> None:
     """조건 간 비교. runs: 실행 이름 -> 요약(RunSummary.to_dict() 또는 저장된 요약 JSON).
 
     비교할 수 없으면 IncomparableRunsError.
     """
     _check(runs, COMPARABLE_KEYS, "한 표로 비교할 수 없는 실행이다")
+    one_split(runs)
 
 
 def check_reference_comparable(runs: Mapping[str, Mapping[str, Any]]) -> None:
@@ -94,3 +107,4 @@ def check_reference_comparable(runs: Mapping[str, Mapping[str, Any]]) -> None:
             + ", ".join(others)
         )
     _check(runs, REFERENCE_KEYS, "참고값과 비교할 수 없는 실행이다")
+    one_split(runs)

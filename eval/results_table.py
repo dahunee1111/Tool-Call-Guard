@@ -10,7 +10,7 @@
 
 하는 일
 1. 검사: 모든 실행이 측정 실행이고(배선 확인 아님), check_comparable을 통과하고, 과제 x 반복의 시행이 빠짐없이
-   한 번씩 있어야 한다. 참고값(내장 에이전트)은 기준 실행과 check_reference_comparable만 통과하면 되고,
+   한 번씩 있어야 한다. 모든 실행의 과제가 한 분할(개발 또는 시험 집합)에 속해야 하고, 표에 분할 이름을 적는다. 참고값(내장 에이전트)은 기준 실행과 check_reference_comparable만 통과하면 되고,
    차이와 구간을 내지 않는다.
 2. infrastructure_error 시행은 원인으로 나눈다 (eval/failure_classes.py, 사용자 결정 2026-12-21).
    원칙: 시작한 시행은 모두 분모에 들어가고, 성공이 아니면 실패다. 예외는 전송 장애뿐이다.
@@ -35,9 +35,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from eval import failure_classes as fc
-from eval.compare_runs import IncomparableRunsError, check_comparable, check_reference_comparable
+from eval.compare_runs import IncomparableRunsError, check_comparable, check_reference_comparable, one_split
 from eval.rehearsal import BANNER as REHEARSAL_BANNER
 from eval.rehearsal import RehearsalPathError, check_rehearsal_path
+from eval.splits import SPLIT_NAMES
 
 CONDITIONS = ("A", "B", "C", "D", "E")
 REFERENCE_CONDITION = "tau2_llm_agent"
@@ -438,6 +439,7 @@ def build_table(
         "rehearsal": rehearsal,
         "provenance": {
             "runs": {label: s.get("run_name") for label, s in runs.items()},
+            "split": one_split(runs),
             "measured_code_sha256": first.get("measured_code_sha256"),
             "gate_set_fingerprint": first.get("gate_set_fingerprint"),
             "tau2_commit": first.get("tau2_commit"),
@@ -519,6 +521,7 @@ def format_markdown(table: Mapping[str, Any]) -> str:
         "# 결과표",
         "",
         f"- 측정 코드 `{p['measured_code_sha256']}`, 게이트 묶음 `{p['gate_set_fingerprint']}`, τ²-bench `{p['tau2_commit']}`",
+        f"- 과제 분할: {SPLIT_NAMES[p['split']]}",
         f"- 에이전트 `{p['agent_llm']}`, 사용자 시뮬레이터 `{p['user_llm']}`",
         f"- 기준 실행: {table['baseline']}. 부트스트랩: 과제 단위 쌍체, {p['bootstrap']['n']:,}번, 백분위 95% 구간, 시드 {p['bootstrap']['seed']}",
         "- 비용: 모델 호출 기록의 합계 (끊긴 시행의 호출 포함, 단가는 eval/prices.py).",

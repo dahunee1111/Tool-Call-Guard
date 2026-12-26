@@ -20,6 +20,11 @@
 
 --builtin-agent를 주면 τ²-bench 내장 에이전트(llm_agent)로 실행한다 (조건 tau2_llm_agent, 참고값).
 같은 인자 검사와 실행 설정 파일을 적용하고, 게이트와 판정 기록은 없다.
+
+--final-test는 시험 집합 최종 측정이다 (docs/pre-test-freeze.md). --task-split-name test와 함께일 때만 시험 집합이 열리고,
+하나만 있으면 거부한다. 조건(A, B, E), 과제 20개, 실행 이름, 모든 설정과 코드가 동결 값(eval/frozen.py)과 같고
+pre-test-freeze 태그가 지금 커밋의 조상이어야 한다. 배선 확인, 내장 에이전트, --allow-dirty와 함께 쓸 수 없다.
+
 2. 게이트 등록기(측정 모드: StateFailurePolicy.RAISE)를 만들고 에이전트 설정을 넣고 등록한다.
 3. 실행 설정 파일을 결과 옆에 저장한다: <결과 폴더>/tool_call_guard/run_settings.json
    (판정 기록은 같은 폴더의 decisions.jsonl).
@@ -43,9 +48,9 @@ from agents.tau2_agent import AGENT_NAME, IMPLEMENTED_CONDITIONS, RunSettings, c
 
 BUILTIN_AGENT = "llm_agent"  # τ²-bench 내장 에이전트
 BUILTIN_CONDITION = "tau2_llm_agent"  # 요약 코드의 조건 이름 (eval/records.py CONDITIONS)
-from eval import call_log
+from eval import call_log, frozen
 from eval.code_hash import measured_code_sha256
-from eval.splits import REPO_ROOT, SplitError, dev_task_ids
+from eval.splits import REPO_ROOT, TEST, SplitError, dev_task_ids, test_task_ids
 from eval.tau2_version import TAU2_COMMIT
 from eval.wiring_gates import WIRING_GATES, WIRING_PREFIX
 from tool_call_guard.airline.gates import ALL_GATES
@@ -82,7 +87,8 @@ def parse_tau2_args(tau2_argv: list[str]) -> argparse.Namespace:
 
 
 def validate(
-    tau2_argv: list[str], args: argparse.Namespace, *, wiring_gate: str | None = None, wiring_check: bool = False
+    tau2_argv: list[str], args: argparse.Namespace, *, wiring_gate: str | None = None, wiring_check: bool = False,
+    final_test: bool = False,
 ) -> None:
     if any(a == "--agent" or a.startswith("--agent=") for a in tau2_argv):
         raise RunConfigError("--agent는 주지 않는다. 이 스크립트가 --agent tcg_langgraph(또는 --builtin-agent면 llm_agent)를 붙인다.")
@@ -90,13 +96,17 @@ def validate(
         raise RunConfigError(f"항공 도메인만 지원한다: {args.domain}")
     if args.communicate_scorer != "substring":
         raise RunConfigError("--communicate-scorer substring이 필요하다 (CLAUDE.md 절대 규칙 6)")
-    if args.task_split_name != "train":
+    if final_test and args.task_split_name != TEST:
+        raise RunConfigError(f"--final-test에는 --task-split-name {TEST}가 필요하다 (지금 {args.task_split_name})")
+    if not final_test and args.task_split_name == TEST:
+        raise RunConfigError("시험 집합은 --final-test와 --task-split-name test를 함께 줄 때만 열린다. 개발 실행은 train이다 (CLAUDE.md 절대 규칙 7)")
+    if not final_test and args.task_split_name != "train":
         raise RunConfigError("개발 실행에는 --task-split-name train이 필요하다 (CLAUDE.md 절대 규칙 7)")
     if not args.save_to:
         raise RunConfigError("--save-to가 필요하다 (실행 설정 파일과 판정 기록을 결과 옆에 두기 위해)")
     if args.workers:
         raise RunConfigError("--workers는 쓸 수 없다. 에이전트 등록이 다른 프로세스에 보이지 않는다.")
-    if args.task_ids:
+    if args.task_ids and not final_test:
         dev_task_ids(args.task_ids)  # 시험 집합 과제나 모르는 ID가 섞이면 예외
     if args.max_retries != REQUIRED_MAX_RETRIES:
         raise RunConfigError(
@@ -117,6 +127,26 @@ def validate(
         raise RunConfigError(
             f"배선 확인 실행(--wiring-check, --wiring-gate)은 --save-to가 {WIRING_PREFIX}로 시작해야 한다 (측정이 아님을 표시)"
         )
+
+
+def validate_final_test(args: argparse.Namespace, condition: str) -> None:
+    """최종 측정의 인자: 조건, 실행 이름, 과제 20개, 그 밖의 모든 tau2 인자가 동결 값과 같은가."""
+    if condition not in frozen.CONDITIONS:
+        raise RunConfigError(f"최종 측정의 조건은 {', '.join(frozen.CONDITIONS)}뿐이다: {condition}")
+    if not frozen.is_run_name(args.save_to, condition):
+        raise RunConfigError(
+            f"최종 측정의 --save-to는 d<두 자리 일>_{condition}_test 꼴이어야 한다 (다시 돌릴 때만 끝에 _r2, _r3): {args.save_to}"
+        )
+    expected_ids = test_task_ids()
+    if list(args.task_ids or []) != expected_ids:
+        raise RunConfigError(
+            f"--task-ids가 시험 집합 {len(expected_ids)}개와 다르다. 분할 파일의 순서대로 모두 준다: {' '.join(expected_ids)}"
+        )
+    # 우리가 따로 보지 않는 tau2 인자(예: --max-errors)까지, 동결 명령을 해석한 값과 모두 비교한다
+    expected = vars(parse_tau2_args(frozen.tau2_argv(args.save_to, expected_ids)))
+    different = [f"{k}: {v!r} (동결 값: {expected.get(k)!r})" for k, v in vars(args).items() if k != "dry_run" and v != expected.get(k)]
+    if different:
+        raise RunConfigError("tau2 인자가 동결 값과 다르다: " + "; ".join(different))
 
 
 def run_gates(wiring_gate: str | None = None) -> list:
@@ -285,7 +315,18 @@ def main(argv: list[str] | None = None) -> int:
         "--wiring-check", action="store_true",
         help="게이트를 붙이지 않고 배선 확인 실행으로 표시한다. 측정 결과로 집계되지 않는다. --save-to는 wiring_으로 시작해야 한다.",
     )
+    parser.add_argument(
+        "--final-test", action="store_true",
+        help="시험 집합 최종 측정. --task-split-name test와 함께만 쓴다. 설정이 동결 값(eval/frozen.py)과 다르면 거부한다.",
+    )
     opts = parser.parse_args(ours)
+    if opts.final_test:
+        forbidden = [flag for flag, given in (
+            ("--wiring-check", opts.wiring_check), ("--wiring-gate", opts.wiring_gate is not None),
+            ("--builtin-agent", opts.builtin_agent), ("--allow-dirty", opts.allow_dirty),
+        ) if given]
+        if forbidden:
+            parser.exit(1, f"실행 거부: --final-test와 함께 쓸 수 없다: {', '.join(forbidden)}\n")
     if opts.builtin_agent and (opts.max_replans is not None or opts.wiring_gate is not None):
         parser.exit(1, "실행 거부: --builtin-agent에는 --max-replans와 --wiring-gate를 쓸 수 없다 (게이트가 없다)\n")
     condition = BUILTIN_CONDITION if opts.builtin_agent else opts.condition
@@ -295,7 +336,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         args = parse_tau2_args(tau2_argv)
-        validate(tau2_argv, args, wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check)
+        validate(tau2_argv, args, wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check, final_test=opts.final_test)
+        if opts.final_test:
+            validate_final_test(args, condition)
     except (RunConfigError, SplitError) as e:
         parser.exit(1, f"실행 거부: {type(e).__name__}: {e}\n")
 
@@ -310,6 +353,12 @@ def main(argv: list[str] | None = None) -> int:
         wiring_gate=opts.wiring_gate, wiring_check=opts.wiring_check,
     )
     settings["allow_dirty"] = opts.allow_dirty
+    if opts.final_test:
+        different = frozen.problems(settings, condition)
+        if different:
+            parser.exit(1, "실행 거부: 실행 설정이 동결 값과 다르다 (docs/pre-test-freeze.md):\n" + "".join(f"- {d}\n" for d in different))
+        if not frozen.tag_is_ancestor():
+            parser.exit(1, f"실행 거부: {frozen.FREEZE_TAG} 태그가 없거나 지금 커밋의 조상이 아니다\n")
     if settings["tau2_commit"] != TAU2_COMMIT:
         parser.exit(
             1, f"실행 거부: external/tau2-bench가 고정 커밋이 아니다: {settings['tau2_commit']} (고정: {TAU2_COMMIT})\n"

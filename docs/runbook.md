@@ -180,6 +180,91 @@ PYTHONUTF8=1 uv run python -m eval.recovery_table \
 
 - 결과 파일: 개발 집합 실행이므로 요약만 `results/`에 커밋한다 (절대 규칙 9).
 
+### 5), 6) 시험 집합 최종 측정 (2026-12-26 추가)
+
+설정, 순서, 비용 어림은 `docs/pre-test-freeze.md`에 있다. 여기에는 명령만 적는다.
+
+- 시험 집합은 `--final-test`와 `--task-split-name test`를 함께 줄 때만 열린다. 설정, 코드, 과제 20개, 실행 이름이 동결 값(`eval/frozen.py`)과 다르거나 `pre-test-freeze` 태그가 지금 커밋의 조상이 아니면 실행을 거부한다 (dry-run 포함).
+- 실행은 한 번에 하나씩 A, E, B 순서로 하고, 매번 dry-run과 사용자 승인을 먼저 한다.
+- 실행 사이에 일지처럼 추적되는 파일을 고쳤으면 커밋한 뒤 다음 실행을 한다. 커밋하지 않은 변경이 있으면 거부된다.
+- 날짜가 바뀌면 이름의 일만 바꾼다. 전체를 다시 돌릴 때만 이름 끝에 `_r2`, `_r3`을 붙인다.
+
+과제 ID (분할 파일 순서대로 20개. 같은 터미널에서 한 번 넣는다):
+
+```
+IDS=$(PYTHONUTF8=1 uv run python -c "from eval.splits import test_task_ids; print(' '.join(test_task_ids()))")
+```
+
+dry-run (무료. 실행 명령에서 콘솔 저장을 빼고 `--dry-run`을 붙인다. E와 B는 `--condition`과 `--save-to`만 바꾼다):
+
+```
+PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition A --final-test -- \
+  --domain airline --task-split-name test --communicate-scorer substring \
+  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --user-llm claude-sonnet-5-5 --user-llm-args '{"num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --task-ids $IDS --num-trials 5 --max-concurrency 4 --max-retries 0 --save-to d27_A_test --dry-run
+```
+
+실행 1: 조건 A
+
+```
+PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition A --final-test -- \
+  --domain airline --task-split-name test --communicate-scorer substring \
+  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --user-llm claude-sonnet-5-5 --user-llm-args '{"num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --task-ids $IDS --num-trials 5 --max-concurrency 4 --max-retries 0 --save-to d27_A_test \
+  2>&1 | tee external/tau2-bench/data/simulations/d27_A_test.console.log
+```
+
+실행 2: 조건 E
+
+```
+PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition E --final-test -- \
+  --domain airline --task-split-name test --communicate-scorer substring \
+  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --user-llm claude-sonnet-5-5 --user-llm-args '{"num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --task-ids $IDS --num-trials 5 --max-concurrency 4 --max-retries 0 --save-to d27_E_test \
+  2>&1 | tee external/tau2-bench/data/simulations/d27_E_test.console.log
+```
+
+실행 3: 조건 B
+
+```
+PYTHONUTF8=1 uv run python -m eval.run_tau2 --condition B --final-test -- \
+  --domain airline --task-split-name test --communicate-scorer substring \
+  --agent-llm claude-haiku-5-5 --agent-llm-args '{"thinking": {"type": "disabled"}, "num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --user-llm claude-sonnet-5-5 --user-llm-args '{"num_retries": 16, "retry_strategy": "exponential_backoff_retry", "max_tokens": 8192}' \
+  --task-ids $IDS --num-trials 5 --max-concurrency 4 --max-retries 0 --save-to d27_B_test \
+  2>&1 | tee external/tau2-bench/data/simulations/d27_B_test.console.log
+```
+
+요약 (실행마다. 요약을 `results/final/<이름>.json`에 저장하고 실행 기록 전체를 `results/final/<이름>/`에 복사한다. 콘솔 로그는 `console.txt`가 된다):
+
+```
+PYTHONUTF8=1 uv run python -m eval.summarize external/tau2-bench/data/simulations/<이름>/results.json \
+  --condition <조건> --run-name <이름> --final-test --retry-log external/tau2-bench/data/simulations/<이름>.console.log
+```
+
+표와 정답 행동 재생 (세 실행이 모두 끝난 뒤):
+
+```
+PYTHONUTF8=1 uv run python -m eval.results_table \
+  --run A=results/final/d27_A_test.json --run E=results/final/d27_E_test.json --run B=results/final/d27_B_test.json \
+  --out results/tables/d27_test_A_E_B
+PYTHONUTF8=1 uv run python -m eval.recovery_table \
+  --run B=results/final/d27_B_test.json --run E=results/final/d27_E_test.json --baseline A=results/final/d27_A_test.json \
+  --out results/tables/d27_test_A_E_B_recovery
+PYTHONUTF8=1 uv run python -m eval.gold_replay --final-test
+```
+
+**실행이 멈췄을 때** (사용자 결정 2026-12-26, 시험 집합 결과를 보기 전에 정함)
+
+- 우리 코드의 예외(`NonRetryableError`. 게이트 예외 포함)나 구분할 수 없는 오류로 실행이 멈추면 그 실행은 표에 쓰지 않는다. 멈추고 사용자에게 알리고, 이름, 이유, 비용을 일지에 적는다.
+- 원인이 측정 코드 밖(`eval/`, 환경, 전송 장애)이면 고친 뒤 그 실행만 새 이름(`_r2`, `_r3`)으로 처음부터 다시 돌린다. "실행이 깨졌을 때" 절과 같다.
+- 원인이 측정 코드(`src/tool_call_guard`, `src/agents`)의 버그라 고쳐야 하면 사용자 승인을 받는다. 고친 내용과 이유를 일지와 최종 보고에 적는다. 게이트 파일을 고쳤으면 게이트 버전을 올린다. 동결 문서와 `eval/frozen.py`의 값을 새 해시로 다시 확정한 뒤(새 PR. 새 태그 이름은 그때 정한다) 시험 집합의 세 실행(A, E, B)을 모두 처음부터 다시 돌린다. 먼저 끝난 시험 실행이 있어도 표에 쓰지 않는다. 해시가 다른 실행은 한 표로 비교하지 않기 때문이다.
+- 그 경우에도 개발 집합 실행은 다시 돌리지 않는다 (예산). 개발 결과와 시험 결과의 측정 코드가 다르다는 것을 보고에 적는다.
+- 다시 돌리기까지 합친 누적이 80달러를 넘게 되면 실행 전에 멈추고 사용자와 정한다.
+
 ## 공통 설정
 
 | 항목 | 값 | 이유 |

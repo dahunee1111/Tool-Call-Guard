@@ -1740,3 +1740,26 @@ This tool call was blocked by a policy check and was not executed.
 
 - 이 PR을 병합한 뒤 `pre-test-freeze` 태그를 붙인다.
 - 12-27에 시험 집합 ID 함수를 추가하고 최종 측정을 한다.
+
+### PR #42 병합 뒤 (무료)
+
+- 태그: `pre-test-freeze`를 PR #42의 병합 커밋 `3e2c2f8411d150e84d9fb19b22c6b095f5d9e084`에 붙이고 push했다. 그 커밋에서 테스트 740개가 통과했고 측정 코드 해시는 `726bdde5…`다.
+- 시험 집합을 여는 코드 PR (브랜치 `feat/final-test-split`). 태그 뒤에 만들었다. 병합은 12-27 최종 측정 직전에 사용자가 한다.
+  - 시험 집합은 `--final-test`와 `--task-split-name test`를 함께 줄 때만 열린다. 설정과 코드가 동결 값(`eval/frozen.py`)과 다르면 거부한다.
+  - 요약, 결과표, 회복률 표, 정답 행동 재생의 계산은 바꾸지 않았다. 표에는 과제 분할 이름 한 줄이 늘었다.
+  - 회복률 표는 시험 집합 과제가 있으면 모두 거부했는데, 이제 개발과 시험이 섞일 때만 거부한다. 기존 테스트 하나를 이에 맞게 고쳤다.
+  - 측정 코드, `uv.lock`, `docs/pre-test-freeze.md`는 바꾸지 않았다.
+- 유료 실행은 없다. 누적은 $46.3850 그대로다. 최종 측정 명령은 dry-run만 했다.
+
+**결정** (사용자): `docs/runbook.md` "5), 6) 시험 집합 최종 측정" 절의 "실행이 멈췄을 때" 규칙을 시험 집합 결과를 보기 전에 정했다.
+
+**리뷰 환경 확인** (사용자가 알려 줌, PR #43의 `fddd113`에서)
+
+- 태그 `pre-test-freeze`는 주석 태그이고 `3e2c2f8`(PR #42의 병합 커밋)을 가리킨다. 원격에도 같은 커밋으로 있다.
+- `src/`, `uv.lock`, `docs/pre-test-freeze.md`는 바뀌지 않았다. 측정 코드 해시는 그대로이고 테스트 832개가 통과했다.
+- 개발 dry-run 7개(조건 A, B, E 개발 전체, 집중 C, D, E, 배선 확인)를 태그 커밋과 이 PR에서 돌렸다. `our_commit`과 `started_at` 말고는 같았다.
+- 최종 측정 dry-run 3개는 종료 코드 0이다. tau2 인자는 개발 실행과 `--task-split-name`, `--task-ids`, `--save-to`에서만 달랐다.
+- 틀린 호출 20가지가 모두 거부됐다 (스위치 없이 시험 집합, 조건 C와 D, 틀린 이름, 과제 19개, 과제 순서 바꿈, 개발 과제 섞음, 반복 3, 동시 실행 3, `--max-errors`, `--seed`, `--max-steps`, `--max-replans 0`, `--allow-dirty`, `--wiring-check`, `--builtin-agent`, 사용자 인자 변경 등). 맞는 호출 2가지(`d27_A_test`, `d27_A_test_r2`)는 통과했다.
+- 태그 조상 검사는 태그보다 앞선 커밋(`6519c24`), 태그가 없는 저장소, 저장소가 아닌 폴더에서 모두 거부했다.
+- 커밋된 개발 표 9벌을 다시 만들면 '과제 분할' 줄 하나만 달랐다. 12-25의 요약 5개는 `created_at`, `our_commit`, `source_file` 말고 같았다.
+- τ²-bench의 dry-run은 설정을 검사하고 출력만 한다 (`src/tau2/cli.py`의 `dry_run` 분기). 과제 정의는 읽지 않는다.
