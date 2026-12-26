@@ -7,3 +7,5 @@
 | `final/` (2026-12-27 예정) | 최종 측정의 요약(`<이름>.json`)과 실행 기록 전체(`<이름>/`, 콘솔 로그는 `console.txt`). `eval.summarize --final-test`가 저장한다 (CLAUDE.md 절대 규칙 9). | 예 |
 
 배선 확인 실행(`eval.run_tau2 --wiring-check` 또는 `--wiring-gate`)은 요약 코드가 측정으로 요약하지 않고 저장하지도 않는다. 그 기록은 `docs/experiment-log.md`에 적는다.
+
+2026-12-26 전에 만든 표(`tables/d24_*`, `tables/d25_*`)에는 '과제 분할' 줄이 없다. 지금 코드로 다시 만들면 그 줄 하나(.json은 `provenance.split`)만 늘고 숫자는 같다.
