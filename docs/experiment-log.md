@@ -1814,3 +1814,14 @@ This tool call was blocked by a policy check and was not executed.
 - 누적 $51.3229.
 
 **계획과 다르게 된 점**: 없다. 과제 정의, 정답 행동, 대화 내용은 읽지 않았다.
+
+**리뷰 환경 확인 (조건 A)** (사용자가 알려 줌)
+
+- 문서 커밋 `3044014`(19:35:02 KST)가 실행 시작(`run_settings`의 `started_at` 10:35:31 UTC = 19:35:31 KST)보다 앞선다. 실행 설정의 `our_commit`은 `3044014`이고 dirty가 아니다.
+- PC의 원본 다섯 파일(`results.json`, `calls.jsonl`, `decisions.jsonl`, `run_settings.json`, 콘솔 로그)을 가져와 커밋 `6b00e01`의 복사본과 sha256을 비교했다. 모두 같다.
+- 원본으로 따로 다시 계산한 값이 보고와 같다. 최종 79/100, DB 79/100, 회차별 16, 17, 15, 18, 13, 5회 모두 통과한 과제 12개 (pass^5 60.0%). 판정 93 = 쓰기 호출 93. `would_block` 1개 (과제 37 회차 4 메시지 [14], `cancel_reservation`, `cancel_no_flown_segment`), 위반 시행 1. 판정 불가 10 (`cancel_eligibility` 과제 19에서 5와 29에서 2, `basic_economy_no_flight_change` 과제 31에서 3). 호출 1,612, 입력 11,206,768, 출력 329,389, $4.9379, 누적 $51.3229.
+- 요약 파일(`results/final/d26_A_test.json`)과 32개 항목을 대조했다. 차이 0.
+- 원본 다섯 파일에서 비밀 값 무늬 0.
+- 측정 코드는 `measured-code-v1`과 같고 해시는 그대로다. 태그 `pre-test-freeze`는 브랜치의 조상이다.
+- 리뷰 환경도 `results.json`의 `tasks`와 `action_checks`는 읽지 않았다.
+- Console 예상값 (조건 A 뒤): 입력 121,219,046, 출력 3,525,334, 잔액 $48.6771. 대조 (다)는 세 실행 뒤에 한다.
