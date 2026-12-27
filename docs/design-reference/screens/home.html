@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>시안: 개요 | Tool Call Guard</title>
+<!-- 참고용 시안이다. 실제 사이트는 글꼴을 직접 제공하고 이 주소를 부르지 않는다 (docs/design-site.md 결정 14). -->
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#15171C}a:hover{color:#3B3F49}
+.nav{display:flex;gap:4px;font-size:15px;font-weight:700;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+@media (max-width:760px){.nav{order:3;flex-basis:100%;overflow-x:auto;white-space:nowrap}}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px;line-height:1.55}
+.t th,.t td{padding:12px 14px;border-bottom:1px solid #D8DAE0;text-align:left;vertical-align:top}
+.t thead th{background:#15171C;color:#FFFFFF;font-weight:700;border-bottom:0}
+.t tbody tr:last-child td,.t tbody tr:last-child th,.t tfoot td,.t tfoot th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:2px solid #15171C;font-weight:700}
+.dg-v{display:none}
+.m-only{display:none}
+.t-gates{min-width:920px}
+.t-gates .g1{width:31%}.t-gates .gw{width:26%}.t-gates .gn{width:7%}.t-gates .gu{width:10%}
+.t-res{min-width:640px}
+.t-ops .oc{width:26%}.t-ops .ov{width:12%}.t-ops .op{width:22%}
+.feat{display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.dg-h{display:none}.dg-v{display:block}.m-only{display:block}.d-only{display:none}.c-hide-m{display:none}.t-gates,.t-res{min-width:0}.t th,.t td{padding:10px 8px}.t-gates{table-layout:fixed}.t-gates .g1{width:50px}.t-gates .gw{width:auto}.t-gates .gn{width:34px}.t-gates .gu{width:66px}.t-ops{table-layout:fixed}.t-ops .oc{width:176px}.t-ops .ov{width:62px}.t-ops .op{width:auto}.feat{flex-direction:row;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.feat>a{flex:none;width:236px}}
+</style>
+</head>
+<body>
+<div style="background: #FFFFFF; color: #15171C; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; overflow-wrap: anywhere">
+<header style="background: #15171C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px">
+<a href="home.html" style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 22px; color: #FFFFFF; text-decoration: none; padding: 10px 0">Tool Call Guard</a>
+<nav class="nav">
+<a href="home.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; background: #FFCB05; color: #15171C">개요</a>
+<a href="results.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">결과</a>
+<a href="runs.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">실행 기록</a>
+<a href="gates.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">게이트</a>
+<a href="limits.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">한계</a>
+</nav>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="font-size: 16px; font-weight: 700; color: #FFFFFF; padding: 12px 0">GitHub 저장소</a>
+</div>
+</header>
+<main>
+<section style="background: #FFCB05">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px clamp(16px, 4vw, 40px) 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 28px 64px; align-items: end">
+<h1 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: clamp(40px, 5.4vw, 68px); line-height: 1.16; text-wrap: balance">에이전트의 도구 호출을 실행 전에 검사한다</h1>
+<div style="display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font-size: 19px; line-height: 1.8; font-weight: 500">LLM 에이전트가 예약을 바꾸거나 환불을 실행하기 전에, 가드가 그 호출을 정책 게이트 7개로 검사한다. 정책을 어기면 막고, 이유와 고치는 방법을 돌려준다.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="results.html" style="display: inline-flex; align-items: center; min-height: 50px; padding: 0 26px; background: #15171C; color: #FFFFFF; font-size: 17px; font-weight: 700; text-decoration: none; border-radius: 4px">결과 보기</a>
+<a href="runs.html" style="display: inline-flex; align-items: center; min-height: 50px; padding: 0 26px; background: #FFFFFF; border: 2px solid #15171C; box-sizing: border-box; font-size: 17px; font-weight: 700; text-decoration: none; border-radius: 4px">실행 기록 열기</a>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 40px); display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 16px; font-weight: 700">실제 실행 기록에서: 호출 한 장이 게이트를 지나는 과정</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div style="display: flex; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; min-height: 176px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">호출</span><span style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 40px; line-height: 1">1</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600">book_reservation</code><div style="font-size: 16px; line-height: 1.6; color: #3B3F49">결제 수단에 증서 2장<br>$100, $155</div><div style="align-self: flex-end; margin-top: auto"><span style="display: inline-block; padding: 3px 12px; border: 3px solid #C8201C; border-radius: 6px; color: #C8201C; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 22px; line-height: 1.3; transform: rotate(-5deg)">차단</span></div></div>
+</div>
+<div style="display: flex; background: #FFCB05; border: 2px solid #15171C; border-radius: 10px; min-height: 176px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">게이트</span><span style="font-size: 14px">안내</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><div style="font-size: 16px; line-height: 1.6"><b>이유</b> 예약 하나에 쓸 수 있는 증서는 1장이다.</div><div style="font-size: 16px; line-height: 1.6"><b>고치는 법</b> 증서 1장, 신용카드 1장, 기프트카드 3장 안에서 결제 수단을 바꾼다.</div><div style="margin-top: auto; font-size: 14px; font-weight: 700"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">payment_method_limits</code>, 정책 78줄</div></div>
+</div>
+<div style="display: flex; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; min-height: 176px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">호출</span><span style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 40px; line-height: 1">2</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600">book_reservation</code><div style="font-size: 16px; line-height: 1.6; color: #3B3F49">증서 1장 $250, 신용카드 $5<br>예약 완료, 과제 통과</div><div style="align-self: flex-end; margin-top: auto"><span style="display: inline-block; padding: 3px 12px; border: 3px solid #15171C; border-radius: 6px; color: #15171C; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 22px; line-height: 1.3; transform: rotate(-5deg)">통과</span></div></div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; font-size: 15px; line-height: 1.6; color: #5A5F6B"><span>집중 실험 조건 E, 과제 20의 한 시행이다. 메시지는 한국어로 옮겼다.</span><a href="runs.html" style="font-weight: 700; padding: 12px 0">이 기록 전체 보기</a></div>
+</div>
+</section>
+<section style="background: #15171C; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 40px) 48px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 28px 48px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 60px; line-height: 1.1; color: #FFCB05">6 → 0</div>
+<div style="font-size: 18px; font-weight: 700">게이트가 다루는 위반이 실행된 시행</div>
+<div style="font-size: 15px; line-height: 1.6; color: #C9CCD3">개발 집합 150시행. 기록만 할 때 6개, 막을 때 0개.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 60px; line-height: 1.1; color: #FFCB05">18 / 19</div>
+<div style="font-size: 18px; font-weight: 700">막힌 뒤 과제를 제대로 끝낸 시행</div>
+<div style="font-size: 15px; line-height: 1.6; color: #C9CCD3">이유와 고치는 법을 줄 때. 막기만 하면 11 / 17.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 60px; line-height: 1.1; color: #FFCB05">0 / 49</div>
+<div style="font-size: 18px; font-weight: 700">정답 호출을 잘못 막은 수</div>
+<div style="font-size: 15px; line-height: 1.6; color: #C9CCD3">개발 26개, 시험 23개의 정답 쓰기 호출.</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding-top: 20px; border-top: 1px solid #3B3F49; font-size: 16px; line-height: 1.7; color: #E6E8EC"><span style="flex: 1 1 520px"><b style="color: #FFFFFF">보이지 못한 것</b> 최종 통과율은 올리지 못했다. 개발 집합 +1.3%p (-2.7~+5.3), 시험 집합 +2.0%p (-4.0~+10.0)로 두 구간 모두 0을 포함한다. 게이트가 다루지 않는 위반은 가드를 켜도 실행됐다. 시험 집합에서 5개 시행이다.</span><a href="limits.html" style="color: #FFCB05; font-weight: 700; padding: 12px 0">한계 읽기</a></div>
+</div>
+</section>
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 40px); display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">어떻게 동작하나</h2>
+<p style="margin: 0; max-width: 44em; font-size: 17px; line-height: 1.8; color: #3B3F49">에이전트가 도구를 부르면 가드가 먼저 받는다. 정책에 맞으면 도구로 넘기고, 어기면 실행하지 않고 에이전트에게 되돌린다.</p>
+<div class="dg-h" style="overflow-x: auto"><div style="position: relative; width: 1040px; height: 200px">
+<svg role="img" aria-label="사용자에서 에이전트로, 요청" width="79" height="8" viewBox="0 0 79 8" preserveAspectRatio="none" style="position: absolute; left: 170px; top: 64px; width: 79px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 0 4 L 75 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+<svg role="img" aria-label="에이전트에서 가드로, 도구 호출" width="79" height="8" viewBox="0 0 79 8" preserveAspectRatio="none" style="position: absolute; left: 460px; top: 64px; width: 79px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 0 4 L 75 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+<svg role="img" aria-label="가드에서 도구로, 통과한 호출" width="79" height="8" viewBox="0 0 79 8" preserveAspectRatio="none" style="position: absolute; left: 770px; top: 64px; width: 79px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 0 4 L 75 4" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+<svg aria-hidden="true" width="8" height="48" viewBox="0 0 8 48" preserveAspectRatio="none" style="position: absolute; left: 651px; top: 112px; width: 8px; height: 48px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round"><path d="M 4 0 L 4 48"></path></svg>
+<svg aria-hidden="true" width="300" height="8" viewBox="0 0 300 8" preserveAspectRatio="none" style="position: absolute; left: 355px; top: 156px; width: 300px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round"><path d="M 0 4 L 300 4"></path></svg>
+<svg role="img" aria-label="가드에서 에이전트로 되돌림, 막으면 이유와 고치는 법을 준다" width="8" height="47" viewBox="0 0 8 47" preserveAspectRatio="none" style="position: absolute; left: 351px; top: 113px; width: 8px; height: 47px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 4 47 L 4 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+<div style="position: absolute; left: 0px; top: 24px; width: 170px; height: 88px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.5"><span><b>사용자</b><br>요청을 말한다</span></div>
+<div style="position: absolute; left: 250px; top: 24px; width: 210px; height: 88px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.5"><span><b>에이전트</b><br>LLM이 호출을 정한다</span></div>
+<div style="position: absolute; left: 540px; top: 24px; width: 230px; height: 88px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.5"><span><b>가드</b><br>게이트 7개로 검사한다</span></div>
+<div style="position: absolute; left: 850px; top: 24px; width: 190px; height: 88px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.5"><span><b>도구</b><br>예약, 취소, 변경을 실행</span></div>
+<div style="position: absolute; left: 190px; top: 40px; width: 40px; text-align: center; font-size: 14px; line-height: 16px; font-weight: 700">요청</div>
+<div style="position: absolute; left: 468px; top: 40px; width: 64px; text-align: center; font-size: 14px; line-height: 16px; font-weight: 700">도구 호출</div>
+<div style="position: absolute; left: 786px; top: 40px; width: 48px; text-align: center; font-size: 14px; line-height: 16px; font-weight: 700">통과</div>
+<div style="position: absolute; left: 375px; top: 172px; width: 260px; text-align: center; font-size: 14px; line-height: 16px; font-weight: 700">막으면 이유와 고치는 법을 돌려준다</div>
+</div></div>
+<div class="dg-v"><div style="position: relative; width: 326px; height: 460px">
+<svg role="img" aria-label="사용자에서 에이전트로, 요청" width="8" height="52" viewBox="0 0 8 52" preserveAspectRatio="none" style="position: absolute; left: 94px; top: 76px; width: 8px; height: 52px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-5" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 48" marker-end="url(#dc-arrow-head-filled-5)"></path></svg>
+<svg role="img" aria-label="에이전트에서 가드로, 도구 호출" width="8" height="52" viewBox="0 0 8 52" preserveAspectRatio="none" style="position: absolute; left: 94px; top: 204px; width: 8px; height: 52px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-6" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 48" marker-end="url(#dc-arrow-head-filled-6)"></path></svg>
+<svg role="img" aria-label="가드에서 도구로, 통과한 호출" width="8" height="52" viewBox="0 0 8 52" preserveAspectRatio="none" style="position: absolute; left: 94px; top: 332px; width: 8px; height: 52px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-7" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 48" marker-end="url(#dc-arrow-head-filled-7)"></path></svg>
+<svg aria-hidden="true" width="28" height="8" viewBox="0 0 28 8" preserveAspectRatio="none" style="position: absolute; left: 196px; top: 290px; width: 28px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round"><path d="M 0 4 L 28 4"></path></svg>
+<svg aria-hidden="true" width="8" height="128" viewBox="0 0 8 128" preserveAspectRatio="none" style="position: absolute; left: 220px; top: 166px; width: 8px; height: 128px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round"><path d="M 4 0 L 4 128"></path></svg>
+<svg role="img" aria-label="가드에서 에이전트로 되돌림, 막으면 이유와 고치는 법을 준다" width="28" height="8" viewBox="0 0 28 8" preserveAspectRatio="none" style="position: absolute; left: 196px; top: 162px; width: 28px; height: 8px; overflow: visible; fill: none; stroke: #15171C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-8" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#15171C" stroke="none" style="stroke: none; fill: #15171C; fill: context-stroke"/></marker></defs><path d="M 28 4 L 4 4" marker-end="url(#dc-arrow-head-filled-8)"></path></svg>
+<div style="position: absolute; left: 0px; top: 0px; width: 196px; height: 76px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.45"><span><b>사용자</b><br>요청을 말한다</span></div>
+<div style="position: absolute; left: 0px; top: 128px; width: 196px; height: 76px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.45"><span><b>에이전트</b><br>LLM이 호출을 정한다</span></div>
+<div style="position: absolute; left: 0px; top: 256px; width: 196px; height: 76px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.45"><span><b>가드</b><br>게이트 7개로 검사한다</span></div>
+<div style="position: absolute; left: 0px; top: 384px; width: 196px; height: 76px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; font-size: 16px; line-height: 1.45"><span><b>도구</b><br>예약, 취소, 변경을 실행</span></div>
+<div style="position: absolute; left: 110px; top: 94px; width: 60px; text-align: left; font-size: 14px; line-height: 18px; font-weight: 700">요청</div>
+<div style="position: absolute; left: 110px; top: 222px; width: 76px; text-align: left; font-size: 14px; line-height: 18px; font-weight: 700">도구 호출</div>
+<div style="position: absolute; left: 110px; top: 350px; width: 60px; text-align: left; font-size: 14px; line-height: 18px; font-weight: 700">통과</div>
+<div style="position: absolute; left: 234px; top: 196px; width: 92px; text-align: left; font-size: 14px; line-height: 18px; font-weight: 700">막으면 이유와 고치는 법을 돌려준다</div>
+</div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px 48px; padding-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 18px; font-weight: 700">쓰기 호출만 검사한다</div><div style="font-size: 16px; line-height: 1.7; color: #3B3F49">조회 같은 읽기 호출은 그대로 지나간다. 예약, 취소, 변경처럼 상태를 바꾸는 호출만 게이트를 거친다.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 18px; font-weight: 700">막은 호출은 실행되지 않는다</div><div style="font-size: 16px; line-height: 1.7; color: #3B3F49">도구에 전달하지 않는다. 에이전트는 이유와 고치는 법을 받고 다시 계획한다.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 18px; font-weight: 700">항공 예약은 실험에 쓴 예제다</div><div style="font-size: 16px; line-height: 1.7; color: #3B3F49">게이트는 정책 문서에서 만든다. 다른 업무에는 그 업무의 정책으로 만든 게이트를 넣는다.</div></div>
+</div>
+</div>
+</section>
+<section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 40px); display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">어떻게 쟀나</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 32px 40px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 6px; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px">1</div>
+<div style="font-size: 18px; font-weight: 700">비교를 먼저 정했다</div>
+<div style="font-size: 16px; line-height: 1.7; color: #3B3F49">결과를 보기 전에 비교할 조건, 지표, 통계 방법을 문서로 고정했다.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 6px; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px">2</div>
+<div style="font-size: 18px; font-weight: 700">코드를 고정했다</div>
+<div style="font-size: 16px; line-height: 1.7; color: #3B3F49">측정 코드에 태그와 해시를 걸었다. 바꾸면 모든 실행을 다시 돌려야 한다.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 6px; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px">3</div>
+<div style="font-size: 18px; font-weight: 700">시험 과제는 한 번만 열었다</div>
+<div style="font-size: 16px; line-height: 1.7; color: #3B3F49">개발 30과제로 준비하고, 시험 20과제는 마지막에 한 번 돌렸다.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #FFCB05; border: 2px solid #15171C; border-radius: 6px; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px">4</div>
+<div style="font-size: 18px; font-weight: 700">기록을 전부 공개했다</div>
+<div style="font-size: 16px; line-height: 1.7; color: #3B3F49">시험 집합의 실행 기록, 비용, 한계를 저장소에 올렸다.</div>
+</div>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.7; color: #3B3F49">유료 실행 22번, 모델 호출 20,335번, 비용 60.71달러. 청구 화면의 토큰 수와 호출 기록이 같다.</p>
+</div>
+</section>
+</main>
+<footer style="background: #15171C; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 15px; line-height: 1.7">
+<span>만든 사람 전다훈</span>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="color: #FFFFFF">github.com/dahunee1111/Tool-Call-Guard</a>
+</div>
+</footer>
+</div>
+</body>
+</html>

@@ -584,6 +584,8 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 
 ## 가드 서버와 MCP 프록시 (2026-12-18 승인, 뼈대)
 
+완성 설계(보고용 API, 인증, 승인 대기, 시연, 홈페이지, 배포)는 `docs/design-site.md`에 있다. 아래는 뼈대의 기록이다.
+
 | 결정 | 내용 |
 | --- | --- |
 | 판정 서비스 | `tool_call_guard.service.GuardService` 하나를 서버와 프록시가 같이 쓴다. 등록기(`UNDECIDABLE` 정책) → 판정 기록(`DecisionRecord`) → 응답(허용 / 차단 / 승인 필요). 판정 로직은 등록기에만 있다. 항공 조립은 `tool_call_guard.airline.service.build_airline_service(call_tool, config)`. |
