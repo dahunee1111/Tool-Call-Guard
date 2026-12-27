@@ -81,6 +81,7 @@ results/             결과 (개발 실행은 요약만, 최종 측정은 실행
 results/curated/     문서에만 있던 숫자를 옮긴 JSON (화면과 API가 읽는다)
 results/excerpts/    화면에 보여 줄 개발 집합 대표 시행의 발췌
 docs/                설계 문서, 실험 일지, 실패 분류표, 한계 문서
+docs/design-reference/  확정한 화면 시안 (참고용. 고치지 않고, 숫자를 베끼지 않는다)
 external/tau2-bench  벤치마크 원본 (커밋하지 않는다)
 ```
 

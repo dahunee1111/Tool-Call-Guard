@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>시안: 운영 (live 전용) | Tool Call Guard</title>
+<!-- 참고용 시안이다. 실제 사이트는 글꼴을 직접 제공하고 이 주소를 부르지 않는다 (docs/design-site.md 결정 14). -->
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#15171C}a:hover{color:#3B3F49}
+.nav{display:flex;gap:4px;font-size:15px;font-weight:700;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+@media (max-width:760px){.nav{order:3;flex-basis:100%;overflow-x:auto;white-space:nowrap}}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px;line-height:1.55}
+.t th,.t td{padding:12px 14px;border-bottom:1px solid #D8DAE0;text-align:left;vertical-align:top}
+.t thead th{background:#15171C;color:#FFFFFF;font-weight:700;border-bottom:0}
+.t tbody tr:last-child td,.t tbody tr:last-child th,.t tfoot td,.t tfoot th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:2px solid #15171C;font-weight:700}
+.dg-v{display:none}
+.m-only{display:none}
+.t-gates{min-width:920px}
+.t-gates .g1{width:31%}.t-gates .gw{width:26%}.t-gates .gn{width:7%}.t-gates .gu{width:10%}
+.t-res{min-width:640px}
+.t-ops .oc{width:26%}.t-ops .ov{width:12%}.t-ops .op{width:22%}
+.feat{display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.dg-h{display:none}.dg-v{display:block}.m-only{display:block}.d-only{display:none}.c-hide-m{display:none}.t-gates,.t-res{min-width:0}.t th,.t td{padding:10px 8px}.t-gates{table-layout:fixed}.t-gates .g1{width:50px}.t-gates .gw{width:auto}.t-gates .gn{width:34px}.t-gates .gu{width:66px}.t-ops{table-layout:fixed}.t-ops .oc{width:176px}.t-ops .ov{width:62px}.t-ops .op{width:auto}.feat{flex-direction:row;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.feat>a{flex:none;width:236px}}
+</style>
+</head>
+<body>
+<div style="background: #FFFFFF; color: #15171C; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; overflow-wrap: anywhere">
+<header style="background: #15171C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px">
+<a href="home.html" style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 22px; color: #FFFFFF; text-decoration: none; padding: 10px 0">Tool Call Guard</a>
+<nav class="nav">
+<a href="home.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">개요</a>
+<a href="results.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">결과</a>
+<a href="runs.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">실행 기록</a>
+<a href="gates.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">게이트</a>
+<a href="limits.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">한계</a>
+<a href="ops.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; background: #FFCB05; color: #15171C">운영</a>
+</nav>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="font-size: 16px; font-weight: 700; color: #FFFFFF; padding: 12px 0">GitHub 저장소</a>
+</div>
+</header>
+<main>
+<section style="background: #FFCB05">
+<div style="max-width: 1200px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 40px) 40px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: clamp(36px, 4.4vw, 52px); line-height: 1.2">운영</h1>
+<p style="margin: 0; max-width: 46em; font-size: 18px; line-height: 1.8; font-weight: 500">게이트가 정하지 못한 호출을 사람이 승인하거나 거절한다. docker compose로 띄운 가드 서버에 붙었을 때만 보이는 화면이고, 공개 사이트에는 없다.</p>
+</div>
+</section><section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px) 56px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">승인 대기 2건</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700">승인자 이름<input type="text" value="전다훈" style="min-height: 44px; width: 220px; box-sizing: border-box; padding: 0 12px; border: 2px solid #15171C; border-radius: 6px; font-family: inherit; font-size: 16px"></label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 20px">
+<div style="display: flex; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; min-height: 150px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">대기</span><span style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 40px; line-height: 1">1</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600">cancel_<wbr>reservation</code><span style="display: inline-block; padding: 3px 12px; border: 3px dashed #15171C; border-radius: 6px; color: #15171C; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 20px; line-height: 1.3; transform: rotate(-5deg)">판정 불가</span></div><div style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7; color: #3B3F49">reservation_id: Z7GOZK</div><div style="font-size: 16px; line-height: 1.7"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_<wbr>eligibility</code><br>예약에 여행 보험이 있다. 취소 사유가 보험에 드는지는 대화에만 있어서 게이트가 정할 수 없다.</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">승인</button><button type="button" style="min-height: 46px; padding: 0 26px; background: #FFFFFF; color: #15171C; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">거절</button><span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">남은 시간 1분 42초</span></div></div>
+</div>
+<div style="display: flex; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; min-height: 150px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">대기</span><span style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 40px; line-height: 1">2</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><span style="display: inline-block; padding: 3px 12px; border: 3px dashed #15171C; border-radius: 6px; color: #15171C; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 20px; line-height: 1.3; transform: rotate(-5deg)">판정 불가</span></div><div style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7; color: #3B3F49">reservation_id: DF89BM, cabin: economy<br>flights: HAT033 (2024-05-17), HAT263 (2024-05-24)</div><div style="font-size: 16px; line-height: 1.7"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">basic_<wbr>economy_<wbr>no_<wbr>flight_<wbr>change</code><br>basic economy 예약의 등급과 항공편을 한 호출로 바꾼다. 정책 110줄과 117줄 가운데 어느 쪽이 적용되는지 정할 수 없다.</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">승인</button><button type="button" style="min-height: 46px; padding: 0 26px; background: #FFFFFF; color: #15171C; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">거절</button><span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">남은 시간 1분 58초</span></div></div>
+</div>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.7; color: #5A5F6B">시간 안에 정하지 않으면 만료되고 호출은 실행되지 않는다. 승인한 호출은 실행 직전에 한 번 더 판정한다. 승인자 이름은 스스로 적는 값이고 확인하지 않는다.</p>
+</div>
+</section>
+<section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 40px); display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">최근 판정</h2>
+<div style="overflow-x: auto"><table class="t t-ops">
+<thead><tr><th scope="col" class="oc">호출</th><th scope="col" class="c-hide-m" style="width: 16%">대상</th><th scope="col" class="ov">판정</th><th scope="col" class="c-hide-m" style="width: 24%">게이트</th><th scope="col" class="op">처리</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">M20IZO</div></th><td class="c-hide-m">M20IZO</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">통과</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">basic_economy_no_flight_change</code><br><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">no_cabin_change_after_flown</code></td><td>도구가 실행했다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_<wbr>reservation</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">NQNU5R</div></th><td class="c-hide-m">NQNU5R</td><td style="font-weight: 700; color: #C8201C; white-space: nowrap">차단</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_no_flown_segment</code></td><td>실행하지 않았다. 이유와 고치는 법을 돌려줬다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_<wbr>reservation</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">Z7GOZK</div></th><td class="c-hide-m">Z7GOZK</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">판정 불가</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_eligibility</code></td><td>승인을 기다린다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">DF89BM</div></th><td class="c-hide-m">DF89BM</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">판정 불가</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">basic_economy_no_flight_change</code></td><td>승인을 기다린다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">delete_<wbr>user_<wbr>account</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">목록에 없는 도구</div></th><td class="c-hide-m">목록에 없는 도구</td><td style="font-weight: 700; color: #C8201C; white-space: nowrap">차단</td><td class="c-hide-m"></td><td>모르는 도구라서 전달하지 않았다</td></tr>
+</tbody>
+</table></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.7; color: #5A5F6B">시연 클라이언트가 보낸 호출이다. 모델을 부르지 않는다. 측정 결과와는 따로 저장한다.</p>
+</div>
+</section>
+</main>
+<footer style="background: #15171C; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 15px; line-height: 1.7">
+<span>만든 사람 전다훈</span>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="color: #FFFFFF">github.com/dahunee1111/Tool-Call-Guard</a>
+</div>
+</footer>
+</div>
+</body>
+</html>
