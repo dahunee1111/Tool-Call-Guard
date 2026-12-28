@@ -1,0 +1,119 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page main {
+  flex: 1;
+}
+
+.page main:focus {
+  outline: none;
+}
+
+.header,
+.footer {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.header a,
+.footer a {
+  color: var(--white);
+}
+
+.header :focus-visible,
+.footer :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.bar,
+.footer div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 32px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 8px var(--page-side);
+}
+
+.bar {
+  align-items: center;
+  line-height: normal;
+}
+
+.header .skip {
+  position: absolute;
+  top: 8px;
+  left: var(--page-side);
+  z-index: 1;
+  padding: 10px 16px;
+  border-radius: var(--radius-button);
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.header .skip:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.name {
+  padding: 10px 0;
+  font-family: var(--font-title);
+  font-size: var(--text-22);
+  text-decoration: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  font-size: var(--text-15);
+  font-weight: 700;
+  scrollbar-width: none;
+}
+
+.tabs a {
+  padding: 12px;
+  border-radius: var(--radius-button);
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* 가로로 미는 줄이라 바깥 테두리는 잘린다. 안쪽에 글자색으로 그린다 */
+.tabs a:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+.repository {
+  padding: 12px 0;
+  font-weight: 700;
+}
+
+.footer div {
+  gap: 8px 32px;
+  padding-block: 28px;
+  font-size: var(--text-15);
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .tabs {
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
