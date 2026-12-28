@@ -405,7 +405,7 @@ PYTHONUTF8=1 PYTHONPATH=src uv run python -m airline_demo --db demo.sqlite3
 
 *순서와 간격.* 3번을 보내고 0.5초(`--stagger`) 뒤에 4번, 다시 0.5초 뒤에 5번을 보낸다. 최근 판정에 번호 순서로 남게 하려는 것이고, 순서를 보장하는 장치는 없다. 클라이언트는 모든 호출을 `--approval-timeout`보다 30초 길게 기다린다. 먼저 끊으면 만료의 답을 받지 못한다.
 
-*프록시의 시작 제한 시간.* 프록시 설정에 `upstream_start_timeout`(초, 기본 30, 1 이상 300 이하)을 더했다. 프로세스를 띄우고 MCP 초기화가 끝날 때까지다. 넘기면 upstream을 끝내고 이유 한 줄과 코드 1로 끝난다. 전에는 답하지 않는 upstream을 끝없이 기다렸고, 프록시를 죽이면 upstream이 남았다. SDK가 자식을 끝내는 데 약 2초가 더 걸린다. 시연 upstream이 뜨는 데는 사용자 PC(Windows)에서 3.4초였다.
+*프록시의 시작 제한 시간.* 프록시 설정에 `upstream_start_timeout`(초, 기본 30, 1 이상 300 이하)을 더했다. 프로세스를 띄우고 MCP 초기화가 끝날 때까지다. 넘기면 upstream을 끝내고 이유 한 줄과 코드 1로 끝난다. 전에는 답하지 않는 upstream을 끝없이 기다렸고, 프록시를 죽이면 upstream이 남았다. SDK가 자식을 끝내는 데 약 2초가 더 걸린다. 시연 upstream이 뜨는 데는 사용자 PC(Windows)에서 3.4초, CI의 Windows에서 3.0-4.3초, Linux에서 1.9초였다. 기본값 30초는 가장 느린 값의 세 배보다 길다.
 
 ### 결정 13 보충: 컨테이너 구성
 
