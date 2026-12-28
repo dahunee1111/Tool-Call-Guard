@@ -20,8 +20,8 @@ from eval.splits import REPO_ROOT, split_of
 from tool_call_guard.airline.gates import ALL_GATES
 
 NAMES = ("gold_replay", "gate_totals", "costs", "uncovered_violations", "builtin_reference", "precision", "failure_types",
-         "measurement", "expectations", "limits", "gates_ko", "featured")
-TRANSCRIBED = {"precision", "failure_types", "measurement", "expectations", "limits", "gates_ko", "featured"}
+         "measurement", "expectations", "limits", "gates_ko", "featured", "runs")
+TRANSCRIBED = {"precision", "failure_types", "measurement", "expectations", "limits", "gates_ko", "featured", "runs"}
 EXCERPT_FILES = {(r, t, n): REPO_ROOT / "results" / "excerpts" / f"{r}_{t}_{n}.json" for r, t, n, _ in raw_extracts.EXCERPTS}
 CHECK_FILES = {r: REPO_ROOT / "results" / "checks" / f"{r}.json" for r in curated.WIRING}
 CURATED_FILES = [curated.OUT_DIR / f"{n}.json" for n in NAMES]
@@ -201,6 +201,8 @@ def test_uncovered_violations_match_the_taxonomy():
     route, baggage = load("uncovered_violations")["violations"]
     assert (route["policy_line"], route["calls"], route["checked_calls"], route["trials"]) == (111, 6, 160, 5)
     assert (baggage["policy_line"], baggage["calls"], baggage["checked_calls"], baggage["trials"]) == (85, 2, 72, 2)
+    seen = {(c["run"], c["task"], c["trial"]) for v in (route, baggage) for run in v["by_condition"] for c in run["list"]}
+    assert load("uncovered_violations")["total"] == {"trials": len(seen)} == {"trials": 5}
     before = [v["before_test"] for v in (route, baggage)]
     assert [(b["calls"], b["checked_calls"], b["recomputed_in_ci"]) for b in before] == [(0, 103, False), (3, 441, False)]
     rows = {r[0].split()[0]: r for r in table("게이트가 놓친 위반 (시험 집합)")}

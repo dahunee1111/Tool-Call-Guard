@@ -72,7 +72,10 @@
       }
     ]
   },
-  "note": "오류 없이 실행된 호출만 센다 (eval/uncovered.py). before_test는 커밋하지 않는 원본에서 셌으므로 CI가 다시 세지 못한다. 그 원본의 sha256은 각 요약의 source_sha256이다.",
+  "note": "오류 없이 실행된 호출만 센다 (eval/uncovered.py). before_test는 커밋하지 않는 원본에서 셌으므로 CI가 다시 세지 못한다. 그 원본의 sha256은 각 요약의 source_sha256이다. total은 규칙을 가리지 않고 위반이 있던 시행을 한 번씩만 센 것이다.",
+  "total": {
+    "trials": 5
+  },
   "violations": [
     {
       "policy_line": 111,

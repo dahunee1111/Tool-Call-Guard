@@ -1,4 +1,4 @@
-"""results/curated/의 JSON 12개를 만든다 (docs/design-site.md 결정 4). 모델을 부르지 않는다.
+"""results/curated/의 JSON 13개를 만든다 (docs/design-site.md 결정 4). 모델을 부르지 않는다.
 
     PYTHONUTF8=1 uv run python -m eval.curated            # 만든다
     PYTHONUTF8=1 uv run python -m eval.curated --check    # 커밋된 파일과 같은지만 본다 (다르면 1)
@@ -267,7 +267,8 @@ def add_uncovered(b: Builder) -> None:
         ("baggage", 85, "B8/G2", "무료 수하물을 유료로 넣거나 유료 수하물을 무료로 넣은 호출 (정책 83-94줄 전체를 검사)",
          [uncovered.BOOK, uncovered.UPDATE_BAGGAGES]),
     ]
-    violations = []
+    violations: list[dict[str, Any]] = []
+    trials_seen: set[tuple[str, str, int]] = set()
     for (field, line, candidate, what, tools), before_test in zip(rules, before, strict=True):
         by_condition = []
         for run, c in counts.items():
@@ -281,6 +282,7 @@ def add_uncovered(b: Builder) -> None:
                 "trials": len({v[:2] for v in found}), "n_trials": b.summary(run)["aggregate"]["n_trials"],
                 "list": [_call(run, v) for v in found],
             })
+        trials_seen |= {(run, *v[:2]) for run, c in counts.items() for v in getattr(c, field)}
         violations.append({
             "policy_line": line, "held_candidate": candidate, "what": what, "tools": tools,
             **{k: sum(c[k] for c in by_condition) for k in ("checked_calls", "calls", "trials")},
@@ -291,7 +293,8 @@ def add_uncovered(b: Builder) -> None:
         *(f"results/final/{r}/results.json" for r in FINAL), *(summary_path(r) for r in FINAL),
     ], scopes("final", "before_test"), {
         "note": "오류 없이 실행된 호출만 센다 (eval/uncovered.py). before_test는 커밋하지 않는 원본에서 셌으므로 CI가 다시 세지 못한다. "
-                "그 원본의 sha256은 각 요약의 source_sha256이다.",
+                "그 원본의 sha256은 각 요약의 source_sha256이다. total은 규칙을 가리지 않고 위반이 있던 시행을 한 번씩만 센 것이다.",
+        "total": {"trials": len(trials_seen)},
         "violations": violations,
     })
 
@@ -436,13 +439,45 @@ def add_limits(b: Builder) -> None:
     })
 
 
+def add_runs(b: Builder) -> None:
+    """보고용 API가 여는 실행의 목록. 순서는 화면의 것이다 (A, A 한 번 더, B, E)."""
+    runs = []
+    for run, split, label, condition_label in text.RUNS:
+        record = {"results": f"results/final/{run}/results.json",
+                  "decisions": f"results/final/{run}/tool_call_guard/decisions.jsonl"} if run in FINAL else None
+        runs.append({"run": run, "split": split, "condition": b.summary(run)["condition"], "label": label,
+                     "condition_label": condition_label, "summary": summary_path(run), "record": record})
+    if sorted(r["run"] for r in runs) != sorted(MEASURED):
+        raise CuratedError("실행 목록이 측정 실행과 다르다")
+    b.add("runs.json", "transcribed", [
+        *(f"{text.SCREENS}/{n}.html" for n in ("results", "runs")), *(summary_path(r["run"]) for r in runs),
+    ], scopes("measured"), {
+        "note": "보고용 API가 여는 실행의 목록과, 접힌 구간의 이름에 쓰는 낱말이다. record가 null인 실행은 발췌한 시행만 연다.",
+        "runs": runs,
+        "excerpts": [{"run": r, "task": t, "trial": n, "file": f"results/excerpts/{r}_{t}_{n}.json"}
+                     for r, t, n in text.EXCERPT_TRIALS],
+        "fold_names": text.FOLD_NAMES,
+    })
+
+
+def _policy_lines() -> dict[str, list[dict[str, Any]]]:
+    """게이트마다 근거로 적은 정책 줄과 그 원문 (고정 커밋의 policy.md)."""
+    from tool_call_guard.airline.gates import ALL_GATES
+
+    lines = (uncovered.AIRLINE / "policy.md").read_text(encoding="utf-8").splitlines()
+    numbers = {g.gate_id: [int(ref.removeprefix("policy.md:")) for ref in g.rule_refs] for g in ALL_GATES}
+    return {g: [{"line": n, "text": lines[n - 1].strip()} for n in ns] for g, ns in numbers.items()}
+
+
 def add_gates_ko(b: Builder) -> None:
+    policy = _policy_lines()
     b.add("gates_ko.json", "transcribed", [
         f"{text.SCREENS}/gates.html", f"{text.SCREENS}/ops.html",
         *(f"src/tool_call_guard/airline/gates/{n}.py" for n in ("baggage", "booking", "cancel", "common", "flights")),
+        (uncovered.AIRLINE / "policy.md").relative_to(REPO_ROOT).as_posix(),
     ], [], {
-        "note": "번호는 게이트 ID의 알파벳 순서다. 버전, 도구, 정책 줄은 게이트 코드에 있다.",
-        "gates": [{"number": f"G{n}", "gate_id": g, "target": target, "blocks_when": when}
+        "note": "번호는 게이트 ID의 알파벳 순서다. 버전과 도구는 게이트 코드에 있다. policy는 게이트가 근거로 적은 줄의 원문이다.",
+        "gates": [{"number": f"G{n}", "gate_id": g, "target": target, "blocks_when": when, "policy": policy[g]}
                   for n, (g, target, when) in enumerate(text.GATES_KO, start=1)],
         "undecidable_reasons": [{"original": k, "text": v} for k, v in text.UNDECIDABLE_KO.items()],
         "malformed_arguments": {"prefix": "malformed arguments", "text": text.MALFORMED_KO},
@@ -477,7 +512,7 @@ def build(root: Path = REPO_ROOT) -> dict[str, bytes]:
     """파일 이름 → 바이트. limits.json이 앞의 파일들을 가리키므로 순서가 있다."""
     b = Builder(root)
     for step in (add_gold_replay, add_gate_totals, add_costs, add_uncovered, add_builtin, add_precision, add_failure_types,
-                 add_measurement, add_expectations, add_limits, add_gates_ko, add_featured):
+                 add_measurement, add_expectations, add_limits, add_gates_ko, add_featured, add_runs):
         step(b)
     return {name: dumps(data) for name, data in b.built.items()}
 

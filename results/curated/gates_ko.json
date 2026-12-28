@@ -32,52 +32,118 @@
       {
         "file": "src/tool_call_guard/airline/gates/flights.py",
         "sha256": "f636d7226347a79e7340a68b98e681425a46f58abf2c69cfbf7270d3bb20cb98"
+      },
+      {
+        "file": "external/tau2-bench/data/tau2/domains/airline/policy.md",
+        "sha256": "10dc0525421521208be39cee235bba84a16e2bcba9899eb93d92cd81d2f62fc4"
       }
     ]
   },
-  "note": "번호는 게이트 ID의 알파벳 순서다. 버전, 도구, 정책 줄은 게이트 코드에 있다.",
+  "note": "번호는 게이트 ID의 알파벳 순서다. 버전과 도구는 게이트 코드에 있다. policy는 게이트가 근거로 적은 줄의 원문이다.",
   "gates": [
     {
       "number": "G1",
       "gate_id": "baggage_no_removal",
       "target": "수하물 변경",
-      "blocks_when": "새 수하물 개수가 현재보다 적다"
+      "blocks_when": "새 수하물 개수가 현재보다 적다",
+      "policy": [
+        {
+          "line": 123,
+          "text": "- The user can add but not remove checked bags."
+        }
+      ]
     },
     {
       "number": "G2",
       "gate_id": "basic_economy_no_flight_change",
       "target": "항공편 변경",
-      "blocks_when": "basic economy 예약의 항공편을 바꾸면서 등급은 그대로다"
+      "blocks_when": "basic economy 예약의 항공편을 바꾸면서 등급은 그대로다",
+      "policy": [
+        {
+          "line": 110,
+          "text": "- Basic economy flights cannot be modified."
+        },
+        {
+          "line": 117,
+          "text": "- In other cases, all reservations, including basic economy, can change cabin without changing the flights."
+        }
+      ]
     },
     {
       "number": "G3",
       "gate_id": "cancel_eligibility",
       "target": "취소",
-      "blocks_when": "예약한 지 24시간이 지났고, 결항 구간이 없고, business가 아니고, 보험이 없다"
+      "blocks_when": "예약한 지 24시간이 지났고, 결항 구간이 없고, business가 아니고, 보험이 없다",
+      "policy": [
+        {
+          "line": 143,
+          "text": "Otherwise, flight can be cancelled if any of the following is true:"
+        },
+        {
+          "line": 144,
+          "text": "- The booking was made within the last 24 hrs"
+        },
+        {
+          "line": 145,
+          "text": "- The flight is cancelled by airline"
+        },
+        {
+          "line": 146,
+          "text": "- It is a business flight"
+        },
+        {
+          "line": 147,
+          "text": "- The user has travel insurance and the reason for cancellation is covered by insurance."
+        }
+      ]
     },
     {
       "number": "G4",
       "gate_id": "cancel_no_flown_segment",
       "target": "취소",
-      "blocks_when": "구간 하나라도 이미 비행했다"
+      "blocks_when": "구간 하나라도 이미 비행했다",
+      "policy": [
+        {
+          "line": 141,
+          "text": "If any portion of the flight has already been flown, the agent cannot help and transfer is needed."
+        }
+      ]
     },
     {
       "number": "G5",
       "gate_id": "no_cabin_change_after_flown",
       "target": "항공편 변경",
-      "blocks_when": "등급을 바꾸는데 예약에 비행한 구간이 있다"
+      "blocks_when": "등급을 바꾸는데 예약에 비행한 구간이 있다",
+      "policy": [
+        {
+          "line": 116,
+          "text": "- Cabin cannot be changed if any flight in the reservation has already been flown."
+        }
+      ]
     },
     {
       "number": "G6",
       "gate_id": "passenger_limit",
       "target": "예약",
-      "blocks_when": "탑승객이 6명 이상이다"
+      "blocks_when": "탑승객이 6명 이상이다",
+      "policy": [
+        {
+          "line": 73,
+          "text": "- Each reservation can have at most five passengers."
+        }
+      ]
     },
     {
       "number": "G7",
       "gate_id": "payment_method_limits",
       "target": "예약",
-      "blocks_when": "증서 2장 이상, 신용카드 2장 이상, 기프트카드 4장 이상"
+      "blocks_when": "증서 2장 이상, 신용카드 2장 이상, 기프트카드 4장 이상",
+      "policy": [
+        {
+          "line": 78,
+          "text": "- Each reservation can use at most one travel certificate, at most one credit card, and at most three gift cards."
+        }
+      ]
     }
   ],
   "undecidable_reasons": [

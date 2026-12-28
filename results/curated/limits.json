@@ -39,7 +39,7 @@
       },
       {
         "file": "results/curated/uncovered_violations.json",
-        "sha256": "ecf822af4bb0db17e917c8b1d542b8859c0a448d0aed9df56afce456dd5722eb"
+        "sha256": "9dcff23d8b89bbc5b4b5027041f3100240ae048685fe818d1e52725de50c5c38"
       },
       {
         "file": "results/curated/failure_types.json",

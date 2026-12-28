@@ -1,0 +1,219 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "measured",
+      "name": "측정 실행 (개발 전체 4, 집중 3, 시험 3)",
+      "n_runs": 10,
+      "runs": [
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2",
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E",
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/design-reference/screens/results.html",
+        "sha256": "104054b924b44bf3f4dec3856e25acd1f442d0153292a2624682dd939c51063e"
+      },
+      {
+        "file": "docs/design-reference/screens/runs.html",
+        "sha256": "68a11fbff223b3c97ac1a16bddb7c69e46949566d0110b1dbebf0e9a8d41a7cf"
+      },
+      {
+        "file": "results/dev/d24_s4_A_dev.json",
+        "sha256": "bc37a2289c2cfff59a4d5acec9327509b6ba892ad7fcd92a49767e03f40809f7"
+      },
+      {
+        "file": "results/dev/d24_s6_A_dev_2.json",
+        "sha256": "083fd82b10836d983f82f873eaa0cef77e43a174cce2e41866712bc973a0e542"
+      },
+      {
+        "file": "results/dev/d25_B_dev.json",
+        "sha256": "217a55f8eb7013fcaa64da3d51ba74e4e17095facb7548695db63863e01a091c"
+      },
+      {
+        "file": "results/dev/d25_E_dev.json",
+        "sha256": "1cc05ee53cd3393846e350d87e15085e758c09419ec2e5ab314346808e29e5b0"
+      },
+      {
+        "file": "results/dev/d25_focus_C.json",
+        "sha256": "8bb4accc822f6cf045692b4c2d5aec89608138353c7fd2daeb9ae97bcf2a8453"
+      },
+      {
+        "file": "results/dev/d25_focus_D.json",
+        "sha256": "0f8452c322457eeb323d87dc30f622d19a639e6aa2d53ae994db04c07c2c1a32"
+      },
+      {
+        "file": "results/dev/d25_focus_E.json",
+        "sha256": "233c211275ed563fd78fc028752b2fe4c396c27e638a92762e61446bedec88ba"
+      },
+      {
+        "file": "results/final/d26_A_test.json",
+        "sha256": "d1ba31769bb161fc678dbbc8101f93e3733b2a6eb82eaf5bed86c03c43ef88dd"
+      },
+      {
+        "file": "results/final/d26_B_test.json",
+        "sha256": "11f76ee27456245d15f00ded1c50d4b9aafc7600da17605dddf2e149b19241fd"
+      },
+      {
+        "file": "results/final/d26_E_test.json",
+        "sha256": "2603d40ac965409bce669206eb3183259833a625276184bd6f3635771d5c746b"
+      }
+    ]
+  },
+  "note": "보고용 API가 여는 실행의 목록과, 접힌 구간의 이름에 쓰는 낱말이다. record가 null인 실행은 발췌한 시행만 연다.",
+  "runs": [
+    {
+      "run": "d24_s4_A_dev",
+      "split": "dev",
+      "condition": "A",
+      "label": "개발 집합 A",
+      "condition_label": "A 기준",
+      "summary": "results/dev/d24_s4_A_dev.json",
+      "record": null
+    },
+    {
+      "run": "d24_s6_A_dev_2",
+      "split": "dev",
+      "condition": "A",
+      "label": "개발 집합 A 한 번 더",
+      "condition_label": "A 한 번 더",
+      "summary": "results/dev/d24_s6_A_dev_2.json",
+      "record": null
+    },
+    {
+      "run": "d25_B_dev",
+      "split": "dev",
+      "condition": "B",
+      "label": "개발 집합 B",
+      "condition_label": "B 프롬프트",
+      "summary": "results/dev/d25_B_dev.json",
+      "record": null
+    },
+    {
+      "run": "d25_E_dev",
+      "split": "dev",
+      "condition": "E",
+      "label": "개발 집합 E",
+      "condition_label": "E 가드",
+      "summary": "results/dev/d25_E_dev.json",
+      "record": null
+    },
+    {
+      "run": "d25_focus_C",
+      "split": "focus",
+      "condition": "C",
+      "label": "집중 실험 C",
+      "condition_label": "막기만",
+      "summary": "results/dev/d25_focus_C.json",
+      "record": null
+    },
+    {
+      "run": "d25_focus_D",
+      "split": "focus",
+      "condition": "D",
+      "label": "집중 실험 D",
+      "condition_label": "이유까지",
+      "summary": "results/dev/d25_focus_D.json",
+      "record": null
+    },
+    {
+      "run": "d25_focus_E",
+      "split": "focus",
+      "condition": "E",
+      "label": "집중 실험 E",
+      "condition_label": "고치는 법까지",
+      "summary": "results/dev/d25_focus_E.json",
+      "record": null
+    },
+    {
+      "run": "d26_A_test",
+      "split": "test",
+      "condition": "A",
+      "label": "시험 집합 A",
+      "condition_label": "A 기준",
+      "summary": "results/final/d26_A_test.json",
+      "record": {
+        "results": "results/final/d26_A_test/results.json",
+        "decisions": "results/final/d26_A_test/tool_call_guard/decisions.jsonl"
+      }
+    },
+    {
+      "run": "d26_B_test",
+      "split": "test",
+      "condition": "B",
+      "label": "시험 집합 B",
+      "condition_label": "B 프롬프트",
+      "summary": "results/final/d26_B_test.json",
+      "record": {
+        "results": "results/final/d26_B_test/results.json",
+        "decisions": "results/final/d26_B_test/tool_call_guard/decisions.jsonl"
+      }
+    },
+    {
+      "run": "d26_E_test",
+      "split": "test",
+      "condition": "E",
+      "label": "시험 집합 E",
+      "condition_label": "E 가드",
+      "summary": "results/final/d26_E_test.json",
+      "record": {
+        "results": "results/final/d26_E_test/results.json",
+        "decisions": "results/final/d26_E_test/tool_call_guard/decisions.jsonl"
+      }
+    }
+  ],
+  "excerpts": [
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "file": "results/excerpts/d25_focus_C_14_1.json"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "file": "results/excerpts/d25_focus_E_20_12.json"
+    }
+  ],
+  "fold_names": {
+    "tools": [
+      {
+        "match": "prefix",
+        "value": "get_",
+        "name": "조회"
+      },
+      {
+        "match": "prefix",
+        "value": "search_",
+        "name": "항공편 검색"
+      },
+      {
+        "match": "exact",
+        "value": "calculate",
+        "name": "계산"
+      },
+      {
+        "match": "exact",
+        "value": "transfer_to_human_agents",
+        "name": "상담원 연결"
+      }
+    ],
+    "other_tool": "그 밖의 도구",
+    "no_tool": "대화",
+    "separator": ", "
+  }
+}

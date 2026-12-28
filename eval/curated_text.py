@@ -402,3 +402,32 @@ EXAMPLE = {
         },
     },
 }
+
+# ---------------------------------------------------------------- 실행의 목록과 접힌 구간의 낱말
+
+RUNS = [  # 실행, 묶음, 실행 기록 화면의 이름, 결과 화면의 이름
+    ("d24_s4_A_dev", "dev", "개발 집합 A", "A 기준"),
+    ("d24_s6_A_dev_2", "dev", "개발 집합 A 한 번 더", "A 한 번 더"),
+    ("d25_B_dev", "dev", "개발 집합 B", "B 프롬프트"),
+    ("d25_E_dev", "dev", "개발 집합 E", "E 가드"),
+    ("d25_focus_C", "focus", "집중 실험 C", "막기만"),
+    ("d25_focus_D", "focus", "집중 실험 D", "이유까지"),
+    ("d25_focus_E", "focus", "집중 실험 E", "고치는 법까지"),
+    ("d26_A_test", "test", "시험 집합 A", "A 기준"),
+    ("d26_B_test", "test", "시험 집합 B", "B 프롬프트"),
+    ("d26_E_test", "test", "시험 집합 E", "E 가드"),
+]
+EXCERPT_TRIALS = [("d25_focus_C", "14", 1), ("d25_focus_E", "20", 12)]
+
+# 접힌 구간의 이름. 구간에 나온 순서대로 낱말을 쉼표로 잇고, 같은 낱말은 한 번만 쓴다.
+FOLD_NAMES = {
+    "tools": [
+        {"match": "prefix", "value": "get_", "name": "조회"},
+        {"match": "prefix", "value": "search_", "name": "항공편 검색"},
+        {"match": "exact", "value": "calculate", "name": "계산"},
+        {"match": "exact", "value": "transfer_to_human_agents", "name": "상담원 연결"},
+    ],
+    "other_tool": "그 밖의 도구",
+    "no_tool": "대화",
+    "separator": ", ",
+}
