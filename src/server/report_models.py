@@ -230,6 +230,8 @@ class RunInfo(_Out):
     label: str
     split: Literal["dev", "focus", "test"]
     condition: str
+    mode: Literal["record", "enforce"]  # record는 기록만 하고 막지 않는다
+    feedback_level: Literal["block_only", "with_reason", "with_hint"] | None  # 막았을 때 에이전트에게 보내는 글의 범위
 
 
 class MetaOut(_Out):
@@ -383,14 +385,15 @@ class TrialCounts(_Out):
     write_calls: int
     would_block: int
     enforced: int
-    undecidable: int
+    undecidable: int  # 판정 불가인 게이트가 하나라도 있는 쓰기 호출의 수
     replans: int
     duration_s: float
 
 
 class FailureType(_Out):
-    type: str
-    written: str
+    type: str  # 결과 응답의 묶음을 찾는 이름
+    written: str  # 분류표의 표기
+    label: str  # 화면에 쓰는 이름
     ambiguous: bool
 
 
@@ -413,6 +416,8 @@ class RunTrials(_Out):
     label: str
     split: Literal["dev", "focus", "test"]
     condition: str
+    mode: Literal["record", "enforce"]  # record는 기록만 하고 막지 않는다
+    feedback_level: Literal["block_only", "with_reason", "with_hint"] | None  # 막았을 때 에이전트에게 보내는 글의 범위
     origin: Literal["final", "excerpt"]
     source: Source
     trials: list[TrialSummary]
@@ -435,7 +440,9 @@ class GateOutcome(_Out):
     reason: str | None
     hint: str | None
     rule_refs: list[str]
+    policy_lines: list[int]
     undecidable_reason: str | None
+    undecidable_reason_ko: str | None  # 옮긴 글이 없으면 null
 
 
 class StepDecision(_Out):
@@ -474,7 +481,10 @@ class TrialSource(_Out):
 class TrialOut(_Out):
     ref: TrialRef
     run_label: str
+    mode: Literal["record", "enforce"]  # record는 기록만 하고 막지 않는다
+    feedback_level: Literal["block_only", "with_reason", "with_hint"] | None  # 막았을 때 에이전트에게 보내는 글의 범위
     name: str | None
+    caption: str | None
     origin: Literal["final", "excerpt"]
     excerpt_reason: str | None
     passed: bool
@@ -482,6 +492,7 @@ class TrialOut(_Out):
     communicate: float | None
     termination_reason: str
     counts: TrialCounts
+    failure_type: FailureType | None
     source: TrialSource
     steps: list[Step]
     folds: list[Fold]

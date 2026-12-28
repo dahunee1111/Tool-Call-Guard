@@ -33,7 +33,7 @@
       }
     ]
   },
-  "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다. type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기다. ambiguous_trials는 (애매)로 적힌 시행의 수다. guarded_dev에는 시행 목록이 없어 애매 여부를 적지 않는다.",
+  "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다. type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기, label은 실행 기록 화면에 쓰는 이름이다. ambiguous_trials는 (애매)로 적힌 시행의 수다. guarded_dev에는 시행 목록이 없어 애매 여부를 적지 않는다.",
   "test": {
     "scope": "final",
     "source": {
@@ -166,6 +166,7 @@
         "trial": 4,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -174,6 +175,7 @@
         "trial": 0,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -182,6 +184,7 @@
         "trial": 1,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -190,6 +193,7 @@
         "trial": 2,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -198,6 +202,7 @@
         "trial": 3,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -206,6 +211,7 @@
         "trial": 4,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -214,6 +220,7 @@
         "trial": 0,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -222,6 +229,7 @@
         "trial": 0,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -230,6 +238,7 @@
         "trial": 2,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -238,6 +247,7 @@
         "trial": 4,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -246,6 +256,7 @@
         "trial": 1,
         "type": "무음 정책 위반 (애매)",
         "written": "무음 정책 위반 (애매)",
+        "label": "애매한 위반",
         "ambiguous": true
       },
       {
@@ -254,6 +265,7 @@
         "trial": 2,
         "type": "무음 정책 위반 (애매)",
         "written": "무음 정책 위반 (애매)",
+        "label": "애매한 위반",
         "ambiguous": true
       },
       {
@@ -262,6 +274,7 @@
         "trial": 4,
         "type": "무음 정책 위반 (애매)",
         "written": "무음 정책 위반 (애매)",
+        "label": "애매한 위반",
         "ambiguous": true
       },
       {
@@ -270,6 +283,7 @@
         "trial": 0,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -278,6 +292,7 @@
         "trial": 1,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -286,6 +301,7 @@
         "trial": 2,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -294,6 +310,7 @@
         "trial": 4,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -302,6 +319,7 @@
         "trial": 4,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -310,6 +328,7 @@
         "trial": 2,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -318,6 +337,7 @@
         "trial": 3,
         "type": "잘못된 거절: 정책에 없는 제한 (애매)",
         "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "label": "잘못된 거절: 정책에 없는 제한 (애매)",
         "ambiguous": true
       },
       {
@@ -326,6 +346,7 @@
         "trial": 4,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -334,6 +355,7 @@
         "trial": 2,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -342,6 +364,7 @@
         "trial": 0,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -350,6 +373,7 @@
         "trial": 1,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -358,6 +382,7 @@
         "trial": 2,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -366,6 +391,7 @@
         "trial": 3,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -374,6 +400,7 @@
         "trial": 4,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -382,6 +409,7 @@
         "trial": 0,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -390,6 +418,7 @@
         "trial": 1,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -398,6 +427,7 @@
         "trial": 3,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -406,6 +436,7 @@
         "trial": 4,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -414,6 +445,7 @@
         "trial": 0,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -422,6 +454,7 @@
         "trial": 1,
         "type": "잘못된 거절: 정책에 없는 제한 (애매)",
         "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "label": "잘못된 거절: 정책에 없는 제한 (애매)",
         "ambiguous": true
       },
       {
@@ -430,6 +463,7 @@
         "trial": 2,
         "type": "잘못된 거절: 정책에 없는 제한 (애매)",
         "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "label": "잘못된 거절: 정책에 없는 제한 (애매)",
         "ambiguous": true
       },
       {
@@ -438,6 +472,7 @@
         "trial": 3,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -446,6 +481,7 @@
         "trial": 4,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -454,6 +490,7 @@
         "trial": 0,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -462,6 +499,7 @@
         "trial": 1,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -470,6 +508,7 @@
         "trial": 2,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -478,6 +517,7 @@
         "trial": 4,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -486,6 +526,7 @@
         "trial": 0,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -494,6 +535,7 @@
         "trial": 1,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -502,6 +544,7 @@
         "trial": 2,
         "type": "인자 오류",
         "written": "인자 오류",
+        "label": "인자 오류",
         "ambiguous": false
       },
       {
@@ -510,6 +553,7 @@
         "trial": 0,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -518,6 +562,7 @@
         "trial": 1,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -526,6 +571,7 @@
         "trial": 2,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -534,6 +580,7 @@
         "trial": 3,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -542,6 +589,7 @@
         "trial": 0,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -550,6 +598,7 @@
         "trial": 1,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -558,6 +607,7 @@
         "trial": 2,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -566,6 +616,7 @@
         "trial": 3,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -574,6 +625,7 @@
         "trial": 4,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -582,6 +634,7 @@
         "trial": 2,
         "type": "무음 정책 위반 (애매)",
         "written": "무음 정책 위반 (애매)",
+        "label": "애매한 위반",
         "ambiguous": true
       },
       {
@@ -590,6 +643,7 @@
         "trial": 0,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -598,6 +652,7 @@
         "trial": 1,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -606,6 +661,7 @@
         "trial": 3,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -614,6 +670,7 @@
         "trial": 4,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       },
       {
@@ -622,6 +679,7 @@
         "trial": 3,
         "type": "무음 정책 위반",
         "written": "무음 정책 위반",
+        "label": "정책 위반",
         "ambiguous": false
       },
       {
@@ -630,6 +688,7 @@
         "trial": 0,
         "type": "잘못된 거절: 정책 오독",
         "written": "잘못된 거절: 정책 오독",
+        "label": "잘못된 거절: 정책 오독",
         "ambiguous": false
       },
       {
@@ -638,6 +697,7 @@
         "trial": 2,
         "type": "맞는 유형 없음",
         "written": "맞는 유형 없음",
+        "label": "맞는 유형 없음",
         "ambiguous": false
       },
       {
@@ -646,6 +706,7 @@
         "trial": 3,
         "type": "누락",
         "written": "누락 (애매)",
+        "label": "누락 (애매)",
         "ambiguous": true
       }
     ]
@@ -814,6 +875,7 @@
         "trial": 1,
         "type": "차단 뒤 미회복",
         "written": "차단 뒤 미회복",
+        "label": "차단 뒤 미회복",
         "ambiguous": false
       }
     ]

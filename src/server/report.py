@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException
 
 from server import report_models as m
 from server.report_files import ReportDataError, ResultFiles, index_of
-from server.report_trials import build_folds, build_steps, sim_id_of
+from server.report_trials import GateNotes, build_folds, build_steps, check_mode, sim_id_of
 
 CURATED = "results/curated"
 RUNS = f"{CURATED}/runs.json"
@@ -78,6 +78,16 @@ class _Builder:
         self.gate_infos = {g.gate_id: g for g in gates}
         self.catalog: list[dict[str, Any]] = files.json(RUNS)["runs"]
         self.by_run = {r["run"]: r for r in self.catalog}
+        korean = files.json(GATES_KO)
+        if {g["gate_id"] for g in korean["gates"]} != set(self.gate_infos):
+            raise ReportDataError("넣어 준 게이트 목록이 results/curated/gates_ko.json과 다르다")
+        self.notes = GateNotes(
+            policy_lines={g.gate_id: g.policy_lines for g in gates},
+            reasons_ko={r["original"]: r["text"] for r in korean["undecidable_reasons"]},
+            malformed_prefix=korean["malformed_arguments"]["prefix"], malformed_ko=korean["malformed_arguments"]["text"])
+        failures = files.json(FAILURES)
+        self.failure_types = {(t["run"], t["task"], t["trial"]): m.FailureType(**{k: t[k] for k in m.FailureType.model_fields})
+                              for part in ("test", "excerpts") for t in failures[part]["trials"]}
 
     def build(self) -> Report:
         trials = self.trials()
@@ -254,8 +264,6 @@ class _Builder:
 
     def gates(self) -> m.GatesOut:
         described = self.f.json(GATES_KO)["gates"]
-        if {g["gate_id"] for g in described} != set(self.gate_infos):
-            raise ReportDataError("넣어 준 게이트 목록이 results/curated/gates_ko.json과 다르다")
         gates = []
         for g in described:
             info = self.gate_infos[g["gate_id"]]
@@ -329,7 +337,9 @@ class _Builder:
         summary, guard, counts = self._counts(run, task, trial)
         if guard["sim_id"] != sim_id_of(messages):
             raise ReportDataError(f"{run} {task}/{trial}: 요약과 기록의 sim_id가 다르다")
-        steps = build_steps(messages, decisions)
+        r = self.by_run[run]
+        check_mode(decisions, r["mode"], r["feedback_level"])
+        steps = build_steps(messages, decisions, self.notes)
         folds = build_folds(messages, steps, self.f.json(RUNS)["fold_names"])
         featured = [r for r in self.f.json(FEATURED)["records"] if r["ref"] == {"run": run, "task": task, "trial": trial}]
         if featured:  # 고른 기록은 손으로 붙인 이름을 쓴다. 구간이 규칙과 다르면 실패한다
@@ -338,26 +348,25 @@ class _Builder:
                 raise ReportDataError(f"{run} {task}/{trial}: 고른 기록의 접힌 구간이 규칙과 다르다")
             folds = [f.model_copy(update={"name": names[f.from_message, f.to_message]}) for f in folds]
         out[run, task, str(trial)] = m.TrialOut(
-            ref=m.TrialRef(run=run, task=task, trial=trial), run_label=self.by_run[run]["label"],
-            name=featured[0]["name"] if featured else None, origin="final" if source.excerpt_file is None else "excerpt",
+            ref=m.TrialRef(run=run, task=task, trial=trial), run_label=r["label"], mode=r["mode"],
+            feedback_level=r["feedback_level"], name=featured[0]["name"] if featured else None,
+            caption=featured[0]["caption"] if featured else None, origin="final" if source.excerpt_file is None else "excerpt",
             excerpt_reason=excerpt_reason, passed=summary["reward"] == 1.0, db=summary["db"], communicate=summary["communicate"],
-            termination_reason=sim["termination_reason"], counts=counts, source=source, steps=steps, folds=folds,
+            termination_reason=sim["termination_reason"], counts=counts,
+            failure_type=self.failure_types.get((run, task, trial)), source=source, steps=steps, folds=folds,
         )
 
     def runs(self, trials: Mapping[tuple[str, str, str], m.TrialOut]) -> m.RunsOut:
-        failures = self.f.json(FAILURES)
-        types = {(t["run"], t["task"], t["trial"]): m.FailureType(**{k: t[k] for k in m.FailureType.model_fields})
-                 for part in ("test", "excerpts") for t in failures[part]["trials"]}
         runs = []
         for r in self.catalog:
             opened = sorted((t for t in trials.values() if t.ref.run == r["run"]),
                             key=lambda t: (len(t.ref.task), t.ref.task, t.ref.trial))  # 과제 번호는 글자다. 2, 13 순서가 되게 길이부터 본다
             if opened:
                 runs.append(m.RunTrials(
-                    **{k: r[k] for k in ("run", "label", "split", "condition")}, origin=opened[0].origin,
+                    **{k: r[k] for k in ("run", "label", "split", "condition", "mode", "feedback_level")}, origin=opened[0].origin,
                     source=m.Source(file=r["summary"], pointer="/trials"),
                     trials=[m.TrialSummary(task=t.ref.task, trial=t.ref.trial, passed=t.passed, counts=t.counts,
-                                           failure_type=types.get((t.ref.run, t.ref.task, t.ref.trial))) for t in opened],
+                                           failure_type=t.failure_type) for t in opened],
                 ))
         return m.RunsOut(featured=[m.Featured(**{k: f[k] for k in m.Featured.model_fields}) for f in self.f.json(FEATURED)["records"]],
                          runs=runs)

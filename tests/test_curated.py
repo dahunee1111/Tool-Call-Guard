@@ -364,7 +364,7 @@ def test_failure_type_of_each_trial():
     assert set(listed) == failed
     (excerpt,) = data["excerpts"]["trials"]
     (row,) = [r for r in table(data["excerpts"]["source"]["section"]) if r[:3] == ["집중 C", "14", "1"]]
-    assert excerpt == {"run": "d25_focus_C", "task": "14", "trial": 1, "type": row[5], "written": row[5], "ambiguous": False}
+    assert excerpt == {"run": "d25_focus_C", "task": "14", "trial": 1, "type": row[5], "written": row[5], "label": row[5], "ambiguous": False}
 
 
 def test_failed_trials_add_up_to_the_summary_table():
@@ -396,12 +396,21 @@ def test_every_omission_in_the_test_set_is_ambiguous():
     assert not any("ambiguous" in key for n in walk(data["guarded_dev"]) if isinstance(n, dict) for key in n)
 
 
-@pytest.mark.parametrize(("written", "row", "ambiguous"), [
-    ("누락", "누락", False), ("누락 (애매)", "누락", True), ("무음 정책 위반", "무음 정책 위반", False),
-    ("무음 정책 위반 (애매)", "무음 정책 위반 (애매)", True)])
-def test_written_type_to_table_row(written, row, ambiguous):
+def test_failure_labels_are_the_group_names_on_the_result_screen():
+    """이름을 바꿔 쓰는 유형은 결과 화면의 묶음 이름과 같다. 나머지는 분류표의 표기 그대로다."""
+    test = load("failure_types")["test"]
+    groups = {t["type"]: g["name"] for g in test["groups"] for t in g["types"]}
+    for t in test["trials"]:
+        renamed = t["type"].startswith("무음 정책 위반")
+        assert t["label"] == (groups[t["type"]] if renamed else t["written"])
+
+
+@pytest.mark.parametrize(("written", "row", "label", "ambiguous"), [
+    ("누락", "누락", "누락", False), ("누락 (애매)", "누락", "누락 (애매)", True), ("무음 정책 위반", "무음 정책 위반", "정책 위반", False),
+    ("무음 정책 위반 (애매)", "무음 정책 위반 (애매)", "애매한 위반", True)])
+def test_written_type_to_table_row(written, row, label, ambiguous):
     found = curated.failure_type(written, curated_text.TEST_FAILURE_COUNTS)
-    assert found == {"type": row, "written": written, "ambiguous": ambiguous}
+    assert found == {"type": row, "written": written, "label": label, "ambiguous": ambiguous}
 
 
 def test_unknown_failure_type_is_an_error():
@@ -534,14 +543,18 @@ def expected_folds(messages):
     def blocked(m):
         return ((m.get("raw_data") or {}).get("tool_call_guard") or {}).get("blocked_attempts")
 
+    role = [m["role"] for m in messages]
     writes = [i for i, m in enumerate(messages) if m["role"] == "assistant"
               and (blocked(m) or any(c["name"] in WRITES for c in m.get("tool_calls") or []))]
     if not writes:
         return []
     shown_ = {next(i for i, m in enumerate(messages) if m["role"] == "user")}
     for w in writes:
-        after = next((i for i in range(w + 1, len(messages)) if messages[i]["role"] == "assistant"), len(messages) - 1)
-        shown_ |= set(range(max(0, w - 3), (w if not messages[w].get("tool_calls") else after) + 1))
+        answers = [i for i in range(w + 1, len(messages)) if role[i] == "assistant" and messages[i]["content"]] or [len(messages) - 1]
+        before, after = max(0, w - 3), answers[0] if messages[w].get("tool_calls") else w
+        before = next(i for i in range(before, w + 1) if role[i] != "tool")  # 결과만 남기지 않는다
+        after = next((i for i in range(after + 1, len(messages)) if role[i] != "tool"), len(messages)) - 1  # 결과를 다 펴고 끝낸다
+        shown_ |= set(range(before, after + 1))
     folds, start = [], None
     for i in range(len(messages) + 1):
         if i < len(messages) and i not in shown_:

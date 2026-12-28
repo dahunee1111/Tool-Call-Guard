@@ -60,7 +60,7 @@
       "folds": [
         {
           "from_message": 2,
-          "to_message": 12,
+          "to_message": 13,
           "name": "잔액 확인과 항공편 검색"
         },
         {
@@ -83,11 +83,6 @@
           "from_message": 2,
           "to_message": 10,
           "name": "예약 조회"
-        },
-        {
-          "from_message": 17,
-          "to_message": 19,
-          "name": "요금 확인"
         }
       ]
     },
