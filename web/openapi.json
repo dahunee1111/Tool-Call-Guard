@@ -1,0 +1,3947 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tool Call Guard server",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/check": {
+      "post": {
+        "summary": "Check",
+        "operationId": "check_v1_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/config": {
+      "get": {
+        "summary": "Config",
+        "operationId": "config_v1_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/decisions": {
+      "get": {
+        "summary": "List Decisions",
+        "operationId": "list_decisions_v1_decisions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Name"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "block",
+                    "needs_approval"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/decisions/{decision_id}": {
+      "get": {
+        "summary": "Get Decision",
+        "operationId": "get_decision_v1_decisions__decision_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals": {
+      "get": {
+        "summary": "List Approvals",
+        "operationId": "list_approvals_v1_approvals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{approval_id}/approve": {
+      "post": {
+        "summary": "Approve",
+        "operationId": "approve_v1_approvals__approval_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Approval Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{approval_id}/reject": {
+      "post": {
+        "summary": "Reject",
+        "operationId": "reject_v1_approvals__approval_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Approval Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity": {
+      "get": {
+        "summary": "Activity",
+        "operationId": "activity_v1_activity_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{approval_id}": {
+      "get": {
+        "summary": "Get Approval",
+        "operationId": "get_approval_v1_approvals__approval_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Approval Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "키가 없거나 맞지 않다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "이 엔드포인트에 허용된 종류의 키가 아니다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/meta": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Meta",
+        "operationId": "meta_v1_report_meta_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/overview": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_v1_report_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/results": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Results",
+        "operationId": "results_v1_report_results_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/gates": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Gates",
+        "operationId": "gates_v1_report_gates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/limits": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Limits",
+        "operationId": "limits_v1_report_limits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/runs": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Runs",
+        "operationId": "runs_v1_report_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report/runs/{run}/trials/{task}/{trial}": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Trial",
+        "operationId": "trial_v1_report_runs__run__trials__task___trial__get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          },
+          {
+            "name": "task",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task"
+            }
+          },
+          {
+            "name": "trial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "없는 실행, 과제, 시행"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityGate": {
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gate_id",
+          "outcome"
+        ],
+        "title": "ActivityGate"
+      },
+      "ActivityItem": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decision",
+              "unknown_tool",
+              "guard_error"
+            ],
+            "title": "Kind"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block",
+              "needs_approval"
+            ],
+            "title": "Verdict"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityGate"
+            },
+            "type": "array",
+            "title": "Gates"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "executed",
+                  "upstream_error",
+                  "not_executed",
+                  "rejected",
+                  "expired",
+                  "recheck_blocked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "executor": {
+            "type": "string",
+            "enum": [
+              "proxy",
+              "caller"
+            ],
+            "title": "Executor"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "recorded_at": {
+            "type": "string",
+            "title": "Recorded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "kind",
+          "tool",
+          "arguments",
+          "verdict",
+          "gates",
+          "outcome",
+          "executor",
+          "approval_id",
+          "recorded_at"
+        ],
+        "title": "ActivityItem"
+      },
+      "ActivityOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ActivityOut"
+      },
+      "ApprovalCall": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "run_name": {
+            "type": "string",
+            "title": "Run Name"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "arguments",
+          "call_id",
+          "run_name",
+          "session_id"
+        ],
+        "title": "ApprovalCall"
+      },
+      "ApprovalOut": {
+        "properties": {
+          "approval_id": {
+            "type": "string",
+            "title": "Approval Id"
+          },
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "requested_at": {
+            "type": "string",
+            "title": "Requested At"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "recheck_decision_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Decision Id"
+          },
+          "call": {
+            "$ref": "#/components/schemas/ApprovalCall"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/UndecidableGate"
+            },
+            "type": "array",
+            "title": "Gates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approval_id",
+          "decision_id",
+          "status",
+          "reasons",
+          "requested_at",
+          "expires_at",
+          "decided_at",
+          "decided_by",
+          "note",
+          "recheck_decision_id",
+          "call",
+          "gates"
+        ],
+        "title": "ApprovalOut"
+      },
+      "ApprovalsOut": {
+        "properties": {
+          "now": {
+            "type": "string",
+            "title": "Now"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "items"
+        ],
+        "title": "ApprovalsOut"
+      },
+      "Bootstrap": {
+        "properties": {
+          "n": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Fact"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "n",
+          "confidence",
+          "method",
+          "unit"
+        ],
+        "title": "Bootstrap"
+      },
+      "Call": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "arguments"
+        ],
+        "title": "Call"
+      },
+      "CallIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CallIn"
+      },
+      "CheckIn": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ContextIn"
+          },
+          "call": {
+            "$ref": "#/components/schemas/CallIn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context",
+          "call"
+        ],
+        "title": "CheckIn"
+      },
+      "CheckOut": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block",
+              "needs_approval"
+            ],
+            "title": "Verdict"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked"
+          },
+          "would_block": {
+            "type": "boolean",
+            "title": "Would Block"
+          },
+          "blocking_gates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocking Gates"
+          },
+          "undecidable": {
+            "items": {
+              "$ref": "#/components/schemas/UndecidableOut"
+            },
+            "type": "array",
+            "title": "Undecidable"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "guard_error": {
+            "type": "boolean",
+            "title": "Guard Error"
+          },
+          "unknown_tool": {
+            "type": "boolean",
+            "title": "Unknown Tool"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "approval_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Expires At"
+          },
+          "approval_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approval Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "checked",
+          "would_block",
+          "blocking_gates",
+          "undecidable",
+          "message",
+          "guard_error",
+          "unknown_tool",
+          "decision_id",
+          "approval_id",
+          "approval_expires_at",
+          "approval_reasons"
+        ],
+        "title": "CheckOut"
+      },
+      "Comparison": {
+        "properties": {
+          "split": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "test"
+            ],
+            "title": "Split"
+          },
+          "compare": {
+            "type": "string",
+            "title": "Compare"
+          },
+          "compare_label": {
+            "type": "string",
+            "title": "Compare Label"
+          },
+          "baseline": {
+            "type": "string",
+            "title": "Baseline"
+          },
+          "baseline_label": {
+            "type": "string",
+            "title": "Baseline Label"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "metric": {
+            "type": "string",
+            "const": "final",
+            "title": "Metric"
+          },
+          "diff": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "split",
+          "compare",
+          "compare_label",
+          "baseline",
+          "baseline_label",
+          "role",
+          "metric",
+          "diff",
+          "interval"
+        ],
+        "title": "Comparison"
+      },
+      "ConfigOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "gates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gates"
+          },
+          "gate_set_fingerprint": {
+            "type": "string",
+            "title": "Gate Set Fingerprint"
+          },
+          "state_failure_policy": {
+            "type": "string",
+            "title": "State Failure Policy"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "feedback_level": {
+            "type": "string",
+            "title": "Feedback Level"
+          },
+          "on_gate_error": {
+            "type": "string",
+            "title": "On Gate Error"
+          },
+          "on_undecidable": {
+            "type": "string",
+            "title": "On Undecidable"
+          },
+          "approval_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approval Tools"
+          },
+          "on_unknown_tool": {
+            "type": "string",
+            "title": "On Unknown Tool"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "our_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Our Commit"
+          },
+          "report": {
+            "type": "boolean",
+            "title": "Report"
+          },
+          "cors_origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cors Origins"
+          },
+          "approval_timeout": {
+            "type": "number",
+            "title": "Approval Timeout"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/KeysOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "gates",
+          "gate_set_fingerprint",
+          "state_failure_policy",
+          "mode",
+          "feedback_level",
+          "on_gate_error",
+          "on_undecidable",
+          "approval_tools",
+          "on_unknown_tool",
+          "source",
+          "our_commit",
+          "report",
+          "cors_origins",
+          "approval_timeout",
+          "keys"
+        ],
+        "title": "ConfigOut"
+      },
+      "ContextIn": {
+        "properties": {
+          "run_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Name"
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Session Id"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id",
+            "default": ""
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_name",
+          "session_id"
+        ],
+        "title": "ContextIn"
+      },
+      "DecideIn": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "title": "By",
+            "description": "승인자 이름. 자기 신고이며 확인하지 않는다 (operator 키는 여럿이 나눠 쓸 수 있다)."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "by"
+        ],
+        "title": "DecideIn"
+      },
+      "DecisionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block",
+              "needs_approval"
+            ],
+            "title": "Verdict"
+          },
+          "record": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Record"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "verdict",
+          "record"
+        ],
+        "title": "DecisionOut"
+      },
+      "DecisionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_after_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_after_id"
+        ],
+        "title": "DecisionsOut"
+      },
+      "DocRef": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file",
+          "sections"
+        ],
+        "title": "DocRef"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut"
+      },
+      "Example": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/TrialRef"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/ExampleCall"
+            },
+            "type": "array",
+            "title": "Calls"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/ExampleNotice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref",
+          "calls",
+          "notice"
+        ],
+        "title": "Example"
+      },
+      "ExampleCall": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "message_index": {
+            "type": "integer",
+            "title": "Message Index"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Text"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "message_index",
+          "blocked",
+          "decision",
+          "lines"
+        ],
+        "title": "ExampleCall"
+      },
+      "ExampleNotice": {
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "policy_line": {
+            "type": "integer",
+            "title": "Policy Line"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "fix": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "original": {
+            "$ref": "#/components/schemas/NoticeOriginal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gate_id",
+          "policy_line",
+          "reason",
+          "fix",
+          "original"
+        ],
+        "title": "ExampleNotice"
+      },
+      "Expectation": {
+        "properties": {
+          "expectation": {
+            "type": "string",
+            "title": "Expectation"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "held": {
+            "type": "boolean",
+            "title": "Held"
+          },
+          "doc_ref": {
+            "$ref": "#/components/schemas/DocRef"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectation",
+          "original",
+          "result",
+          "held",
+          "doc_ref"
+        ],
+        "title": "Expectation"
+      },
+      "Fact": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "Fact"
+      },
+      "FailureGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/FailureTypeCount"
+            },
+            "type": "array",
+            "title": "Types"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "total",
+          "types"
+        ],
+        "title": "FailureGroup"
+      },
+      "FailureType": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ambiguous": {
+            "type": "boolean",
+            "title": "Ambiguous"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "written",
+          "label",
+          "ambiguous"
+        ],
+        "title": "FailureType"
+      },
+      "FailureTypeCount": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "ambiguous_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "counts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "total",
+          "ambiguous_trials",
+          "counts"
+        ],
+        "title": "FailureTypeCount"
+      },
+      "Failures": {
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "by_condition": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "type": "object",
+            "title": "By Condition"
+          },
+          "covered_by_gates": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FailureGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "by_condition",
+          "covered_by_gates",
+          "groups"
+        ],
+        "title": "Failures"
+      },
+      "Featured": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/TrialRef"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "caption"
+        ],
+        "title": "Featured"
+      },
+      "Fold": {
+        "properties": {
+          "from_message": {
+            "type": "integer",
+            "title": "From Message"
+          },
+          "to_message": {
+            "type": "integer",
+            "title": "To Message"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "tool_calls": {
+            "type": "integer",
+            "title": "Tool Calls"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_message",
+          "to_message",
+          "messages",
+          "tool_calls",
+          "name"
+        ],
+        "title": "Fold"
+      },
+      "Gate": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "blocks_when": {
+            "type": "string",
+            "title": "Blocks When"
+          },
+          "policy": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyLine"
+            },
+            "type": "array",
+            "title": "Policy"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/GateCounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "gate_id",
+          "version",
+          "tools",
+          "target",
+          "blocks_when",
+          "policy",
+          "counts"
+        ],
+        "title": "Gate"
+      },
+      "GateCounts": {
+        "properties": {
+          "checked": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "would_block": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "enforced": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "undecidable": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "checked",
+          "would_block",
+          "enforced",
+          "undecidable"
+        ],
+        "title": "GateCounts"
+      },
+      "GateOutcome": {
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "rule_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rule Refs"
+          },
+          "policy_lines": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Policy Lines"
+          },
+          "undecidable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undecidable Reason"
+          },
+          "undecidable_reason_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undecidable Reason Ko"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gate_id",
+          "outcome",
+          "reason",
+          "hint",
+          "rule_refs",
+          "policy_lines",
+          "undecidable_reason",
+          "undecidable_reason_ko"
+        ],
+        "title": "GateOutcome"
+      },
+      "GateScope": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "runs": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "write_calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "blocking_gates": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "blocked_tasks": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "runs",
+          "write_calls",
+          "blocking_gates",
+          "blocked_tasks"
+        ],
+        "title": "GateScope"
+      },
+      "GateTotals": {
+        "properties": {
+          "would_block": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "undecidable": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "would_block",
+          "undecidable"
+        ],
+        "title": "GateTotals"
+      },
+      "GatesOut": {
+        "properties": {
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/Gate"
+            },
+            "type": "array",
+            "title": "Gates"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/GateTotals"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/GateScope"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision"
+          },
+          "gold_replay": {
+            "$ref": "#/components/schemas/GoldReplay"
+          },
+          "unjudged_failures": {
+            "$ref": "#/components/schemas/UnjudgedFailures"
+          },
+          "uncovered_trials": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gates",
+          "totals",
+          "scope",
+          "precision",
+          "gold_replay",
+          "unjudged_failures",
+          "uncovered_trials"
+        ],
+        "title": "GatesOut"
+      },
+      "GoldReplay": {
+        "properties": {
+          "blocked": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "dev_total": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "test_total": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "blocked",
+          "total",
+          "dev_total",
+          "test_total"
+        ],
+        "title": "GoldReplay"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthOut"
+      },
+      "Interval": {
+        "properties": {
+          "low": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "high": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "confidence"
+        ],
+        "title": "Interval"
+      },
+      "KeysOut": {
+        "properties": {
+          "agent": {
+            "type": "boolean",
+            "title": "Agent"
+          },
+          "operator": {
+            "type": "boolean",
+            "title": "Operator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "operator"
+        ],
+        "title": "KeysOut",
+        "description": "키가 설정됐는지만 알린다."
+      },
+      "LimitGroup": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LimitItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "items"
+        ],
+        "title": "LimitGroup"
+      },
+      "LimitItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "doc_ref": {
+            "$ref": "#/components/schemas/DocRef"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "doc_ref"
+        ],
+        "title": "LimitItem"
+      },
+      "LimitsOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/LimitGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "LimitsOut"
+      },
+      "Measurement": {
+        "properties": {
+          "agent_llm": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "agent_thinking": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "user_llm": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "tau2_commit": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "num_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "communicate_scorer": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "bootstrap": {
+            "$ref": "#/components/schemas/Bootstrap"
+          },
+          "measured_code_sha256": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "measured_code_tag": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "gate_set_fingerprint": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "gate_count": {
+            "type": "integer",
+            "title": "Gate Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent_llm",
+          "agent_thinking",
+          "user_llm",
+          "tau2_commit",
+          "num_trials",
+          "communicate_scorer",
+          "bootstrap",
+          "measured_code_sha256",
+          "measured_code_tag",
+          "gate_set_fingerprint",
+          "gate_count"
+        ],
+        "title": "Measurement"
+      },
+      "MetaOut": {
+        "properties": {
+          "measured_code_sha256": {
+            "type": "string",
+            "title": "Measured Code Sha256"
+          },
+          "gate_set_fingerprint": {
+            "type": "string",
+            "title": "Gate Set Fingerprint"
+          },
+          "tau2_commit": {
+            "type": "string",
+            "title": "Tau2 Commit"
+          },
+          "agent_llm": {
+            "type": "string",
+            "title": "Agent Llm"
+          },
+          "user_llm": {
+            "type": "string",
+            "title": "User Llm"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunInfo"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measured_code_sha256",
+          "gate_set_fingerprint",
+          "tau2_commit",
+          "agent_llm",
+          "user_llm",
+          "runs",
+          "sources"
+        ],
+        "title": "MetaOut"
+      },
+      "NoticeOriginal": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "fix": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "fix"
+        ],
+        "title": "NoticeOriginal"
+      },
+      "Num": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "count",
+              "ratio",
+              "pp",
+              "usd"
+            ],
+            "title": "Unit"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "source"
+        ],
+        "title": "Num"
+      },
+      "OverviewOut": {
+        "properties": {
+          "gate_count": {
+            "type": "integer",
+            "title": "Gate Count"
+          },
+          "example": {
+            "$ref": "#/components/schemas/Example"
+          },
+          "covered_violations": {
+            "items": {
+              "$ref": "#/components/schemas/ViolationRow"
+            },
+            "type": "array",
+            "title": "Covered Violations"
+          },
+          "recovery": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryRow"
+            },
+            "type": "array",
+            "title": "Recovery"
+          },
+          "gold_replay": {
+            "$ref": "#/components/schemas/GoldReplay"
+          },
+          "main_comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "Main Comparisons"
+          },
+          "uncovered_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/Tasks"
+          },
+          "spend": {
+            "$ref": "#/components/schemas/Spend"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gate_count",
+          "example",
+          "covered_violations",
+          "recovery",
+          "gold_replay",
+          "main_comparisons",
+          "uncovered_trials",
+          "tasks",
+          "spend"
+        ],
+        "title": "OverviewOut"
+      },
+      "PolicyLine": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "text"
+        ],
+        "title": "PolicyLine"
+      },
+      "Precision": {
+        "properties": {
+          "correct": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correct",
+          "total"
+        ],
+        "title": "Precision"
+      },
+      "RecoveryRow": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "passed": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "n": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "n_tasks": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "trials_per_task": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "not_scored": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "condition",
+          "label",
+          "passed",
+          "n",
+          "rate",
+          "interval",
+          "n_tasks",
+          "trials_per_task",
+          "not_scored"
+        ],
+        "title": "RecoveryRow"
+      },
+      "ResultRow": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "n_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "final": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "db": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "not_scored": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "pass_hat_5": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "condition",
+          "label",
+          "n_trials",
+          "final",
+          "db",
+          "not_scored",
+          "pass_hat_5"
+        ],
+        "title": "ResultRow"
+      },
+      "ResultsOut": {
+        "properties": {
+          "splits": {
+            "items": {
+              "$ref": "#/components/schemas/Split"
+            },
+            "type": "array",
+            "title": "Splits"
+          },
+          "recovery": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryRow"
+            },
+            "type": "array",
+            "title": "Recovery"
+          },
+          "uncovered_violations": {
+            "items": {
+              "$ref": "#/components/schemas/Uncovered"
+            },
+            "type": "array",
+            "title": "Uncovered Violations"
+          },
+          "failures": {
+            "$ref": "#/components/schemas/Failures"
+          },
+          "expectations": {
+            "items": {
+              "$ref": "#/components/schemas/Expectation"
+            },
+            "type": "array",
+            "title": "Expectations"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/Measurement"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "splits",
+          "recovery",
+          "uncovered_violations",
+          "failures",
+          "expectations",
+          "measurement"
+        ],
+        "title": "ResultsOut"
+      },
+      "RunInfo": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "focus",
+              "test"
+            ],
+            "title": "Split"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "record",
+              "enforce"
+            ],
+            "title": "Mode"
+          },
+          "feedback_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "block_only",
+                  "with_reason",
+                  "with_hint"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "label",
+          "split",
+          "condition",
+          "mode",
+          "feedback_level"
+        ],
+        "title": "RunInfo"
+      },
+      "RunTrials": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "focus",
+              "test"
+            ],
+            "title": "Split"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "record",
+              "enforce"
+            ],
+            "title": "Mode"
+          },
+          "feedback_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "block_only",
+                  "with_reason",
+                  "with_hint"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Level"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "final",
+              "excerpt"
+            ],
+            "title": "Origin"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/TrialSummary"
+            },
+            "type": "array",
+            "title": "Trials"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "label",
+          "split",
+          "condition",
+          "mode",
+          "feedback_level",
+          "origin",
+          "source",
+          "trials"
+        ],
+        "title": "RunTrials"
+      },
+      "RunsOut": {
+        "properties": {
+          "featured": {
+            "items": {
+              "$ref": "#/components/schemas/Featured"
+            },
+            "type": "array",
+            "title": "Featured"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunTrials"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "featured",
+          "runs"
+        ],
+        "title": "RunsOut"
+      },
+      "Scope": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "n_runs": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "n_runs"
+        ],
+        "title": "Scope",
+        "description": "무엇을 센 숫자인지. 범위가 다른 숫자를 섞지 않게 함께 준다."
+      },
+      "Source": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "pointer": {
+            "type": "string",
+            "title": "Pointer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file",
+          "pointer"
+        ],
+        "title": "Source"
+      },
+      "Spend": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "runs": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "runs",
+          "calls",
+          "cost"
+        ],
+        "title": "Spend"
+      },
+      "Split": {
+        "properties": {
+          "split": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "test"
+            ],
+            "title": "Split"
+          },
+          "n_tasks": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResultRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "Comparisons"
+          },
+          "covered_violations": {
+            "items": {
+              "$ref": "#/components/schemas/ViolationRow"
+            },
+            "type": "array",
+            "title": "Covered Violations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "split",
+          "n_tasks",
+          "rows",
+          "comparisons",
+          "covered_violations"
+        ],
+        "title": "Split"
+      },
+      "Step": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "message_index": {
+            "type": "integer",
+            "title": "Message Index"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "agent",
+              "tool_call",
+              "tool_result",
+              "gate_decision",
+              "blocked_call",
+              "block_message",
+              "replan"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Call"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "is_error": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Error"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "message_index",
+          "kind"
+        ],
+        "title": "Step"
+      },
+      "StepDecision": {
+        "properties": {
+          "would_block": {
+            "type": "boolean",
+            "title": "Would Block"
+          },
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced"
+          },
+          "withheld": {
+            "type": "boolean",
+            "title": "Withheld"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/GateOutcome"
+            },
+            "type": "array",
+            "title": "Gates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "would_block",
+          "enforced",
+          "withheld",
+          "gates"
+        ],
+        "title": "StepDecision"
+      },
+      "Tasks": {
+        "properties": {
+          "dev": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "test": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dev",
+          "test"
+        ],
+        "title": "Tasks"
+      },
+      "Text": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TextNum"
+            },
+            "type": "object",
+            "title": "Numbers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "numbers"
+        ],
+        "title": "Text"
+      },
+      "TextNum": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "count",
+              "ratio",
+              "pp",
+              "usd"
+            ],
+            "title": "Unit"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "int",
+              "pp_signed",
+              "pp_int",
+              "usd_int"
+            ],
+            "title": "Format"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "source",
+          "format"
+        ],
+        "title": "TextNum"
+      },
+      "TrialCounts": {
+        "properties": {
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "write_calls": {
+            "type": "integer",
+            "title": "Write Calls"
+          },
+          "would_block": {
+            "type": "integer",
+            "title": "Would Block"
+          },
+          "enforced": {
+            "type": "integer",
+            "title": "Enforced"
+          },
+          "undecidable": {
+            "type": "integer",
+            "title": "Undecidable"
+          },
+          "replans": {
+            "type": "integer",
+            "title": "Replans"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "messages",
+          "write_calls",
+          "would_block",
+          "enforced",
+          "undecidable",
+          "replans",
+          "duration_s"
+        ],
+        "title": "TrialCounts"
+      },
+      "TrialOut": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/TrialRef"
+          },
+          "run_label": {
+            "type": "string",
+            "title": "Run Label"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "record",
+              "enforce"
+            ],
+            "title": "Mode"
+          },
+          "feedback_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "block_only",
+                  "with_reason",
+                  "with_hint"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Level"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "final",
+              "excerpt"
+            ],
+            "title": "Origin"
+          },
+          "excerpt_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt Reason"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "db": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Db"
+          },
+          "communicate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Communicate"
+          },
+          "termination_reason": {
+            "type": "string",
+            "title": "Termination Reason"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/TrialCounts"
+          },
+          "failure_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/TrialSource"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "folds": {
+            "items": {
+              "$ref": "#/components/schemas/Fold"
+            },
+            "type": "array",
+            "title": "Folds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref",
+          "run_label",
+          "mode",
+          "feedback_level",
+          "name",
+          "caption",
+          "origin",
+          "excerpt_reason",
+          "passed",
+          "db",
+          "communicate",
+          "termination_reason",
+          "counts",
+          "failure_type",
+          "source",
+          "steps",
+          "folds"
+        ],
+        "title": "TrialOut"
+      },
+      "TrialRef": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "trial": {
+            "type": "integer",
+            "title": "Trial"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "task",
+          "trial"
+        ],
+        "title": "TrialRef"
+      },
+      "TrialSource": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id"
+          },
+          "excerpt_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt File"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file",
+          "sha256",
+          "simulation_id",
+          "excerpt_file"
+        ],
+        "title": "TrialSource"
+      },
+      "TrialSummary": {
+        "properties": {
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "trial": {
+            "type": "integer",
+            "title": "Trial"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/TrialCounts"
+          },
+          "failure_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task",
+          "trial",
+          "passed",
+          "counts",
+          "failure_type"
+        ],
+        "title": "TrialSummary"
+      },
+      "Uncovered": {
+        "properties": {
+          "policy_line": {
+            "type": "integer",
+            "title": "Policy Line"
+          },
+          "held_candidate": {
+            "type": "string",
+            "title": "Held Candidate"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "checked_calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "by_condition": {
+            "items": {
+              "$ref": "#/components/schemas/UncoveredByCondition"
+            },
+            "type": "array",
+            "title": "By Condition"
+          },
+          "before_test": {
+            "$ref": "#/components/schemas/UncoveredBeforeTest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy_line",
+          "held_candidate",
+          "what",
+          "tools",
+          "checked_calls",
+          "calls",
+          "trials",
+          "by_condition",
+          "before_test"
+        ],
+        "title": "Uncovered"
+      },
+      "UncoveredBeforeTest": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "recomputed_in_ci": {
+            "type": "boolean",
+            "title": "Recomputed In Ci"
+          },
+          "checked_calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/UncoveredCall"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "recomputed_in_ci",
+          "checked_calls",
+          "calls",
+          "found"
+        ],
+        "title": "UncoveredBeforeTest"
+      },
+      "UncoveredByCondition": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "checked_calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "calls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "n_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/UncoveredCall"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "condition",
+          "label",
+          "checked_calls",
+          "calls",
+          "trials",
+          "n_trials",
+          "found"
+        ],
+        "title": "UncoveredByCondition"
+      },
+      "UncoveredCall": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "trial": {
+            "type": "integer",
+            "title": "Trial"
+          },
+          "message_index": {
+            "type": "integer",
+            "title": "Message Index"
+          },
+          "policy_line": {
+            "type": "integer",
+            "title": "Policy Line"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "task",
+          "trial",
+          "message_index",
+          "policy_line"
+        ],
+        "title": "UncoveredCall"
+      },
+      "UndecidableGate": {
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "undecidable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undecidable Reason"
+          },
+          "undecidable_reason_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undecidable Reason Ko"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gate_id",
+          "undecidable_reason",
+          "undecidable_reason_ko"
+        ],
+        "title": "UndecidableGate"
+      },
+      "UndecidableOut": {
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "title": "Gate Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gate_id",
+          "source"
+        ],
+        "title": "UndecidableOut"
+      },
+      "UnjudgedFailures": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "count": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "count",
+          "total"
+        ],
+        "title": "UnjudgedFailures"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ViolationRow": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "violation_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "blocked_trials": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "n_trials": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "condition",
+          "label",
+          "violation_trials",
+          "blocked_trials",
+          "n_trials"
+        ],
+        "title": "ViolationRow"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "환경 변수 TCG_AGENT_KEY, TCG_OPERATOR_KEY의 키",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

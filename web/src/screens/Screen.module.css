@@ -1,0 +1,36 @@
+.band,
+.content {
+  padding-inline: max(var(--page-side), calc((100% - var(--page-width)) / 2));
+}
+
+.band {
+  padding-block: 44px 40px;
+  background: var(--yellow);
+}
+
+.band h1 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--text-title);
+  font-weight: 400;
+  line-height: var(--leading-title);
+  text-wrap: balance;
+}
+
+.home {
+  padding-block: 72px 64px;
+}
+
+.home h1 {
+  font-size: var(--text-title-home);
+  line-height: 1.16;
+}
+
+.content {
+  padding-block: var(--section-space);
+}
+
+.content p {
+  margin: 0;
+  color: var(--body);
+}

@@ -1,0 +1,74 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSource, type Fetcher } from "./api/source.ts";
+import type { Build } from "./build.ts";
+import { routes } from "./routes.tsx";
+
+const SNAPSHOT: Build = { kind: "snapshot" };
+const LIVE: Build = { kind: "live", server: "http://localhost:8000" };
+const ok: Fetcher = () => Promise.resolve(new Response("{}"));
+const down: Fetcher = () => Promise.reject(new TypeError("Failed to fetch"));
+
+function open(path: string, build: Build = SNAPSHOT, fetcher: Fetcher = ok) {
+  const spy = vi.fn(fetcher);
+  render(<RouterProvider router={createMemoryRouter(routes(build, createSource(build, spy)), { initialEntries: [path] })} />);
+  return spy;
+}
+const tabs = () => within(screen.getByRole("navigation")).getAllByRole("link").map((a) => a.textContent);
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("운영 탭은 live 빌드에만 있다", () => {
+  const five = ["개요", "결과", "실행 기록", "게이트", "한계"];
+  open("/");
+  expect(tabs()).toEqual(five);
+  cleanup();
+  open("/", LIVE);
+  expect(tabs()).toEqual([...five, "운영"]);
+});
+
+it.each([
+  ["/", "에이전트의 도구 호출을 실행 전에 검사한다", "개요", "overview"],
+  ["/results", "결과", "결과", "results"],
+  ["/runs", "실행 기록", "실행 기록", "runs"],
+  ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs/d26_A_test/trials/37/4"],
+  ["/gates", "게이트", "게이트", "gates"],
+  ["/limits", "한계", "한계", "limits"],
+])("%s", async (path, title, name, data) => {
+  const fetcher = open(path);
+  await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
+  expect(document.title).toBe(`${name} | Tool Call Guard`);
+  expect(screen.getByRole("link", { current: "page" }).textContent).toBe(name);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([`data/v1/report/${data}.json`]);
+});
+
+it("공개 사이트의 운영 주소와 없는 주소", () => {
+  const fetcher = open("/ops");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("이 화면은 공개 사이트에 없다");
+  cleanup();
+  open("/nowhere/1");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("없는 주소다");
+  expect(screen.queryByRole("link", { current: "page" })).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("불러오지 못함의 글은 빌드마다 다르다", async () => {
+  open("/gates", SNAPSHOT, down);
+  expect(await screen.findByText("기록을 불러오지 못했다")).toBeTruthy();
+  cleanup();
+  open("/gates", LIVE, down);
+  expect(await screen.findByText("가드 서버에 닿지 못했다")).toBeTruthy();
+  expect(screen.getByText("http://localhost:8000").tagName).toBe("CODE");
+  cleanup();
+  open("/gates", { kind: "live", server: "" }, down);
+  expect(await screen.findByText(window.location.origin)).toBeTruthy();
+});

@@ -15,12 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-# 규칙의 이름 → 무늬. 앞에 글자나 숫자가 오면 드라이브 경로가 아니다 (https:/). 상대 경로(results/tmp/)는 /tmp/가 아니다
+# 규칙의 이름 → 무늬. 앞에 글자나 숫자가 오면 드라이브 경로가 아니다 (https:/). 상대 경로(docs/home/)는 /home/이 아니다
 PATHS = {
     "드라이브 경로": r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]",
     "Users 폴더": r"[\\/]Users[\\/]",
-    "/home/": r"/home/",
-    "시스템 폴더의 절대 경로": r"(?<![A-Za-z0-9_.\-/\\])/(?:root|tmp|mnt|var|etc|opt|usr|private)/",
+    "시스템 폴더의 절대 경로": r"(?<![A-Za-z0-9_.\-/\\])/(?:home|root|tmp|mnt|var|etc|opt|usr|private)/",
     "AppData": r"AppData",
     "site-packages": r"site-packages",
     ".venv": r"\.venv",

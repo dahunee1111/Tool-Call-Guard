@@ -1,0 +1,61 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+
+export { expect };
+
+interface Watch {
+  /** 요청한 주소 전부. */
+  urls: string[];
+  /** 콘솔 오류, 잡히지 않은 예외, CSP 위반. */
+  problems: string[];
+  /** 요청해도 되는 출처. 처음에는 사이트의 출처뿐이다. */
+  origins: Set<string>;
+  /** 데이터 요청을 일부러 막는 테스트에서만 켠다. 브라우저가 실패한 요청을 콘솔 오류로 적는다. */
+  failedRequestsExpected: boolean;
+}
+
+/** 모든 테스트에서 요청의 출처와 콘솔을 지켜보고, 끝날 때 확인한다. */
+export const test = base.extend<{ watch: Watch }>({
+  watch: [
+    async ({ page, baseURL }, use) => {
+      const watch: Watch = { urls: [], problems: [], origins: new Set([new URL(baseURL ?? "").origin]), failedRequestsExpected: false };
+      page.on("request", (request) => watch.urls.push(request.url()));
+      page.on("console", (message) => {
+        if (message.type() !== "error") return;
+        if (watch.failedRequestsExpected && message.text().startsWith("Failed to load resource")) return;
+        watch.problems.push(message.text());
+      });
+      page.on("pageerror", (error) => watch.problems.push(String(error)));
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) => {
+          console.error(`CSP 위반: ${event.violatedDirective} ${event.blockedURI}`);
+        });
+      });
+      await use(watch);
+      expect(watch.problems).toEqual([]);
+      expect(watch.urls.length).toBeGreaterThan(0);
+      expect(watch.urls.filter((url) => !watch.origins.has(new URL(url).origin))).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
+}
+
+/** 화면이 가로로 넘치지 않는다. */
+export async function expectNoSideScroll(page: Page) {
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBe(0);
+}
+
+export const UNFINISHED = "이 화면의 내용은 아직 넣지 않았다.";
+export const SCREENS = [
+  { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사한다", data: "overview" },
+  { path: "/results", tab: "결과", title: "결과", data: "results" },
+  { path: "/runs", tab: "실행 기록", title: "실행 기록", data: "runs" },
+  { path: "/gates", tab: "게이트", title: "게이트", data: "gates" },
+  { path: "/limits", tab: "한계", title: "한계", data: "limits" },
+];

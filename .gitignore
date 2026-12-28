@@ -26,3 +26,11 @@ external/
 .idea/
 Thumbs.db
 .DS_Store
+
+# 웹
+web/node_modules/
+web/dist/
+web/dist-live/
+web/public/data/
+web/test-results/
+web/playwright-report/

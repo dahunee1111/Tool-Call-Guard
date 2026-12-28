@@ -1,0 +1,49 @@
+/* 시안의 토큰 (docs/design-reference/README.md). 색 값은 이 파일에만 적는다. */
+:root {
+  --yellow: #ffcb05;
+  --ink: #15171c;
+  --body: #3b3f49;
+  --note: #5a5f6b;
+  --line: #d8dae0;
+  --panel: #f2f3f5;
+  --red: #c8201c;
+  --white: #ffffff;
+
+  --font-title: "Black Han Sans", "Noto Sans KR", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-28: 28px;
+  --text-30: 30px;
+  --text-32: 32px;
+  --text-40: 40px;
+  --text-56: 56px;
+  --text-60: 60px;
+  --text-title: clamp(36px, 4.4vw, 52px);
+  --text-title-home: clamp(40px, 5.4vw, 68px);
+
+  --leading-body: 1.75;
+  --leading-title: 1.2;
+
+  --radius-box: 10px;
+  --radius-field: 6px;
+  --radius-button: 4px;
+
+  --border: 2px solid var(--ink);
+  --border-perforation: 2px dashed var(--ink);
+  --border-stamp: 3px;
+  --border-row: 1px solid var(--line);
+
+  --page-width: 1200px; /* 양옆 여백을 뺀 폭 */
+  --page-side: clamp(16px, 4vw, 40px);
+  --section-space: 56px;
+}

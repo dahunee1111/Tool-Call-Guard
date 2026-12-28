@@ -1,0 +1,20 @@
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bar {
+  width: 62%;
+  height: 16px;
+  border-radius: var(--radius-button);
+  background: var(--line);
+}
+
+.bar:nth-of-type(2) {
+  width: 88%;
+}
+
+.bar:nth-of-type(3) {
+  width: 74%;
+}

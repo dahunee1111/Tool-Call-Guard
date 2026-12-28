@@ -154,6 +154,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-29, 12일차) PR 6(PR #54)이 병합됐고 PR 7(스냅숏 명령, `python -m server.snapshot`)을 올렸다. 보고용 응답이 달라지는 변경을 하면 `--write-list`로 `results/snapshot.sha256`을 다시 쓴다. 누출 검사에서 사용자 이름은 낱말이 아니라 경로의 조각으로만 찾는다. 다음은 PR 8(`web/` 뼈대)이다.
 
+(2026-12-29, 12일차) PR 7(PR #55)이 병합됐고 PR 8(`web/` 뼈대, `web`과 `pages` 워크플로)을 올렸다. 서버의 응답 모양을 바꾸면 `python -m server.openapi`와 `npm run types`로 `web/openapi.json`과 타입 파일을 다시 쓴다. `pages`는 사용자가 저장소 설정에서 Pages를 켠 뒤 수동으로 돌린다. 다음은 PR 9(차트, 개요, 결과 화면)다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.
@@ -162,3 +164,10 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 - **숫자의 출처 (결정 3).** 화면의 모든 숫자는 API 응답에서, API의 모든 숫자는 저장소의 결과 파일에서 온다. 서버 코드와 프런트엔드 코드에 결과 숫자를 직접 쓰지 않는다. 응답의 숫자는 값과 출처(파일 경로, JSON 포인터)를 함께 준다.
 - **의존성 (결정 17).** npm 패키지는 정확한 버전으로 고정하고 lockfile을 커밋한다. 파이썬 의존성은 τ²-bench 고정 버전과 충돌하지 않게 한다. 외부 액션은 커밋 해시로 고정한다.
 - **공개 사이트의 내용 (결정 18).** 키, 내부 주소, 사용자 PC의 경로를 넣지 않는다. 쓰기 기능을 두지 않는다.
+- **`web/`의 규칙 (PR 8부터).** 명령은 `web/README.md`에 있다. 아래의 대부분은 `web/tests/`가 확인한다.
+  - 숫자는 응답에서만 온다. 코드와 글에 결과 숫자를 적지 않는다.
+  - 모양과 문구는 `docs/design-reference/`의 시안을 따른다. 바꿔야 하면 먼저 묻는다.
+  - 색 값은 `web/src/styles/tokens.css`에만 적는다. 다른 파일은 CSS 변수를 쓴다.
+  - 사이트는 자기 출처(live는 설정한 서버도)에만 요청한다. 밖의 글꼴, CDN, 통계를 넣지 않는다.
+  - 브라우저 저장소(localStorage, sessionStorage, 쿠키, IndexedDB)를 쓰지 않는다. react-router의 `ScrollRestoration`도 쓰지 않는다.
+  - `web/src/api/schema.ts`와 `web/openapi.json`은 명령으로만 만든다. `any`와 `dangerouslySetInnerHTML`을 쓰지 않는다.

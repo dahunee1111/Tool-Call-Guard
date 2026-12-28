@@ -5,3 +5,5 @@ results/curated/** -text
 results/excerpts/** -text
 results/checks/** -text
 results/snapshot.sha256 -text
+web/openapi.json -text
+web/src/api/schema.ts -text
