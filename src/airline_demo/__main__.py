@@ -27,7 +27,11 @@ from airline_demo.client import (
     run_demo,
 )
 
-WIDTH = 160  # 답의 첫 줄에서 보여 주는 길이. 실행된 호출의 답은 예약 JSON 전체가 한 줄이다
+WIDTH = 160  # 답의 한 줄에서 보여 주는 길이. 실행된 호출의 답은 예약 JSON 전체가 한 줄이다
+
+
+def _short(line: str) -> str:
+    return line if len(line) <= WIDTH else line[:WIDTH] + "..."
 
 
 def describe(step: Step) -> str:
@@ -35,9 +39,9 @@ def describe(step: Step) -> str:
         case ToolsListed(names):
             return f"프록시에 연결했다. 도구 {len(names)}개"
         case CallAnswered(call, is_error, text):
-            line = text.strip().partition("\n")[0]
-            line = line if len(line) <= WIDTH else line[:WIDTH] + "..."
-            return f"{call.number}번 {call.tool} {call.target}: {'실행되지 않음' if is_error else '실행됨'}\n    {line}"
+            lines = text.strip().split("\n")
+            shown = lines if is_error else lines[:1]  # 실행되지 않았으면 이유와 고치는 법까지 보여 준다
+            return "\n    ".join([f"{call.number}번 {call.tool} {call.target}: {'실행되지 않음' if is_error else '실행됨'}", *map(_short, shown)])
         case WaitingForOperator(_, seconds):
             return f"운영자의 결정을 기다린다 (최대 {seconds:g}초). 시연 순서는 3번 승인, 4번 거절이다"
         case ReservationRead(reservation_id, cabin, status):
