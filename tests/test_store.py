@@ -24,6 +24,7 @@ from server.store import (
     OutcomeStateError,
     Store,
     StoreFileError,
+    _inspect,
     format_time,
 )
 from tests.service_helpers import Clock, assert_consistent, checked
@@ -572,6 +573,31 @@ def test_two_processes_create_the_same_file(tmp_path):
         assert counts(store)["events"] == 2
         assert_consistent(store)
         store.close()
+
+
+def test_a_file_created_while_it_is_being_inspected_is_not_refused(tmp_path):
+    """버전과 표 목록을 읽는 사이에 다른 프로세스가 표를 만들어도, 섞인 값을 보고 남의 파일이라고 하지 않는다."""
+    path = tmp_path / "g.sqlite3"
+    path.write_bytes(b"")
+    conn = sqlite3.connect(path)
+
+    class Interrupted:
+        created = False
+
+        def execute(self, sql):
+            rows = conn.execute(sql).fetchall()
+            if not self.created:
+                self.created = True
+                Store(path).close()
+            return Rows(rows)
+
+    class Rows(list):
+        def fetchone(self):
+            return self[0]
+
+    assert _inspect(Interrupted(), str(path)) is True  # 처음 읽은 순간의 모습. 만들 때 잠금 안에서 다시 본다
+    assert _inspect(conn, str(path)) is False
+    conn.close()
 
 
 def test_reading_does_not_wait_for_a_writer_in_another_process(tmp_path):

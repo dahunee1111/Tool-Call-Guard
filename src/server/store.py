@@ -111,8 +111,12 @@ class Saved:
 
 def _inspect(conn: sqlite3.Connection, path: str) -> bool:
     """파일을 읽기만 해서 확인한다. 새 파일이면 True, 우리 파일이면 False, 쓸 수 없으면 StoreFileError."""
-    app_id, version = (conn.execute(f"PRAGMA {name}").fetchone()[0] for name in ("application_id", "user_version"))
-    names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
+    # 한 문장으로 읽는다. 나눠 읽으면 그 사이에 다른 프로세스가 표를 만들었을 때 앞뒤가 다른 값을 본다
+    names, app_id, version = conn.execute(
+        "SELECT (SELECT json_group_array(name) FROM sqlite_master), a.application_id, v.user_version"
+        " FROM pragma_application_id a, pragma_user_version v"
+    ).fetchone()
+    names = set(json.loads(names))
     if not names and app_id == version == 0:
         return True
     skeleton = app_id == version == 0 and {"decisions", "approvals"} <= names  # 버전을 적기 전의 형식 (2026-12-18)
