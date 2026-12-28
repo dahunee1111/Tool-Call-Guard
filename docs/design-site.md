@@ -97,9 +97,9 @@ snapshot (공개 사이트, GitHub Pages)
 | `gold_replay.json` | 정답 행동 재생: 막았을 호출 0/49 (개발 26, 시험 23), 판정 불가 4 | 문서. 2026-12-27에 `eval.gold_replay`를 두 집합으로 다시 돌려 확인했다 | computed | 예 (고정 커밋의 τ²-bench) |
 | `gate_totals.json` | 측정 실행 10개의 게이트별 검사, 차단, 판정 불가와 합계(96, 42), 쓰기 호출 1,165개, 차단이 나온 게이트 3개와 과제 6개 | 요약의 `guard.aggregate`와 `guard.per_trial` | computed | 예 |
 | `costs.json` | 유료 실행 22개, 모델 호출 20,335번, 비용 $60.7073 | 요약의 `call_costs.log` | computed | 예 (배선 확인 4개의 요약을 커밋한 뒤) |
-| `uncovered_violations.json` | 111줄과 85줄 위반의 호출 수, 조건별 시행 수, 분모 (시험 집합) | `docs/failure-taxonomy.md` "게이트가 놓친 위반 (시험 집합)" | computed | 예. 시험 집합 이전의 실행에 111줄 위반이 0개라는 값만은 원본이 사용자 PC에 있어 CI가 다시 세지 못한다. 파일에 그렇게 표시한다 |
+| `uncovered_violations.json` | 111줄과 85줄 위반의 호출 수, 조건별 시행 수, 분모 (시험 집합) | `docs/failure-taxonomy.md` "게이트가 놓친 위반 (시험 집합)" | computed | 예. 다만 시험 집합 이전의 값 둘(111줄 위반 0/103, 수하물 규칙 위반 3/441)은 원본이 사용자 PC에 있어 둘 다 CI가 다시 세지 못한다. 파일에 그렇게 표시한다 (`before_test`의 `recomputed_in_ci`가 false) |
 | `precision.json` | 게이트 정밀도 96/96 (15 + 79 + 2)과 게이트별 수 | `docs/failure-taxonomy.md`의 "게이트 정밀도" 절 셋 | transcribed | 문서 표와 대조 |
-| `failure_types.json` | 실패 유형별 수와 묶음, 실패한 시행마다의 유형(시험 집합 61개와 발췌 1개), 게이트가 다루는 위반 2개, 가드를 켠 개발 실행의 실패 55개와 그 가운데 게이트가 판정하지 않는 52개, 잘못된 거절 31개 | `docs/failure-taxonomy.md`의 "유형 × 실행 요약" 둘과 "실행별 기록" 둘 | transcribed | 문서 표와 대조. 묶음의 합도 다시 더한다. 잘못된 거절 31개는 E 개발과 집중 C, D, E 네 열의 세 유형을 더한 값(3 + 26 + 2)이다. 같은 표의 "정책에 없는 제한" 합계도 31이지만 B 개발이 든 다른 숫자이므로 가리키지 않는다 |
+| `failure_types.json` | 실패 유형별 수와 묶음, 실패한 시행마다의 유형(시험 집합 61개와 발췌 1개), 게이트가 다루는 위반 2개, 가드를 켠 개발 실행의 실패 55개와 그 가운데 게이트가 판정하지 않는 52개, 잘못된 거절 31개 | `docs/failure-taxonomy.md`의 "유형 × 실행 요약" 둘과 "실행별 기록" 둘 | transcribed | 문서 표와 대조. 묶음의 합도 다시 더한다. 시험 집합은 시행을 유형과 조건으로 센 수도 요약 표와 대조한다. 잘못된 거절 31개는 E 개발과 집중 C, D, E 네 열의 세 유형을 더한 값(3 + 26 + 2)이다. 같은 표의 "정책에 없는 제한" 합계도 31이지만 B 개발이 든 다른 숫자이므로 가리키지 않는다 |
 | `builtin_reference.json` | 내장 에이전트가 통과한 과제 수와 전체(27/30), 우리 기준선의 회차별 통과 수 10개와 그 최소, 최대(23, 27) | `results/dev/d24_s5_builtin_dev.json`, `d24_s4_A_dev.json`, `d24_s6_A_dev_2.json`의 `/trials/*/trial`, `/trials/*/reward` | computed | 예 |
 | `measurement.json` | 결과 JSON에 없는 측정 정보 둘: 측정 코드의 태그 이름, 구간의 재표집 단위("과제 단위 쌍체") | `docs/pre-test-freeze.md` (가), (라) | transcribed | 문서의 문장과 대조 |
 | `expectations.json` | 미리 적은 예상 두 개와 결과 | `docs/pre-test-freeze.md` (바) | transcribed | 문서의 문장과 대조. 결과의 숫자는 표 파일을 가리킨다 |
@@ -410,13 +410,14 @@ Uncovered     { policy_line: int, held_candidate: str, calls: Num, checked_calls
                 by_condition: list[{ condition: str, label: str, trials: Num, n_trials: Num }],
                 before_test: Num | null, trials: list[TrialRef] }
 Failures      { total: Num, by_condition: dict[str, Num], covered_by_gates: Num,
-                groups: list[{ name: str, total: Num, types: list[{ type: str, ambiguous: bool,
+                groups: list[{ name: str, total: Num, types: list[{ type: str, ambiguous_trials: Num,
                                                                    counts: dict[str, Num] }] }] }
+FailureType   { type: str, written: str, ambiguous: bool }
 Gate          { number: str, gate_id: str, version: int, tools: list[str], target: str, blocks_when: str,
                 policy: list[{ line: int, text: str }],
                 counts: { checked: Num, would_block: Num, enforced: Num, undecidable: Num } }
 TrialRef      { run: str, task: str, trial: int }
-TrialSummary  { task: str, trial: int, passed: bool, counts: TrialCounts, failure_type: str | null }
+TrialSummary  { task: str, trial: int, passed: bool, counts: TrialCounts, failure_type: FailureType | null }
 TrialCounts   { messages: int, write_calls: int, would_block: int, enforced: int, undecidable: int,
                 replans: int, duration_s: float }
 Fold          { from_message: int, to_message: int, messages: int, read_calls: int, name: str }
@@ -429,6 +430,8 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 ```
 
 실패 유형의 묶음은 `failure_types.json`에 있다. 화면의 "잘못된 거절" 18은 "정책 오독" 15와 "정책에 없는 제한 (애매)" 3의 묶음이고, "정책 위반" 7과 "애매한 위반" 4는 따로 둔다.
+
+실패 유형의 표기는 둘이다. `type`은 요약 표의 행 이름이고, 시행의 `type`으로 `Failures`의 묶음을 찾는다. `written`은 분류표가 그 시행에 적은 표기 그대로다. 예를 들어 "누락 (애매)"로 적힌 시행은 `type`이 "누락", `ambiguous`가 true다. "무음 정책 위반 (애매)"는 그 자체가 행 이름이라 둘이 같다. `ambiguous_trials`는 그 유형에서 (애매)로 적힌 시행의 수다 (시험 집합의 "누락"은 15개 가운데 15). `Failures`는 시험 집합만 담는다. `failure_types.json`의 `guarded_dev`는 시행 목록이 없어 애매 여부를 적지 않는다.
 
 **운영 API의 변경**
 

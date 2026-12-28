@@ -201,7 +201,8 @@ def test_uncovered_violations_match_the_taxonomy():
     route, baggage = load("uncovered_violations")["violations"]
     assert (route["policy_line"], route["calls"], route["checked_calls"], route["trials"]) == (111, 6, 160, 5)
     assert (baggage["policy_line"], baggage["calls"], baggage["checked_calls"], baggage["trials"]) == (85, 2, 72, 2)
-    assert route["before_test"]["calls"] == 0 and route["before_test"]["recomputed_in_ci"] is False
+    before = [v["before_test"] for v in (route, baggage)]
+    assert [(b["calls"], b["checked_calls"], b["recomputed_in_ci"]) for b in before] == [(0, 103, False), (3, 441, False)]
     rows = {r[0].split()[0]: r for r in table("게이트가 놓친 위반 (시험 집합)")}
     for v, named in ((route, "5개: A trial 4 [16], E trial 1 [18], B trial 0 [14], 1 [16][20], 4 [20]"),
                      (baggage, "2개: A trial 4 [18], B trial 4 [22]")):
@@ -354,14 +355,56 @@ def test_failure_type_of_each_trial():
     data = load("failure_types")
     labels = {"A 시험": "d26_A_test", "E 시험": "d26_E_test", "B 시험": "d26_B_test"}
     from_doc = {(labels[r[0]], r[1], int(r[2])): r[5] for r in table(data["test"]["trials_source"]["section"]) if r[0] in labels}
-    listed = {(t["run"], t["task"], t["trial"]): t["type"] for t in data["test"]["trials"]}
+    listed = {(t["run"], t["task"], t["trial"]): t["written"] for t in data["test"]["trials"]}
     assert listed == from_doc and len(listed) == len(data["test"]["trials"]) == 61
     failed = {(r, t["task_id"], t["trial"]) for r in curated.FINAL
               for t in read(REPO_ROOT / curated.summary_path(r))["trials"] if t["reward"] != 1.0}
     assert set(listed) == failed
     (excerpt,) = data["excerpts"]["trials"]
     (row,) = [r for r in table(data["excerpts"]["source"]["section"]) if r[:3] == ["집중 C", "14", "1"]]
-    assert excerpt == {"run": "d25_focus_C", "task": "14", "trial": 1, "type": row[5]}
+    assert excerpt == {"run": "d25_focus_C", "task": "14", "trial": 1, "type": row[5], "written": row[5], "ambiguous": False}
+
+
+def test_failed_trials_add_up_to_the_summary_table():
+    """시행의 type으로 묶음을 찾을 수 있고, 유형과 조건으로 센 수가 문서의 요약 표와 같다."""
+    test = load("failure_types")["test"]
+    header, _, *rows = table(test["source"]["section"], header=True)
+    runs = {"d26_A_test": "A 시험", "d26_E_test": "E 시험", "d26_B_test": "B 시험"}
+    counted = Counter((t["type"], runs[t["run"]]) for t in test["trials"])
+    in_doc = {(r[0], h): int(r[header.index(h)] or 0) for r in rows if r[0] != "합계" for h in runs.values()}
+    assert counted == Counter({k: n for k, n in in_doc.items() if n})
+    types = {t["type"]: t for g in test["groups"] for t in g["types"]}
+    assert {t["type"] for t in test["trials"]} == set(types)
+    for t in test["trials"]:
+        assert t["written"] in (t["type"], t["type"] + " (애매)") and t["ambiguous"] is t["written"].endswith("(애매)")
+    for name, t in types.items():
+        assert t["ambiguous_trials"] == sum(x["ambiguous"] for x in test["trials"] if x["type"] == name)
+
+
+def test_every_omission_in_the_test_set_is_ambiguous():
+    data = load("failure_types")
+    omissions = [t for t in data["test"]["trials"] if t["type"] == "누락"]
+    by_task = Counter(t["task"] for t in omissions)
+    assert f"누락 {len(omissions)}개는 모두 애매로 둔 것이다 (과제 32의 {by_task['32']}개, 과제 44의 {by_task['44']}개, " \
+           f"과제 29의 {by_task['29']}개)" in section(data["test"]["source"]["section"])
+    assert all(t["ambiguous"] for t in omissions) and sum(by_task.values()) == by_task["32"] + by_task["44"] + by_task["29"]
+    (kind,) = [t for g in data["test"]["groups"] for t in g["types"] if t["type"] == "누락"]
+    assert kind["ambiguous_trials"] == kind["total"] == 15
+    # 시행 목록이 없는 쪽에는 애매 여부를 적지 않는다
+    assert not any("ambiguous" in key for n in walk(data["guarded_dev"]) if isinstance(n, dict) for key in n)
+
+
+@pytest.mark.parametrize(("written", "row", "ambiguous"), [
+    ("누락", "누락", False), ("누락 (애매)", "누락", True), ("무음 정책 위반", "무음 정책 위반", False),
+    ("무음 정책 위반 (애매)", "무음 정책 위반 (애매)", True)])
+def test_written_type_to_table_row(written, row, ambiguous):
+    found = curated.failure_type(written, curated_text.TEST_FAILURE_COUNTS)
+    assert found == {"type": row, "written": written, "ambiguous": ambiguous}
+
+
+def test_unknown_failure_type_is_an_error():
+    with pytest.raises(curated.CuratedError):
+        curated.failure_type("순서 오류 (애매)", curated_text.TEST_FAILURE_COUNTS)
 
 
 def test_measurement_and_expectations_match_the_freeze_document():

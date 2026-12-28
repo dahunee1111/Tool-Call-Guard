@@ -33,7 +33,7 @@
       }
     ]
   },
-  "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다.",
+  "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다. type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기다. ambiguous_trials는 (애매)로 적힌 시행의 수다. guarded_dev에는 시행 목록이 없어 애매 여부를 적지 않는다.",
   "test": {
     "scope": "final",
     "source": {
@@ -54,23 +54,23 @@
         "types": [
           {
             "type": "잘못된 거절: 정책 오독",
-            "ambiguous": false,
             "total": 15,
             "counts": {
               "A": 5,
               "E": 5,
               "B": 5
-            }
+            },
+            "ambiguous_trials": 0
           },
           {
             "type": "잘못된 거절: 정책에 없는 제한 (애매)",
-            "ambiguous": true,
             "total": 3,
             "counts": {
               "A": 1,
               "E": 2,
               "B": 0
-            }
+            },
+            "ambiguous_trials": 3
           }
         ]
       },
@@ -80,13 +80,13 @@
         "types": [
           {
             "type": "누락",
-            "ambiguous": false,
             "total": 15,
             "counts": {
               "A": 5,
               "E": 5,
               "B": 5
-            }
+            },
+            "ambiguous_trials": 15
           }
         ]
       },
@@ -96,13 +96,13 @@
         "types": [
           {
             "type": "맞는 유형 없음",
-            "ambiguous": false,
             "total": 11,
             "counts": {
               "A": 3,
               "E": 5,
               "B": 3
-            }
+            },
+            "ambiguous_trials": 0
           }
         ]
       },
@@ -112,13 +112,13 @@
         "types": [
           {
             "type": "무음 정책 위반",
-            "ambiguous": false,
             "total": 7,
             "counts": {
               "A": 2,
               "E": 1,
               "B": 4
-            }
+            },
+            "ambiguous_trials": 0
           }
         ]
       },
@@ -128,13 +128,13 @@
         "types": [
           {
             "type": "인자 오류",
-            "ambiguous": false,
             "total": 6,
             "counts": {
               "A": 2,
               "E": 1,
               "B": 3
-            }
+            },
+            "ambiguous_trials": 0
           }
         ]
       },
@@ -144,13 +144,13 @@
         "types": [
           {
             "type": "무음 정책 위반 (애매)",
-            "ambiguous": true,
             "total": 4,
             "counts": {
               "A": 3,
               "E": 0,
               "B": 1
-            }
+            },
+            "ambiguous_trials": 4
           }
         ]
       }
@@ -164,367 +164,489 @@
         "run": "d26_A_test",
         "task": "16",
         "trial": 4,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "22",
         "trial": 0,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "22",
         "trial": 1,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "22",
         "trial": 2,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "22",
         "trial": 3,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "22",
         "trial": 4,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "24",
         "trial": 0,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "29",
         "trial": 0,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "29",
         "trial": 2,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "29",
         "trial": 4,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "31",
         "trial": 1,
-        "type": "무음 정책 위반 (애매)"
+        "type": "무음 정책 위반 (애매)",
+        "written": "무음 정책 위반 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "31",
         "trial": 2,
-        "type": "무음 정책 위반 (애매)"
+        "type": "무음 정책 위반 (애매)",
+        "written": "무음 정책 위반 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "31",
         "trial": 4,
-        "type": "무음 정책 위반 (애매)"
+        "type": "무음 정책 위반 (애매)",
+        "written": "무음 정책 위반 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "32",
         "trial": 0,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "32",
         "trial": 1,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "32",
         "trial": 2,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "32",
         "trial": 4,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "37",
         "trial": 4,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "44",
         "trial": 2,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_A_test",
         "task": "44",
         "trial": 3,
-        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_A_test",
         "task": "44",
         "trial": 4,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "16",
         "trial": 2,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "22",
         "trial": 0,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "22",
         "trial": 1,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "22",
         "trial": 2,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "22",
         "trial": 3,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "22",
         "trial": 4,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "29",
         "trial": 0,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "29",
         "trial": 1,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "29",
         "trial": 3,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "29",
         "trial": 4,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "32",
         "trial": 0,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "32",
         "trial": 1,
-        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "32",
         "trial": 2,
-        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "written": "잘못된 거절: 정책에 없는 제한 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "32",
         "trial": 3,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "32",
         "trial": 4,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "44",
         "trial": 0,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_E_test",
         "task": "44",
         "trial": 1,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "44",
         "trial": 2,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_E_test",
         "task": "44",
         "trial": 4,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "16",
         "trial": 0,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "16",
         "trial": 1,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "16",
         "trial": 2,
-        "type": "인자 오류"
+        "type": "인자 오류",
+        "written": "인자 오류",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "22",
         "trial": 0,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "22",
         "trial": 1,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "22",
         "trial": 2,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "22",
         "trial": 3,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "29",
         "trial": 0,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "29",
         "trial": 1,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "29",
         "trial": 2,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "29",
         "trial": 3,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "29",
         "trial": 4,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "31",
         "trial": 2,
-        "type": "무음 정책 위반 (애매)"
+        "type": "무음 정책 위반 (애매)",
+        "written": "무음 정책 위반 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "32",
         "trial": 0,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "32",
         "trial": 1,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "32",
         "trial": 3,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "32",
         "trial": 4,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       },
       {
         "run": "d26_B_test",
         "task": "37",
         "trial": 3,
-        "type": "무음 정책 위반"
+        "type": "무음 정책 위반",
+        "written": "무음 정책 위반",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "44",
         "trial": 0,
-        "type": "잘못된 거절: 정책 오독"
+        "type": "잘못된 거절: 정책 오독",
+        "written": "잘못된 거절: 정책 오독",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "44",
         "trial": 2,
-        "type": "맞는 유형 없음"
+        "type": "맞는 유형 없음",
+        "written": "맞는 유형 없음",
+        "ambiguous": false
       },
       {
         "run": "d26_B_test",
         "task": "44",
         "trial": 3,
-        "type": "누락 (애매)"
+        "type": "누락",
+        "written": "누락 (애매)",
+        "ambiguous": true
       }
     ]
   },
@@ -552,7 +674,6 @@
         "types": [
           {
             "type": "잘못된 거절: 정책 오독",
-            "ambiguous": false,
             "total": 3,
             "counts": {
               "d25_E_dev": 3,
@@ -563,7 +684,6 @@
           },
           {
             "type": "잘못된 거절: 정책에 없는 제한 (애매)",
-            "ambiguous": true,
             "total": 26,
             "counts": {
               "d25_E_dev": 8,
@@ -574,7 +694,6 @@
           },
           {
             "type": "잘못된 거절: 시각 계산 오류",
-            "ambiguous": false,
             "total": 2,
             "counts": {
               "d25_E_dev": 0,
@@ -591,7 +710,6 @@
         "types": [
           {
             "type": "인자 오류",
-            "ambiguous": false,
             "total": 12,
             "counts": {
               "d25_E_dev": 1,
@@ -608,7 +726,6 @@
         "types": [
           {
             "type": "과제와 정책 불일치 (애매)",
-            "ambiguous": true,
             "total": 5,
             "counts": {
               "d25_E_dev": 5,
@@ -625,7 +742,6 @@
         "types": [
           {
             "type": "차단 뒤 미회복",
-            "ambiguous": false,
             "total": 3,
             "counts": {
               "d25_E_dev": 0,
@@ -642,7 +758,6 @@
         "types": [
           {
             "type": "응대 실패: 요청 밖의 쓰기",
-            "ambiguous": false,
             "total": 2,
             "counts": {
               "d25_E_dev": 2,
@@ -659,7 +774,6 @@
         "types": [
           {
             "type": "누락",
-            "ambiguous": false,
             "total": 1,
             "counts": {
               "d25_E_dev": 1,
@@ -676,7 +790,6 @@
         "types": [
           {
             "type": "소통 값 불일치 (애매)",
-            "ambiguous": true,
             "total": 1,
             "counts": {
               "d25_E_dev": 1,
@@ -699,7 +812,9 @@
         "run": "d25_focus_C",
         "task": "14",
         "trial": 1,
-        "type": "차단 뒤 미회복"
+        "type": "차단 뒤 미회복",
+        "written": "차단 뒤 미회복",
+        "ambiguous": false
       }
     ]
   }

@@ -339,24 +339,37 @@ def _failure_groups(groups: list, counts: Mapping[str, tuple[int, ...]], keys: t
     return [{
         "name": name,
         "total": sum(sum(counts[t]) for t in types),
-        "types": [{"type": t, "ambiguous": t.endswith("(애매)"), "total": sum(counts[t]),
+        "types": [{"type": t, "total": sum(counts[t]),
                    "counts": dict(zip(keys, counts[t], strict=True))} for t in types],
     } for name, types in groups]
 
 
-def _failed_trials(runs: Mapping[str, Mapping[str, str]]) -> list[dict[str, Any]]:
+def failure_type(written: str, rows: Mapping[str, Any]) -> dict[str, Any]:
+    """시행에 적힌 표기를 요약 표의 행으로 바꾼다. 행 이름에 애매가 든 것("무음 정책 위반 (애매)")은 그 행이다."""
+    row = written if written in rows else written.removesuffix(text.AMBIGUOUS_MARK)
+    if row not in rows:
+        raise CuratedError(f"요약 표에 없는 유형이다: {written}")
+    return {"type": row, "written": written, "ambiguous": written.endswith(text.AMBIGUOUS_MARK)}
+
+
+def _failed_trials(runs: Mapping[str, Mapping[str, str]], rows: Mapping[str, Any]) -> list[dict[str, Any]]:
     found = [(run, *ref.split("/"), kind) for run, types in runs.items() for kind, refs in types.items() for ref in refs.split()]
-    return [{"run": r, "task": t, "trial": int(n), "type": k}
+    return [{"run": r, "task": t, "trial": int(n), **failure_type(k, rows)}
             for r, t, n, k in sorted(found, key=lambda f: (list(runs).index(f[0]), int(f[1]), int(f[2])))]
 
 
 def add_failure_types(b: Builder) -> None:
     test = _failure_groups(text.TEST_FAILURE_GROUPS, text.TEST_FAILURE_COUNTS, ("A", "E", "B"))
+    trials = _failed_trials(text.FAILED_TRIALS, text.TEST_FAILURE_COUNTS)
+    for t in (t for g in test for t in g["types"]):
+        t["ambiguous_trials"] = sum(x["ambiguous"] for x in trials if x["type"] == t["type"])
     dev = _failure_groups(text.DEV_FAILURE_GROUPS, text.DEV_FAILURE_COUNTS, GUARDED_DEV)
     dev_total = sum(g["total"] for g in dev)
     judged = sum(sum(text.DEV_FAILURE_COUNTS[t]) for t in text.JUDGED_BY_GATES)
     b.add("failure_types.json", "transcribed", [text.TAXONOMY], scopes("final", "guarded_dev"), {
-        "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다.",
+        "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다. "
+                "type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기다. ambiguous_trials는 (애매)로 적힌 시행의 수다. "
+                "guarded_dev에는 시행 목록이 없어 애매 여부를 적지 않는다.",
         "test": {
             "scope": "final",
             "source": {"file": text.TAXONOMY, "section": text.TEST_FAILURES_SECTION},
@@ -365,7 +378,7 @@ def add_failure_types(b: Builder) -> None:
             "covered_by_gates": text.COVERED_BY_GATES,
             "groups": test,
             "trials_source": {"file": text.TAXONOMY, "section": text.TEST_FAILURE_LIST_SECTION},
-            "trials": _failed_trials(text.FAILED_TRIALS),
+            "trials": trials,
         },
         "guarded_dev": {
             "scope": "guarded_dev",
@@ -378,7 +391,7 @@ def add_failure_types(b: Builder) -> None:
         },
         "excerpts": {
             "source": {"file": text.TAXONOMY, "section": text.DEV_FAILURE_LIST_SECTION},
-            "trials": _failed_trials(text.EXCERPT_FAILURES),
+            "trials": _failed_trials(text.EXCERPT_FAILURES, text.DEV_FAILURE_COUNTS),
         },
     })
 
