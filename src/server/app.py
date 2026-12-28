@@ -1,6 +1,7 @@
 """가드 서버 (FastAPI). 판정 서비스(GuardService)와 저장소(Store)를 HTTP로 감싼다.
 
 판정 로직은 없다. /v1/check는 요청을 ToolCall로 바꿔 GuardService.check()에 넘기고, 결과를 저장하고 돌려준다.
+보고용 읽기 API(server.report)는 만들어 둔 응답을 넘겨받았을 때만 붙인다.
 판정 동작(모드, 응답 수준, 실패 처리, 승인 도구)은 서버 설정이다. 요청은 맥락(context)과 호출(call)만 준다.
 
 인증이 없다. 그래서 기본 바인드는 127.0.0.1이다 (docs/limitations.md).
@@ -13,6 +14,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from server.report import Report, report_router
 from server.store import ApprovalStateError, NotFoundError, Store
 from tool_call_guard.core import ToolCall
 from tool_call_guard.service import CheckRequestContext, GuardService, Verdict
@@ -49,7 +51,7 @@ def _record_out(item: dict[str, Any]) -> dict[str, Any]:
     return {"id": item["id"], "verdict": item["verdict"], "record": item["record"].to_dict()}
 
 
-def create_app(service: GuardService, store: Store) -> FastAPI:
+def create_app(service: GuardService, store: Store, report: Report | None = None) -> FastAPI:
     app = FastAPI(title="Tool Call Guard server", version="0.1.0")
     cfg = service.config
 
@@ -166,4 +168,6 @@ def create_app(service: GuardService, store: Store) -> FastAPI:
     def reject(approval_id: str, body: DecideIn) -> dict[str, Any]:
         return _decide(approval_id, body, False)
 
+    if report is not None:
+        app.include_router(report_router(report))
     return app

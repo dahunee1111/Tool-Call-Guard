@@ -5,7 +5,7 @@
 | `dev/` | 개발 집합 측정 실행의 요약 (`eval.summarize`가 저장). 측정 실행의 요약만 둔다. | 예 (개발 집합 결과) |
 | `checks/` | 연결·배선 확인 실행의 요약. 로컬 모델로 실행 형식을 확인한 것 1개와 유료 배선 확인 4개(`wiring_*.json`)다. | 아니오 |
 | `final/` (2026-12-26) | 최종 측정 세 실행(`d26_A_test`, `d26_E_test`, `d26_B_test`)의 요약(`<이름>.json`)과 실행 기록 전체(`<이름>/`, 콘솔 로그는 `console.txt`). `eval.summarize --final-test`가 저장한다 (CLAUDE.md 절대 규칙 9). | 예 |
-| `curated/` (2026-12-28) | 화면과 API가 읽는 숫자와 글 12개. `kind`가 `computed`면 결과 파일에서 계산한 것, `transcribed`면 문서에서 옮겨 적은 것이다. `eval.curated`가 만든다. | 아니오 (표에서 나온 것이다) |
+| `curated/` (2026-12-28) | 화면과 API가 읽는 숫자와 글 13개 (`runs.json`은 2026-12-29에 더했다). `kind`가 `computed`면 결과 파일에서 계산한 것, `transcribed`면 문서에서 옮겨 적은 것이다. `eval.curated`가 만든다. | 아니오 (표에서 나온 것이다) |
 | `excerpts/` (2026-12-28) | 화면에 보여 줄 개발 집합 시행 2개의 전체 기록과 판정 기록. `eval.raw_extracts`가 만든다 (CLAUDE.md 절대 규칙 9의 예외). | 아니오 |
 
 배선 확인 실행(`eval.run_tau2 --wiring-check` 또는 `--wiring-gate`)은 `eval.summarize`가 측정으로 요약하지 않고 저장하지도 않는다. 유료였던 4개는 비용을 다시 계산할 수 있게 `eval.raw_extracts`가 요약을 `checks/`에 따로 만든다. `measurement`가 false라 결과표가 거부한다. 만든 시각(`created_at`)과 만들 때의 커밋(`our_commit`)은 넣지 않는다. 기록은 `docs/experiment-log.md`에 있다.
