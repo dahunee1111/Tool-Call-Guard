@@ -32,10 +32,12 @@ GENERIC_MODULES = (
     "server.app",
     "server.auth",
     "server.config",
+    "server.leaks",
     "server.report",
     "server.report_files",
     "server.report_models",
     "server.report_trials",
+    "server.snapshot_files",
     "server.store",
 )
 

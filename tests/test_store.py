@@ -533,7 +533,15 @@ def run_together(*jobs):
             w.__exit__()
 
 
-def test_two_processes_write_the_same_file(tmp_path, record_property):
+def report_slowest(results, record_property, capfd):
+    """가장 오래 걸린 쓰기를 남긴다. 디스크 속도에 달린 값이라 검사하지 않는다. CI의 출력에서도 보이게 한다."""
+    slowest = max(r["slowest"] for r in results)
+    record_property("slowest_write", slowest)
+    with capfd.disabled():
+        print(f"\n[두 프로세스, 가장 오래 걸린 쓰기 {slowest:.3f}초]", end="")
+
+
+def test_two_processes_write_the_same_file(tmp_path, record_property, capfd):
     path, n = tmp_path / "g.sqlite3", 300
     Store(path).close()
     results = run_together(("write", path, "one", n), ("write", path, "two", n))  # locked 오류가 나면 결과 대신 오류가 온다
@@ -546,22 +554,20 @@ def test_two_processes_write_the_same_file(tmp_path, record_property):
     assert counts(store) == {"decisions": n, "approvals": n // 2, "guard_errors": n // 2, "unknown_tool_calls": n // 2, "events": 2 * n}
     listed = [i["seq"] for i in store.list_activity(200)]
     assert listed == list(range(2 * n - 199, 2 * n + 1))
-    slowest = max(r["slowest"] for r in results)
-    record_property("slowest_write", slowest)
-    print(f"두 프로세스: {2 * n}줄, 가장 오래 걸린 쓰기 {slowest:.3f}초")
-    assert slowest < 5
+    report_slowest(results, record_property, capfd)
     # 다른 프로세스가 승인한 것이 보인다
     assert {i["decided_by"] for i in store.list_approvals("approved")} == {"one", "two"}
     store.close()
 
 
-def test_approve_and_expire_race_between_processes(tmp_path):
+def test_approve_and_expire_race_between_processes(tmp_path, record_property, capfd):
     path = tmp_path / "g.sqlite3"
     store = Store(path)
     saved = [save(store, "approval", timeout=3600) for _ in range(100)]
     ids = [s.approval_id for s in saved]
-    approved, expired = (r["won"] for r in run_together(("decide", path, "approve", *ids), ("decide", path, "expire", *ids)))
-    assert_one_winner(store, saved, approved, expired)
+    results = run_together(("decide", path, "approve", *ids), ("decide", path, "expire", *ids))
+    assert_one_winner(store, saved, *(r["won"] for r in results))
+    report_slowest(results, record_property, capfd)
     store.close()
 
 

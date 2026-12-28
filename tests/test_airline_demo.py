@@ -330,6 +330,13 @@ def test_nobody_decides(tmp_path):
     for call in (3, 4):
         [at] = [i for i, line in enumerate(lines) if line.startswith(f"{call}번 ")]
         assert "실행되지 않음" in lines[at] and lines[at + 1].strip() == EXPIRED_TEXT
+    # 막힌 호출은 이유와 고치는 법까지, 실행된 호출은 첫 줄만 보여 준다
+    [at] = [i for i, line in enumerate(lines) if line.startswith("2번 ")]
+    end = next(i for i in range(at + 1, len(lines)) if not lines[i].startswith("    "))
+    assert "실행되지 않음" in lines[at] and end - at == 4
+    assert "already been flown" in "".join(lines[at + 1:end]) and any("How to fix" in line for line in lines[at + 1:end])
+    [at] = [i for i, line in enumerate(lines) if line.startswith("1번 ")]
+    assert "실행됨" in lines[at] and lines[at + 1].startswith("    ") and lines[at + 2].startswith("2번 ")
     [waiting] = [line for line in lines if "운영자의 결정을 기다린다" in line]
     assert "최대 2초" in waiting and "3번 승인, 4번 거절" in waiting
     before = load_db()["reservations"]

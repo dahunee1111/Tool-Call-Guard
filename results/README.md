@@ -12,4 +12,6 @@
 
 `curated/`는 손으로 고치지 않는다. 입력 문서(`docs/failure-taxonomy.md`, `docs/limitations.md`, `docs/pre-test-freeze.md`, `docs/design-reference/screens/`)나 입력이 되는 결과 파일을 고쳤으면 `PYTHONUTF8=1 uv run python -m eval.curated`로 다시 만든다. 옮겨 적은 글은 `eval/curated_text.py`에 있다.
 
+`snapshot.sha256` (2026-12-29)은 보고용 API의 응답을 파일로 내보낸 것(스냅숏)의 sha256 목록이다. 스냅숏 자체는 커밋하지 않는다. 결과 파일을 고쳐 응답이 달라졌으면 `PYTHONPATH=src uv run python -m server.snapshot --write-list`로 다시 쓴다.
+
 2026-12-26 전에 만든 표(`tables/d24_*`, `tables/d25_*`)에는 '과제 분할' 줄이 없다. 지금 코드로 다시 만들면 그 줄 하나(.json은 `provenance.split`)만 늘고 숫자는 같다.
