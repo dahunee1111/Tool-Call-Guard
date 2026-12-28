@@ -87,11 +87,22 @@ def build_info(built_at: str, commit: str | None) -> bytes:
     return (json.dumps({"built_at": built_at, "commit": commit}, indent=2) + "\n").encode("utf-8")
 
 
+def _is_snapshot(out: Path) -> bool:
+    """이 명령이 전에 만든 것인가. 이름만 보면 남의 build-info.json이 든 폴더를 바꾸게 된다."""
+    if {p.name for p in out.iterdir()} != {TOP, BUILD_INFO} or not (out / TOP).is_dir():
+        return False
+    try:
+        info = json.loads((out / BUILD_INFO).read_bytes())
+    except ValueError:  # JSON이나 UTF-8이 아니다
+        return False
+    return isinstance(info, dict) and info.keys() == {"built_at", "commit"}
+
+
 def write_snapshot(out: Path, files: Mapping[str, bytes], info: bytes) -> None:
     """없거나 비어 있는 폴더, 또는 전에 만든 스냅숏에만 쓴다. 전에 만든 것이면 v1/과 build-info.json만 바꾼다."""
     try:
         existed = out.exists()
-        if existed and (not out.is_dir() or (any(out.iterdir()) and not (out / BUILD_INFO).is_file())):
+        if existed and (not out.is_dir() or (any(out.iterdir()) and not _is_snapshot(out))):
             raise SnapshotError(f"비어 있지 않고 이 명령이 만든 스냅숏도 아니다. 아무것도 지우지 않았다: {out}")
         out.mkdir(parents=True, exist_ok=True)
         # 다 쓴 뒤에 옮긴다. 쓰는 도중에 실패하면(디스크가 가득 참 등) 있던 스냅숏이 그대로 남는다

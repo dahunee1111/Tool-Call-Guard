@@ -182,13 +182,32 @@ def test_out_new_empty_and_previous(tmp_path):
     for out in (tmp_path / "a" / "b", empty):
         write_snapshot(out, SMALL, INFO)
         assert tree(out) == expected
-    # 전에 만든 스냅숏: v1/의 옛 파일은 지워지고, 그 밖의 파일은 그대로다
+    # 전에 만든 스냅숏: v1/의 옛 파일은 지워진다
     (empty / "v1" / "report" / "old.json").write_bytes(b"old")
     (empty / "v1" / "gone").mkdir()
-    (empty / "mine.txt").write_bytes(b"mine")
     write_snapshot(empty, SMALL, INFO)
-    assert tree(empty) == {**expected, "mine.txt": b"mine"} and not (empty / "v1" / "gone").exists()
-    assert {p.name for p in empty.iterdir()} == {"v1", "build-info.json", "mine.txt"}
+    assert tree(empty) == expected and not (empty / "v1" / "gone").exists()
+    assert {p.name for p in empty.iterdir()} == {"v1", "build-info.json"}
+
+
+@pytest.mark.parametrize("info, extra", [
+    (INFO, {"notes.txt": b"mine"}),
+    (b'{"version": "1.2.3"}', {"notes.txt": b"mine"}),
+    (b'{"version": "1.2.3"}', {}),
+    (b'{"built_at": "x", "commit": null, "branch": "main"}', {}),
+    (b'["built_at", "commit"]', {}),
+    (b"build 7", {}),
+    (b"\xff\xfe", {}),
+])
+def test_folders_that_only_look_like_a_snapshot_are_refused(tmp_path, info, extra):
+    """build-info.json이라는 이름만으로는 이 명령이 만든 것이 아니다."""
+    before = {"v1/mine.json": b"mine", "build-info.json": info, **extra}
+    for name, body in before.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(body)
+    with pytest.raises(SnapshotError, match="아무것도 지우지 않았다"):
+        write_snapshot(tmp_path, SMALL, INFO)
+    assert tree(tmp_path) == before
 
 
 def test_out_with_other_files_is_refused(tmp_path, capsys):

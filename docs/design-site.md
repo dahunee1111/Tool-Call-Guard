@@ -216,7 +216,7 @@ PYTHONPATH=src uv run python -m server.snapshot --write-list    # 커밋하는 �
 
 *파일.* 이름은 URL 경로에 `.json`을 붙인 것이고, 내용은 응답의 바이트 그대로다. 다시 인코딩하지 않는다. `build-info.json`에는 만든 시각(`built_at`, UTC, 초 단위)과 커밋(`commit`)을 적는다. 스냅숏 파일에는 둘 다 들어가지 않는다.
 
-*`--out`의 규칙.* 없거나 빈 폴더면 만든다. 전에 만든 스냅숏이면(`build-info.json`이 있다) 그 안의 `v1/`과 `build-info.json`만 바꾼다. 그 밖의 것이 든 폴더는 거부하고 아무것도 지우지 않는다. 같은 폴더 안의 임시 폴더에 다 쓴 뒤에 옮기므로, 쓰는 도중에 실패해도 있던 스냅숏이 남는다.
+*`--out`의 규칙.* 없거나 빈 폴더면 만든다. 전에 만든 스냅숏이면 그 안의 `v1/`과 `build-info.json`만 바꾼다. 맨 위에 그 둘만 있고 `build-info.json`이 `built_at`과 `commit`만 가진 JSON 객체일 때 전에 만든 것으로 본다 (2026-12-29에 좁힘, PR 8. 그 전에는 `build-info.json`이 있기만 하면 됐다). 그 밖의 것이 든 폴더는 거부하고 아무것도 지우지 않는다. 같은 폴더 안의 임시 폴더에 다 쓴 뒤에 옮기므로, 쓰는 도중에 실패해도 있던 스냅숏이 남는다.
 
 *목록.* `results/snapshot.sha256`이고 커밋한다. 줄마다 `<sha256>  <경로>`(`sha256sum`의 형식), 경로 순, LF다. `build-info.json`은 넣지 않는다. 결과 파일이나 응답의 모양을 일부러 바꾼 PR은 `--write-list`로 다시 쓴다. pytest가 두 운영체제에서 비교한다.
 
