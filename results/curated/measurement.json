@@ -1,0 +1,29 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/pre-test-freeze.md",
+        "sha256": "f5ab9fcad02edec29b24b0fda58a0facb6bb05a2d36dae6883dddad403573784"
+      }
+    ]
+  },
+  "note": "결과 JSON에 없는 측정 정보만 둔다. 나머지는 결과 파일에서 읽는다 (docs/design-site.md 5절 '측정 정보의 출처').",
+  "measured_code_tag": {
+    "value": "measured-code-v1",
+    "source": {
+      "file": "docs/pre-test-freeze.md",
+      "section": "(가) 고정된 것"
+    }
+  },
+  "bootstrap_unit": {
+    "value": "과제 단위 쌍체",
+    "source": {
+      "file": "docs/pre-test-freeze.md",
+      "section": "(라) 비교와 지표 (바꾸지 않는다)"
+    }
+  }
+}

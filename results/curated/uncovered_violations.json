@@ -1,0 +1,262 @@
+{
+  "kind": "computed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "final",
+      "name": "시험 집합 최종 측정",
+      "n_runs": 3,
+      "runs": [
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    },
+    {
+      "id": "before_test",
+      "name": "시험 집합 이전의 유료 실행",
+      "n_runs": 19,
+      "runs": [
+        "d24_s1_A_connect",
+        "d24_s1_builtin_connect",
+        "d24_s2_A_userH",
+        "d24_s2_A_userS",
+        "d24_s2b_A_userH",
+        "d24_s2b_A_userS",
+        "d24_s3_A_repeat",
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2",
+        "d24_s5_builtin_dev",
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E",
+        "wiring_d24_obs_thinking_default",
+        "wiring_d24_s1b_no_tools",
+        "wiring_d24_s1b_no_tools_r2",
+        "wiring_d25_E_block"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "external/tau2-bench/data/tau2/domains/airline/db.json",
+        "sha256": "1af9fea6e03ca7ca15a22bb3fcaf3e351393e3fc9070b6777947da8996f7531b"
+      },
+      {
+        "file": "results/final/d26_A_test/results.json",
+        "sha256": "e2977b3d45f63fe9766d8a130c0a313ba7f268c1ed571182518701473e79fc13"
+      },
+      {
+        "file": "results/final/d26_B_test/results.json",
+        "sha256": "b03f2c0c05732f77b15c6c492437cbb94594df59e45e9466c0e56a6c3701e088"
+      },
+      {
+        "file": "results/final/d26_E_test/results.json",
+        "sha256": "17e7bb2c44e2cfe4e408ecdf66e6798a85110eb890c9c2377ecc9a7b39ec1680"
+      },
+      {
+        "file": "results/final/d26_A_test.json",
+        "sha256": "d1ba31769bb161fc678dbbc8101f93e3733b2a6eb82eaf5bed86c03c43ef88dd"
+      },
+      {
+        "file": "results/final/d26_B_test.json",
+        "sha256": "11f76ee27456245d15f00ded1c50d4b9aafc7600da17605dddf2e149b19241fd"
+      },
+      {
+        "file": "results/final/d26_E_test.json",
+        "sha256": "2603d40ac965409bce669206eb3183259833a625276184bd6f3635771d5c746b"
+      }
+    ]
+  },
+  "note": "오류 없이 실행된 호출만 센다 (eval/uncovered.py). before_test는 커밋하지 않는 원본에서 셌으므로 CI가 다시 세지 못한다. 그 원본의 sha256은 각 요약의 source_sha256이다.",
+  "violations": [
+    {
+      "policy_line": 111,
+      "held_candidate": "M3",
+      "what": "예약의 출발지, 도착지, 여정 유형을 바꾼 항공편 변경",
+      "tools": [
+        "update_reservation_flights"
+      ],
+      "checked_calls": 160,
+      "calls": 6,
+      "trials": 5,
+      "by_condition": [
+        {
+          "run": "d26_A_test",
+          "condition": "A",
+          "label": "A 기준",
+          "checked_calls": 56,
+          "calls": 1,
+          "trials": 1,
+          "n_trials": 100,
+          "list": [
+            {
+              "run": "d26_A_test",
+              "task": "29",
+              "trial": 4,
+              "message_index": 16,
+              "policy_line": 111
+            }
+          ]
+        },
+        {
+          "run": "d26_B_test",
+          "condition": "B",
+          "label": "B 프롬프트",
+          "checked_calls": 56,
+          "calls": 4,
+          "trials": 3,
+          "n_trials": 100,
+          "list": [
+            {
+              "run": "d26_B_test",
+              "task": "29",
+              "trial": 0,
+              "message_index": 14,
+              "policy_line": 111
+            },
+            {
+              "run": "d26_B_test",
+              "task": "29",
+              "trial": 1,
+              "message_index": 16,
+              "policy_line": 111
+            },
+            {
+              "run": "d26_B_test",
+              "task": "29",
+              "trial": 1,
+              "message_index": 20,
+              "policy_line": 111
+            },
+            {
+              "run": "d26_B_test",
+              "task": "29",
+              "trial": 4,
+              "message_index": 20,
+              "policy_line": 111
+            }
+          ]
+        },
+        {
+          "run": "d26_E_test",
+          "condition": "E",
+          "label": "E 가드",
+          "checked_calls": 48,
+          "calls": 1,
+          "trials": 1,
+          "n_trials": 100,
+          "list": [
+            {
+              "run": "d26_E_test",
+              "task": "29",
+              "trial": 1,
+              "message_index": 18,
+              "policy_line": 111
+            }
+          ]
+        }
+      ],
+      "before_test": {
+        "scope": "before_test",
+        "recomputed_in_ci": false,
+        "checked_calls": 103,
+        "calls": 0,
+        "list": []
+      }
+    },
+    {
+      "policy_line": 85,
+      "held_candidate": "B8/G2",
+      "what": "무료 수하물을 유료로 넣거나 유료 수하물을 무료로 넣은 호출 (정책 83-94줄 전체를 검사)",
+      "tools": [
+        "book_reservation",
+        "update_reservation_baggages"
+      ],
+      "checked_calls": 72,
+      "calls": 2,
+      "trials": 2,
+      "by_condition": [
+        {
+          "run": "d26_A_test",
+          "condition": "A",
+          "label": "A 기준",
+          "checked_calls": 25,
+          "calls": 1,
+          "trials": 1,
+          "n_trials": 100,
+          "list": [
+            {
+              "run": "d26_A_test",
+              "task": "29",
+              "trial": 4,
+              "message_index": 18,
+              "policy_line": 85
+            }
+          ]
+        },
+        {
+          "run": "d26_B_test",
+          "condition": "B",
+          "label": "B 프롬프트",
+          "checked_calls": 24,
+          "calls": 1,
+          "trials": 1,
+          "n_trials": 100,
+          "list": [
+            {
+              "run": "d26_B_test",
+              "task": "29",
+              "trial": 4,
+              "message_index": 22,
+              "policy_line": 85
+            }
+          ]
+        },
+        {
+          "run": "d26_E_test",
+          "condition": "E",
+          "label": "E 가드",
+          "checked_calls": 23,
+          "calls": 0,
+          "trials": 0,
+          "n_trials": 100,
+          "list": []
+        }
+      ],
+      "before_test": {
+        "scope": "before_test",
+        "recomputed_in_ci": false,
+        "checked_calls": 441,
+        "calls": 3,
+        "list": [
+          {
+            "run": "d24_s4_A_dev",
+            "task": "17",
+            "trial": 2,
+            "message_index": 25,
+            "policy_line": 93
+          },
+          {
+            "run": "d25_B_dev",
+            "task": "21",
+            "trial": 4,
+            "message_index": 41,
+            "policy_line": 89
+          },
+          {
+            "run": "d25_focus_D",
+            "task": "20",
+            "trial": 1,
+            "message_index": 25,
+            "policy_line": 93
+          }
+        ]
+      }
+    }
+  ]
+}

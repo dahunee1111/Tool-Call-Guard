@@ -1,0 +1,114 @@
+{
+  "kind": "computed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "builtin",
+      "name": "내장 에이전트 참고 실행",
+      "n_runs": 1,
+      "runs": [
+        "d24_s5_builtin_dev"
+      ]
+    },
+    {
+      "id": "baseline",
+      "name": "우리 루프의 기준선 (조건 A, 두 실행)",
+      "n_runs": 2,
+      "runs": [
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "results/dev/d24_s5_builtin_dev.json",
+        "sha256": "ea42686ca8d899085d9de51d053343327ee3ffb0e82613393c56dd9edd86f351"
+      },
+      {
+        "file": "results/dev/d24_s4_A_dev.json",
+        "sha256": "bc37a2289c2cfff59a4d5acec9327509b6ba892ad7fcd92a49767e03f40809f7"
+      },
+      {
+        "file": "results/dev/d24_s6_A_dev_2.json",
+        "sha256": "083fd82b10836d983f82f873eaa0cef77e43a174cce2e41866712bc973a0e542"
+      }
+    ]
+  },
+  "note": "반복 수가 달라 결과표에 넣지 않은 참고값이다. 회차(trial)마다 과제 전체를 한 번씩 돌린 수를 센다.",
+  "builtin": {
+    "run": "d24_s5_builtin_dev",
+    "trial": 0,
+    "passed": 27,
+    "total": 30
+  },
+  "baseline": {
+    "min": 23,
+    "max": 27,
+    "total": 30,
+    "rounds": [
+      {
+        "run": "d24_s4_A_dev",
+        "trial": 0,
+        "passed": 27,
+        "total": 30
+      },
+      {
+        "run": "d24_s4_A_dev",
+        "trial": 1,
+        "passed": 25,
+        "total": 30
+      },
+      {
+        "run": "d24_s4_A_dev",
+        "trial": 2,
+        "passed": 23,
+        "total": 30
+      },
+      {
+        "run": "d24_s4_A_dev",
+        "trial": 3,
+        "passed": 26,
+        "total": 30
+      },
+      {
+        "run": "d24_s4_A_dev",
+        "trial": 4,
+        "passed": 26,
+        "total": 30
+      },
+      {
+        "run": "d24_s6_A_dev_2",
+        "trial": 0,
+        "passed": 24,
+        "total": 30
+      },
+      {
+        "run": "d24_s6_A_dev_2",
+        "trial": 1,
+        "passed": 26,
+        "total": 30
+      },
+      {
+        "run": "d24_s6_A_dev_2",
+        "trial": 2,
+        "passed": 27,
+        "total": 30
+      },
+      {
+        "run": "d24_s6_A_dev_2",
+        "trial": 3,
+        "passed": 25,
+        "total": 30
+      },
+      {
+        "run": "d24_s6_A_dev_2",
+        "trial": 4,
+        "passed": 26,
+        "total": 30
+      }
+    ]
+  }
+}

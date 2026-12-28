@@ -1,0 +1,273 @@
+{
+  "kind": "computed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "paid",
+      "name": "유료 실행 전부",
+      "n_runs": 22,
+      "runs": [
+        "d24_s1_A_connect",
+        "d24_s1_builtin_connect",
+        "d24_s2_A_userH",
+        "d24_s2_A_userS",
+        "d24_s2b_A_userH",
+        "d24_s2b_A_userS",
+        "d24_s3_A_repeat",
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2",
+        "d24_s5_builtin_dev",
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E",
+        "wiring_d24_obs_thinking_default",
+        "wiring_d24_s1b_no_tools",
+        "wiring_d24_s1b_no_tools_r2",
+        "wiring_d25_E_block",
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "results/dev/d24_s1_A_connect.json",
+        "sha256": "ece6054d8f0cd5945cfe6d294360cf03399f7e3819cd1731cf2421dd1486ef64"
+      },
+      {
+        "file": "results/dev/d24_s1_builtin_connect.json",
+        "sha256": "d02932ff24d1c76d9c97b4711876842c1d312ff2adbb7bc14ef913f32270e539"
+      },
+      {
+        "file": "results/dev/d24_s2_A_userH.json",
+        "sha256": "71674433a22a23dceed34514c5678e8f8ebc73ab47753518f7a541be3b1aad91"
+      },
+      {
+        "file": "results/dev/d24_s2_A_userS.json",
+        "sha256": "9f24f5d8277b24b0047605abb3870eb73eae6e202c012016b5dac8bb02a33fcb"
+      },
+      {
+        "file": "results/dev/d24_s2b_A_userH.json",
+        "sha256": "03d92977d61b462449991554bf878c2fe0bb6f37031689b0d3540497e9faff41"
+      },
+      {
+        "file": "results/dev/d24_s2b_A_userS.json",
+        "sha256": "1c1a338c778dc14faa96f7705c973d02d25c47a27f2d58df7780d8e35873c19f"
+      },
+      {
+        "file": "results/dev/d24_s3_A_repeat.json",
+        "sha256": "a3ab69d967790217b9bc54c5f6722b9efa3f11bb873d5adb5535d40a124fd3cd"
+      },
+      {
+        "file": "results/dev/d24_s4_A_dev.json",
+        "sha256": "bc37a2289c2cfff59a4d5acec9327509b6ba892ad7fcd92a49767e03f40809f7"
+      },
+      {
+        "file": "results/dev/d24_s6_A_dev_2.json",
+        "sha256": "083fd82b10836d983f82f873eaa0cef77e43a174cce2e41866712bc973a0e542"
+      },
+      {
+        "file": "results/dev/d24_s5_builtin_dev.json",
+        "sha256": "ea42686ca8d899085d9de51d053343327ee3ffb0e82613393c56dd9edd86f351"
+      },
+      {
+        "file": "results/dev/d25_B_dev.json",
+        "sha256": "217a55f8eb7013fcaa64da3d51ba74e4e17095facb7548695db63863e01a091c"
+      },
+      {
+        "file": "results/dev/d25_E_dev.json",
+        "sha256": "1cc05ee53cd3393846e350d87e15085e758c09419ec2e5ab314346808e29e5b0"
+      },
+      {
+        "file": "results/dev/d25_focus_C.json",
+        "sha256": "8bb4accc822f6cf045692b4c2d5aec89608138353c7fd2daeb9ae97bcf2a8453"
+      },
+      {
+        "file": "results/dev/d25_focus_D.json",
+        "sha256": "0f8452c322457eeb323d87dc30f622d19a639e6aa2d53ae994db04c07c2c1a32"
+      },
+      {
+        "file": "results/dev/d25_focus_E.json",
+        "sha256": "233c211275ed563fd78fc028752b2fe4c396c27e638a92762e61446bedec88ba"
+      },
+      {
+        "file": "results/checks/wiring_d24_obs_thinking_default.json",
+        "sha256": "072bb3047a3b2d2fed21ad446c427a0c743564143b04702dbccb5ddd147b7739"
+      },
+      {
+        "file": "results/checks/wiring_d24_s1b_no_tools.json",
+        "sha256": "d4e143a87e9ad87f1b51e66a69eb86600985633f61dba51fee392ac55bd8140f"
+      },
+      {
+        "file": "results/checks/wiring_d24_s1b_no_tools_r2.json",
+        "sha256": "46680bd575deb2362e781e4e2cab71d523cd74bde75b89b50465b3f8ac6d9cb5"
+      },
+      {
+        "file": "results/checks/wiring_d25_E_block.json",
+        "sha256": "5f38e705a93d95b85471ca92abc70caf37ebb00a0e99e4b7a134f36467e49c5d"
+      },
+      {
+        "file": "results/final/d26_A_test.json",
+        "sha256": "d1ba31769bb161fc678dbbc8101f93e3733b2a6eb82eaf5bed86c03c43ef88dd"
+      },
+      {
+        "file": "results/final/d26_B_test.json",
+        "sha256": "11f76ee27456245d15f00ded1c50d4b9aafc7600da17605dddf2e149b19241fd"
+      },
+      {
+        "file": "results/final/d26_E_test.json",
+        "sha256": "2603d40ac965409bce669206eb3183259833a625276184bd6f3635771d5c746b"
+      }
+    ]
+  },
+  "note": "비용의 기준은 호출 기록(calls.jsonl)의 합계다. 배선 확인 실행(measurement가 false)도 돈이 들었으므로 넣는다.",
+  "total": {
+    "runs": 22,
+    "calls": 20335,
+    "cost_usd": 60.7072756
+  },
+  "wiring_checks": {
+    "runs": 4,
+    "calls": 234,
+    "cost_usd": 0.478435
+  },
+  "by_run": [
+    {
+      "run": "d24_s1_A_connect",
+      "measurement": true,
+      "calls": 11,
+      "cost_usd": 0.0059744
+    },
+    {
+      "run": "d24_s1_builtin_connect",
+      "measurement": true,
+      "calls": 11,
+      "cost_usd": 0.0063048
+    },
+    {
+      "run": "d24_s2_A_userH",
+      "measurement": true,
+      "calls": 64,
+      "cost_usd": 0.0396598
+    },
+    {
+      "run": "d24_s2_A_userS",
+      "measurement": true,
+      "calls": 56,
+      "cost_usd": 0.1341327
+    },
+    {
+      "run": "d24_s2b_A_userH",
+      "measurement": true,
+      "calls": 75,
+      "cost_usd": 0.0600568
+    },
+    {
+      "run": "d24_s2b_A_userS",
+      "measurement": true,
+      "calls": 74,
+      "cost_usd": 0.1934873
+    },
+    {
+      "run": "d24_s3_A_repeat",
+      "measurement": true,
+      "calls": 382,
+      "cost_usd": 1.0135545
+    },
+    {
+      "run": "d24_s4_A_dev",
+      "measurement": true,
+      "calls": 2210,
+      "cost_usd": 6.4982592
+    },
+    {
+      "run": "d24_s6_A_dev_2",
+      "measurement": true,
+      "calls": 2194,
+      "cost_usd": 6.371546
+    },
+    {
+      "run": "d24_s5_builtin_dev",
+      "measurement": true,
+      "calls": 438,
+      "cost_usd": 1.2688992000000001
+    },
+    {
+      "run": "d25_B_dev",
+      "measurement": true,
+      "calls": 2240,
+      "cost_usd": 6.6038709
+    },
+    {
+      "run": "d25_E_dev",
+      "measurement": true,
+      "calls": 2209,
+      "cost_usd": 6.5261248
+    },
+    {
+      "run": "d25_focus_C",
+      "measurement": true,
+      "calls": 1794,
+      "cost_usd": 5.7805242
+    },
+    {
+      "run": "d25_focus_D",
+      "measurement": true,
+      "calls": 1778,
+      "cost_usd": 5.7251069
+    },
+    {
+      "run": "d25_focus_E",
+      "measurement": true,
+      "calls": 1791,
+      "cost_usd": 5.6790923
+    },
+    {
+      "run": "wiring_d24_obs_thinking_default",
+      "measurement": false,
+      "calls": 9,
+      "cost_usd": 0.0048574
+    },
+    {
+      "run": "wiring_d24_s1b_no_tools",
+      "measurement": false,
+      "calls": 15,
+      "cost_usd": 0.011083800000000001
+    },
+    {
+      "run": "wiring_d24_s1b_no_tools_r2",
+      "measurement": false,
+      "calls": 60,
+      "cost_usd": 0.0484853
+    },
+    {
+      "run": "wiring_d25_E_block",
+      "measurement": false,
+      "calls": 150,
+      "cost_usd": 0.4140085
+    },
+    {
+      "run": "d26_A_test",
+      "measurement": true,
+      "calls": 1612,
+      "cost_usd": 4.9378572
+    },
+    {
+      "run": "d26_B_test",
+      "measurement": true,
+      "calls": 1593,
+      "cost_usd": 4.7021762
+    },
+    {
+      "run": "d26_E_test",
+      "measurement": true,
+      "calls": 1569,
+      "cost_usd": 4.6822134
+    }
+  ]
+}

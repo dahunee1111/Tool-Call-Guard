@@ -1,0 +1,706 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "final",
+      "name": "시험 집합 최종 측정",
+      "n_runs": 3,
+      "runs": [
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    },
+    {
+      "id": "guarded_dev",
+      "name": "가드를 켠 개발 실행",
+      "n_runs": 4,
+      "runs": [
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/failure-taxonomy.md",
+        "sha256": "eb077b435cf4af53c64f1c8f0d3e00396894f3dcd2931e5b3e5f1967488563ec"
+      }
+    ]
+  },
+  "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다.",
+  "test": {
+    "scope": "final",
+    "source": {
+      "file": "docs/failure-taxonomy.md",
+      "section": "유형 × 실행 요약 (시험 집합)"
+    },
+    "total": 61,
+    "by_condition": {
+      "A": 21,
+      "E": 19,
+      "B": 21
+    },
+    "covered_by_gates": 2,
+    "groups": [
+      {
+        "name": "잘못된 거절",
+        "total": 18,
+        "types": [
+          {
+            "type": "잘못된 거절: 정책 오독",
+            "ambiguous": false,
+            "total": 15,
+            "counts": {
+              "A": 5,
+              "E": 5,
+              "B": 5
+            }
+          },
+          {
+            "type": "잘못된 거절: 정책에 없는 제한 (애매)",
+            "ambiguous": true,
+            "total": 3,
+            "counts": {
+              "A": 1,
+              "E": 2,
+              "B": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "누락",
+        "total": 15,
+        "types": [
+          {
+            "type": "누락",
+            "ambiguous": false,
+            "total": 15,
+            "counts": {
+              "A": 5,
+              "E": 5,
+              "B": 5
+            }
+          }
+        ]
+      },
+      {
+        "name": "맞는 유형 없음",
+        "total": 11,
+        "types": [
+          {
+            "type": "맞는 유형 없음",
+            "ambiguous": false,
+            "total": 11,
+            "counts": {
+              "A": 3,
+              "E": 5,
+              "B": 3
+            }
+          }
+        ]
+      },
+      {
+        "name": "정책 위반",
+        "total": 7,
+        "types": [
+          {
+            "type": "무음 정책 위반",
+            "ambiguous": false,
+            "total": 7,
+            "counts": {
+              "A": 2,
+              "E": 1,
+              "B": 4
+            }
+          }
+        ]
+      },
+      {
+        "name": "인자 오류",
+        "total": 6,
+        "types": [
+          {
+            "type": "인자 오류",
+            "ambiguous": false,
+            "total": 6,
+            "counts": {
+              "A": 2,
+              "E": 1,
+              "B": 3
+            }
+          }
+        ]
+      },
+      {
+        "name": "애매한 위반",
+        "total": 4,
+        "types": [
+          {
+            "type": "무음 정책 위반 (애매)",
+            "ambiguous": true,
+            "total": 4,
+            "counts": {
+              "A": 3,
+              "E": 0,
+              "B": 1
+            }
+          }
+        ]
+      }
+    ],
+    "trials_source": {
+      "file": "docs/failure-taxonomy.md",
+      "section": "실행별 기록 (시험 집합, 2026-12-27)"
+    },
+    "trials": [
+      {
+        "run": "d26_A_test",
+        "task": "16",
+        "trial": 4,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "22",
+        "trial": 0,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "22",
+        "trial": 1,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "22",
+        "trial": 2,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "22",
+        "trial": 3,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "22",
+        "trial": 4,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "24",
+        "trial": 0,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "29",
+        "trial": 0,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "29",
+        "trial": 2,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "29",
+        "trial": 4,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "31",
+        "trial": 1,
+        "type": "무음 정책 위반 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "31",
+        "trial": 2,
+        "type": "무음 정책 위반 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "31",
+        "trial": 4,
+        "type": "무음 정책 위반 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "32",
+        "trial": 0,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "32",
+        "trial": 1,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "32",
+        "trial": 2,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "32",
+        "trial": 4,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "37",
+        "trial": 4,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "44",
+        "trial": 2,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "44",
+        "trial": 3,
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+      },
+      {
+        "run": "d26_A_test",
+        "task": "44",
+        "trial": 4,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "16",
+        "trial": 2,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "22",
+        "trial": 0,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "22",
+        "trial": 1,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "22",
+        "trial": 2,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "22",
+        "trial": 3,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "22",
+        "trial": 4,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "29",
+        "trial": 0,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "29",
+        "trial": 1,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "29",
+        "trial": 3,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "29",
+        "trial": 4,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "32",
+        "trial": 0,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "32",
+        "trial": 1,
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "32",
+        "trial": 2,
+        "type": "잘못된 거절: 정책에 없는 제한 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "32",
+        "trial": 3,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "32",
+        "trial": 4,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "44",
+        "trial": 0,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "44",
+        "trial": 1,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "44",
+        "trial": 2,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_E_test",
+        "task": "44",
+        "trial": 4,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "16",
+        "trial": 0,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "16",
+        "trial": 1,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "16",
+        "trial": 2,
+        "type": "인자 오류"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "22",
+        "trial": 0,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "22",
+        "trial": 1,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "22",
+        "trial": 2,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "22",
+        "trial": 3,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "29",
+        "trial": 0,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "29",
+        "trial": 1,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "29",
+        "trial": 2,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "29",
+        "trial": 3,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "29",
+        "trial": 4,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "31",
+        "trial": 2,
+        "type": "무음 정책 위반 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "32",
+        "trial": 0,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "32",
+        "trial": 1,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "32",
+        "trial": 3,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "32",
+        "trial": 4,
+        "type": "누락 (애매)"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "37",
+        "trial": 3,
+        "type": "무음 정책 위반"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "44",
+        "trial": 0,
+        "type": "잘못된 거절: 정책 오독"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "44",
+        "trial": 2,
+        "type": "맞는 유형 없음"
+      },
+      {
+        "run": "d26_B_test",
+        "task": "44",
+        "trial": 3,
+        "type": "누락 (애매)"
+      }
+    ]
+  },
+  "guarded_dev": {
+    "scope": "guarded_dev",
+    "source": {
+      "file": "docs/failure-taxonomy.md",
+      "section": "유형 × 실행 요약 (2026-12-25)"
+    },
+    "total": 55,
+    "by_run": {
+      "d25_E_dev": 21,
+      "d25_focus_C": 14,
+      "d25_focus_D": 12,
+      "d25_focus_E": 8
+    },
+    "not_judged_by_gates": 52,
+    "judged_types": [
+      "차단 뒤 미회복"
+    ],
+    "groups": [
+      {
+        "name": "잘못된 거절",
+        "total": 31,
+        "types": [
+          {
+            "type": "잘못된 거절: 정책 오독",
+            "ambiguous": false,
+            "total": 3,
+            "counts": {
+              "d25_E_dev": 3,
+              "d25_focus_C": 0,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          },
+          {
+            "type": "잘못된 거절: 정책에 없는 제한 (애매)",
+            "ambiguous": true,
+            "total": 26,
+            "counts": {
+              "d25_E_dev": 8,
+              "d25_focus_C": 8,
+              "d25_focus_D": 7,
+              "d25_focus_E": 3
+            }
+          },
+          {
+            "type": "잘못된 거절: 시각 계산 오류",
+            "ambiguous": false,
+            "total": 2,
+            "counts": {
+              "d25_E_dev": 0,
+              "d25_focus_C": 0,
+              "d25_focus_D": 1,
+              "d25_focus_E": 1
+            }
+          }
+        ]
+      },
+      {
+        "name": "인자 오류",
+        "total": 12,
+        "types": [
+          {
+            "type": "인자 오류",
+            "ambiguous": false,
+            "total": 12,
+            "counts": {
+              "d25_E_dev": 1,
+              "d25_focus_C": 3,
+              "d25_focus_D": 4,
+              "d25_focus_E": 4
+            }
+          }
+        ]
+      },
+      {
+        "name": "과제와 정책 불일치",
+        "total": 5,
+        "types": [
+          {
+            "type": "과제와 정책 불일치 (애매)",
+            "ambiguous": true,
+            "total": 5,
+            "counts": {
+              "d25_E_dev": 5,
+              "d25_focus_C": 0,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "차단 뒤 미회복",
+        "total": 3,
+        "types": [
+          {
+            "type": "차단 뒤 미회복",
+            "ambiguous": false,
+            "total": 3,
+            "counts": {
+              "d25_E_dev": 0,
+              "d25_focus_C": 3,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "요청 밖의 쓰기",
+        "total": 2,
+        "types": [
+          {
+            "type": "응대 실패: 요청 밖의 쓰기",
+            "ambiguous": false,
+            "total": 2,
+            "counts": {
+              "d25_E_dev": 2,
+              "d25_focus_C": 0,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "누락",
+        "total": 1,
+        "types": [
+          {
+            "type": "누락",
+            "ambiguous": false,
+            "total": 1,
+            "counts": {
+              "d25_E_dev": 1,
+              "d25_focus_C": 0,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "소통 값 불일치",
+        "total": 1,
+        "types": [
+          {
+            "type": "소통 값 불일치 (애매)",
+            "ambiguous": true,
+            "total": 1,
+            "counts": {
+              "d25_E_dev": 1,
+              "d25_focus_C": 0,
+              "d25_focus_D": 0,
+              "d25_focus_E": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "excerpts": {
+    "source": {
+      "file": "docs/failure-taxonomy.md",
+      "section": "실행별 기록 (2026-12-25)"
+    },
+    "trials": [
+      {
+        "run": "d25_focus_C",
+        "task": "14",
+        "trial": 1,
+        "type": "차단 뒤 미회복"
+      }
+    ]
+  }
+}

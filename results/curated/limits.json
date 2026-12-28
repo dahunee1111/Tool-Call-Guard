@@ -1,0 +1,489 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/limitations.md",
+        "sha256": "fc8888ee2c52c49b879300008816009b440c17b2e68da5d0a0ae995b76063937"
+      },
+      {
+        "file": "docs/design-reference/screens/limits.html",
+        "sha256": "8f90ec24b8ab05f5af56ef03c2b5282c46b02fe36ee6734b723ab8cda99d969c"
+      },
+      {
+        "file": "results/tables/d26_test_A_E_B.json",
+        "sha256": "f4dd2f6a7b742c1b6827c8f8df66ea48b233e3b0cbc714c3555e836500c15baf"
+      },
+      {
+        "file": "results/tables/d26_test_A_E_B_recovery.json",
+        "sha256": "da0d0b64f9e01b24b8a701045f092a314ed7d84b7f9dd0e66ebe7fdd9421b1a5"
+      },
+      {
+        "file": "results/tables/d25_focus_C_D_E_recovery.json",
+        "sha256": "b23656196fa97a82004d8a015bb0a4d0190930c74570672661d99adeb767534e"
+      },
+      {
+        "file": "results/tables/d25_dev_A_A2_E_B.json",
+        "sha256": "2164d73fe691fa7c45ec8cfda4c568a495f7e6d2df81282e32fa26834159bca5"
+      },
+      {
+        "file": "results/curated/builtin_reference.json",
+        "sha256": "8058154e10d8fa52f4a6dd5772b25e5e27b76ae6801f22e440345f4a20578a59"
+      },
+      {
+        "file": "results/curated/gate_totals.json",
+        "sha256": "af51f5569b9ee917aa4993d4d6331a713e0cdb4965be6f37897dfbdaa9e9c6bb"
+      },
+      {
+        "file": "results/curated/uncovered_violations.json",
+        "sha256": "ecf822af4bb0db17e917c8b1d542b8859c0a448d0aed9df56afce456dd5722eb"
+      },
+      {
+        "file": "results/curated/failure_types.json",
+        "sha256": "2e4d457a6337465ecd9f27acb8a8d1339542da9a0beb3bcc04500c21e428b6d8"
+      }
+    ]
+  },
+  "note": "문장은 한계 화면의 시안과 같고, 근거는 한계 문서의 절이다. 항목마다 세는 실행이 다르므로 범위는 숫자가 가리키는 파일에 있다.",
+  "derived": {
+    "test_e_vs_a_width": {
+      "value": 0.14,
+      "formula": "high - low",
+      "low": {
+        "file": "results/tables/d26_test_A_E_B.json",
+        "pointer": "/comparisons/0/ci_low"
+      },
+      "high": {
+        "file": "results/tables/d26_test_A_E_B.json",
+        "pointer": "/comparisons/0/ci_high"
+      }
+    }
+  },
+  "groups": [
+    {
+      "title": "실험",
+      "items": [
+        {
+          "id": "no_effect_on_test",
+          "title": {
+            "text": "시험 집합에서는 가드의 효과를 보이지 못했다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "게이트가 다루는 위반이 {trials}시행 가운데 {n}번뿐이었다. E 대 A의 차이 {diff}%p는 구간({low}~{high})이 0을 포함한다.",
+            "numbers": {
+              "trials": {
+                "value": 100,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B.json",
+                  "pointer": "/rows/0/n_trials"
+                }
+              },
+              "n": {
+                "value": 1,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B_recovery.json",
+                  "pointer": "/runs/2/violation_trials"
+                }
+              },
+              "diff": {
+                "value": 0.019999999999999993,
+                "unit": "pp",
+                "format": "pp_signed",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B.json",
+                  "pointer": "/comparisons/0/diff"
+                }
+              },
+              "low": {
+                "value": -0.04000000000000001,
+                "unit": "pp",
+                "format": "pp_signed",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B.json",
+                  "pointer": "/comparisons/0/ci_low"
+                }
+              },
+              "high": {
+                "value": 0.09999999999999999,
+                "unit": "pp",
+                "format": "pp_signed",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B.json",
+                  "pointer": "/comparisons/0/ci_high"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "18"
+            ]
+          }
+        },
+        {
+          "id": "recovery_on_dev_only",
+          "title": {
+            "text": "막힌 뒤의 회복은 개발 과제 {tasks}개에서만 쟀다",
+            "numbers": {
+              "tasks": {
+                "value": 5,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d25_focus_C_D_E_recovery.json",
+                  "pointer": "/runs/2/n_tasks"
+                }
+              }
+            }
+          },
+          "body": {
+            "text": "위반이 나오는 것을 보고 고른 과제다. 시험 집합에서는 차단이 {blocked}번이라 재지 못했다.",
+            "numbers": {
+              "blocked": {
+                "value": 0,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B_recovery.json",
+                  "pointer": "/runs/1/enforced_trials"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "15",
+              "18"
+            ]
+          }
+        },
+        {
+          "id": "few_tasks",
+          "title": {
+            "text": "과제가 적다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "개발 {dev}개, 시험 {test}개다. 시험 집합에서 E 대 A 구간의 폭이 {width}%p다.",
+            "numbers": {
+              "dev": {
+                "value": 30,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d25_dev_A_A2_E_B.json",
+                  "pointer": "/rows/0/n_tasks"
+                }
+              },
+              "test": {
+                "value": 20,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/tables/d26_test_A_E_B.json",
+                  "pointer": "/rows/0/n_tasks"
+                }
+              },
+              "width": {
+                "value": 0.14,
+                "unit": "pp",
+                "format": "pp_int",
+                "source": {
+                  "file": "results/curated/limits.json",
+                  "pointer": "/derived/test_e_vs_a_width/value"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "18"
+            ]
+          }
+        },
+        {
+          "id": "one_domain_one_model",
+          "title": {
+            "text": "한 업무, 한 모델로만 쟀다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "항공 예약 업무, 에이전트는 추론을 끈 Claude Haiku 5.5, 사용자는 LLM이 흉내 냈다. 다른 업무와 모델에서도 같다고 말할 수 없다.",
+            "numbers": {}
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "11",
+              "14"
+            ]
+          }
+        },
+        {
+          "id": "builtin_agent_once",
+          "title": {
+            "text": "내장 에이전트와는 한 번만 견줬다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "τ²-bench에 들어 있는 에이전트는 개발 집합을 한 번 돌려 {total}개 가운데 {passed}개를 통과했다. 우리 루프의 기준선은 회차마다 {low}~{high}개였다. 반복 수가 달라 결과표에 넣지 않았다.",
+            "numbers": {
+              "total": {
+                "value": 30,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/builtin_reference.json",
+                  "pointer": "/builtin/total"
+                }
+              },
+              "passed": {
+                "value": 27,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/builtin_reference.json",
+                  "pointer": "/builtin/passed"
+                }
+              },
+              "low": {
+                "value": 23,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/builtin_reference.json",
+                  "pointer": "/baseline/min"
+                }
+              },
+              "high": {
+                "value": 27,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/builtin_reference.json",
+                  "pointer": "/baseline/max"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "14"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "게이트",
+      "items": [
+        {
+          "id": "seven_sentences",
+          "title": {
+            "text": "정책 문장 일곱 개만 게이트로 옮겼다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "나머지 규칙은 검사하지 않는다.",
+            "numbers": {}
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ]
+          }
+        },
+        {
+          "id": "undecided_calls",
+          "title": {
+            "text": "등급과 항공편을 한 번에 바꾼 호출 {n}개를 판정하지 못했다",
+            "numbers": {
+              "n": {
+                "value": 4,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/gate_totals.json",
+                  "pointer": "/by_group/test/gates/basic_economy_no_flight_change/undecidable"
+                }
+              }
+            }
+          },
+          "body": {
+            "text": "시험 집합 과제 31에서 나왔고, {n}개 모두 실패한 시행이었다. 개발 집합에는 없던 경우다. 결과를 본 뒤라서 게이트를 고치지 않았다.",
+            "numbers": {
+              "n": {
+                "value": 4,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/gate_totals.json",
+                  "pointer": "/by_group/test/gates/basic_economy_no_flight_change/undecidable"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "18"
+            ]
+          }
+        },
+        {
+          "id": "uncovered_violations",
+          "title": {
+            "text": "게이트가 다루지 않는 위반은 가드를 켜도 실행된다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "시험 집합 과제 29에서 예약의 목적지를 바꾼 항공편 변경(정책 111줄)이 {n}개 시행에서 실행됐고, 그중 {guarded}개는 가드를 켠 조건이었다. 게이트 후보였다가 보류한 규칙이다. 결과를 본 뒤라서 게이트를 더하지 않았다.",
+            "numbers": {
+              "n": {
+                "value": 5,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/uncovered_violations.json",
+                  "pointer": "/violations/0/trials"
+                }
+              },
+              "guarded": {
+                "value": 1,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/uncovered_violations.json",
+                  "pointer": "/violations/0/by_condition/2/trials"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "18"
+            ]
+          }
+        },
+        {
+          "id": "failures_not_judged",
+          "title": {
+            "text": "실패의 대부분은 게이트가 판정하지 않는 종류다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "가드를 켠 개발 실행의 실패 {total}개 가운데 {n}개가 그랬다. 정책이 허용하는 요청을 거절한 것이 {refusals}개로 가장 많다. 호출을 막는 것으로는 고치지 못한다.",
+            "numbers": {
+              "total": {
+                "value": 55,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/failure_types.json",
+                  "pointer": "/guarded_dev/total"
+                }
+              },
+              "n": {
+                "value": 52,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/failure_types.json",
+                  "pointer": "/guarded_dev/not_judged_by_gates"
+                }
+              },
+              "refusals": {
+                "value": 31,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/failure_types.json",
+                  "pointer": "/guarded_dev/groups/0/total"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "16"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "분류와 기록",
+      "items": [
+        {
+          "id": "classified_after_results",
+          "title": {
+            "text": "실패의 종류는 결과를 본 뒤에 나눴다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "모델이 대화를 읽어 분류했고, 따로 한 번 더 분류해 맞춰 봤다. 시험 집합의 실패 {total}개 가운데 {n}개는 맞는 유형이 없었다. 사람이 읽은 검증은 없다.",
+            "numbers": {
+              "total": {
+                "value": 61,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/failure_types.json",
+                  "pointer": "/test/total"
+                }
+              },
+              "n": {
+                "value": 11,
+                "unit": "count",
+                "format": "int",
+                "source": {
+                  "file": "results/curated/failure_types.json",
+                  "pointer": "/test/groups/2/total"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "17"
+            ]
+          }
+        },
+        {
+          "id": "recorded_not_live",
+          "title": {
+            "text": "이 사이트는 저장된 기록을 보여 준다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "지금 에이전트를 실제로 돌리는 것이 아니다. 기록과 코드는 저장소에 있다.",
+            "numbers": {}
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": []
+          }
+        }
+      ]
+    }
+  ]
+}

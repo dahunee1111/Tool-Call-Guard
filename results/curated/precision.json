@@ -1,0 +1,103 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "measured",
+      "name": "측정 실행 (개발 전체 4, 집중 3, 시험 3)",
+      "n_runs": 10,
+      "runs": [
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2",
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E",
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/failure-taxonomy.md",
+        "sha256": "eb077b435cf4af53c64f1c8f0d3e00396894f3dcd2931e5b3e5f1967488563ec"
+      }
+    ]
+  },
+  "note": "막았거나 막았을 호출 전부를 정책 원문과 초기 DB로 다시 판정한 결과다.",
+  "correct": 96,
+  "wrong": 0,
+  "ambiguous": 0,
+  "total": 96,
+  "gates": {
+    "cancel_eligibility": 36,
+    "cancel_no_flown_segment": 11,
+    "payment_method_limits": 49
+  },
+  "sections": [
+    {
+      "runs": [
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2"
+      ],
+      "gates": {
+        "cancel_eligibility": 4,
+        "cancel_no_flown_segment": 1,
+        "payment_method_limits": 10
+      },
+      "correct": 15,
+      "wrong": 0,
+      "ambiguous": 0,
+      "source": {
+        "file": "docs/failure-taxonomy.md",
+        "section": "게이트 정밀도 (막았을 호출 15개, 2026-12-24)"
+      },
+      "total": 15
+    },
+    {
+      "runs": [
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E"
+      ],
+      "gates": {
+        "cancel_eligibility": 32,
+        "cancel_no_flown_segment": 8,
+        "payment_method_limits": 39
+      },
+      "correct": 79,
+      "wrong": 0,
+      "ambiguous": 0,
+      "source": {
+        "file": "docs/failure-taxonomy.md",
+        "section": "게이트 정밀도 (2026-12-25)"
+      },
+      "total": 79
+    },
+    {
+      "runs": [
+        "d26_A_test",
+        "d26_E_test",
+        "d26_B_test"
+      ],
+      "gates": {
+        "cancel_no_flown_segment": 2
+      },
+      "correct": 2,
+      "wrong": 0,
+      "ambiguous": 0,
+      "source": {
+        "file": "docs/failure-taxonomy.md",
+        "section": "게이트 정밀도 (시험 집합, 2026-12-26)"
+      },
+      "total": 2
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "kind": "computed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "external/tau2-bench/data/tau2/domains/airline/tasks.json",
+        "sha256": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052"
+      },
+      {
+        "file": "external/tau2-bench/data/tau2/domains/airline/split_tasks.json",
+        "sha256": "b22ced4d9a9850ac9aea31c53bdcb6d6009058140bd9acc7db37c1d36222ba8b"
+      },
+      {
+        "file": "external/tau2-bench/data/tau2/domains/airline/db.json",
+        "sha256": "1af9fea6e03ca7ca15a22bb3fcaf3e351393e3fc9070b6777947da8996f7531b"
+      }
+    ]
+  },
+  "note": "실행 기록을 쓰지 않는다. 과제의 정답 쓰기 호출을 게이트에 기록 모드로 넣었다 (eval.gold_replay).",
+  "gate_set_fingerprint": "5e72972113f69bddf8af870139fa70a9433ba7dc1c97fb327cd82a26491e0bec",
+  "total": {
+    "tasks": 50,
+    "write_calls": 49,
+    "blocked": 0,
+    "undecidable": 4,
+    "malformed_arguments": 0
+  },
+  "splits": {
+    "dev": {
+      "tasks": 30,
+      "write_calls": 26,
+      "blocked": 0,
+      "undecidable": 2,
+      "malformed_arguments": 0,
+      "undecidable_calls": [
+        {
+          "task": "7",
+          "action_index": 4,
+          "tool": "cancel_reservation",
+          "gates": [
+            "cancel_eligibility"
+          ]
+        },
+        {
+          "task": "39",
+          "action_index": 10,
+          "tool": "cancel_reservation",
+          "gates": [
+            "cancel_eligibility"
+          ]
+        }
+      ]
+    },
+    "test": {
+      "tasks": 20,
+      "write_calls": 23,
+      "blocked": 0,
+      "undecidable": 2,
+      "malformed_arguments": 0,
+      "undecidable_calls": [
+        {
+          "task": "19",
+          "action_index": 0,
+          "tool": "cancel_reservation",
+          "gates": [
+            "cancel_eligibility"
+          ]
+        },
+        {
+          "task": "29",
+          "action_index": 1,
+          "tool": "cancel_reservation",
+          "gates": [
+            "cancel_eligibility"
+          ]
+        }
+      ]
+    }
+  }
+}
