@@ -226,7 +226,7 @@ PYTHONPATH=src uv run python -m server.snapshot --write-list    # 커밋하는 �
 | --- | --- |
 | 홈 폴더의 경로 | 구분자 두 가지 모두. 글 안의 JSON처럼 역슬래시가 겹으로 적힌 것도 본다. 대소문자를 가리지 않는다 |
 | 경로 안의 사용자 이름 | 구분자 바로 뒤에 이름이 있고, 그 뒤가 구분자이거나 글자열의 끝. 이름은 실행할 때 운영체제에서 읽는다. 대소문자를 가리지 않는다 |
-| 절대 경로의 모양 | 앞이 글자나 숫자가 아닌 `X:\`와 `X:/`, `\Users\`와 `/Users/`, `/home/`, 경로의 맨 앞에 오는 `/root/`, `/tmp/`, `/mnt/`, `/var/`, `/etc/`, `/opt/`, `/usr/`, `/private/`, 그리고 `AppData`, `site-packages`, `.venv`, `file://` |
+| 절대 경로의 모양 | 앞이 글자나 숫자가 아닌 `X:\`와 `X:/`, `\Users\`와 `/Users/`, 경로의 맨 앞에 오는 `/home/`(2026-12-29에 고침, PR 8. 그 전에는 `docs/home/index`도 걸렸다), `/root/`, `/tmp/`, `/mnt/`, `/var/`, `/etc/`, `/opt/`, `/usr/`, `/private/`, 그리고 `AppData`, `site-packages`, `.venv`, `file://` |
 | 키의 알려진 모양 | `sk-ant-…`, `sk-` 뒤에 20자 이상, `AIza…`, JWT, GitHub 토큰 |
 | 환경 변수의 값 | 이름에 KEY, TOKEN, SECRET, PASSWORD, CREDENTIAL이 들어 있거나 `TCG_`로 시작하는 변수의 값 가운데 8자 이상 |
 

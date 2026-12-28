@@ -295,8 +295,9 @@ def rules(value):
     ("폴더는D:/dev", "드라이브 경로"),
     (r"x\Users\y", "Users 폴더"),
     ("/Users/y", "Users 폴더"),
-    ("at /home/y/z", "/home/"),
-    *((f"in '/{top}/x'", "시스템 폴더의 절대 경로") for top in ("root", "tmp", "mnt", "var", "etc", "opt", "usr", "private")),
+    ("/home/alice/x", "시스템 폴더의 절대 경로"),
+    ("wrote /home/alice/x", "시스템 폴더의 절대 경로"),
+    *((f"in '/{top}/x'", "시스템 폴더의 절대 경로") for top in ("home", "root", "tmp", "mnt", "var", "etc", "opt", "usr", "private")),
     ("cwd:/tmp/x", "시스템 폴더의 절대 경로"),
     ("AppData", "AppData"),
     ("lib/site-packages/x", "site-packages"),
@@ -317,6 +318,7 @@ def test_planted_values_are_caught(text, rule):
 @pytest.mark.parametrize("text", [
     "that's:\n- one", "https://example.com/a/b", "http://tmp/", "the station is near", "Station", "gas station/airport", "station/x",
     "a/stations/b", "short", "plain-value-1", "results/final/d26_A_test/results.json", "results/tmp/x", "./var/x", "../etc/x",
+    "docs/home/index", "https://example.com/home/a",
     "/people-station", "risk-assessment-of-something-long", "sk-short", "/v1/report/runs", "a:b", "12:/5",
 ])
 def test_ordinary_text_is_not_caught(text):
