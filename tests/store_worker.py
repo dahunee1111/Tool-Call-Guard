@@ -7,8 +7,18 @@ import json
 import sys
 import time
 
+import server.store
 from server.store import ApprovalStateError, Store
 from tests.service_helpers import CALLS, checked
+
+
+def wait_long():
+    """이 프로세스가 쓰기 차례를 기다리는 시간을 5초에서 120초로 늘린다. 저장소를 열기 전에 부른다.
+
+    SQLite는 쓰려는 프로세스를 줄 세우지 않는다. 상대가 쉬지 않고 쓰고 디스크가 느리면 5초 안에 차례가 오지 않을 수 있다.
+    여기서 보는 것은 기다리는 시간이 아니라, 겹쳐 써도 기록이 맞는지다.
+    """
+    server.store.BUSY_TIMEOUT_MS = 120_000
 
 
 def wait_until(moment):
@@ -18,6 +28,7 @@ def wait_until(moment):
 
 def write(start, path, label, count):
     outcomes = [checked(kind) for kind in ("block", "unknown", "error", "approval")]
+    wait_long()
     store = Store(path)
     wait_until(start())
     seqs, slowest = [], 0.0
@@ -37,10 +48,12 @@ def write(start, path, label, count):
 
 def decide(start, path, action, *ids):
     """항목마다 정해진 순간에 승인하거나 만료시킨다. 다른 프로세스가 같은 순간에 반대쪽을 한다."""
+    wait_long()
     store = Store(path)
-    begin, won = start(), []
+    begin, won, slowest = start(), [], 0.0
     for i, approval_id in enumerate(ids):
         wait_until(begin + i * 0.01)
+        began = time.perf_counter()
         try:
             if action == "approve":
                 store.decide_approval(approval_id, approve=True, by="worker")
@@ -49,8 +62,9 @@ def decide(start, path, action, *ids):
             won.append(approval_id)
         except ApprovalStateError:
             pass
+        slowest = max(slowest, time.perf_counter() - began)
     store.close()
-    return {"won": won}
+    return {"won": won, "slowest": slowest}
 
 
 def create(start, *paths):
