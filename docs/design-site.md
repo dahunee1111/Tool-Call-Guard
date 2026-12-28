@@ -104,7 +104,8 @@ snapshot (공개 사이트, GitHub Pages)
 | `measurement.json` | 결과 JSON에 없는 측정 정보 둘: 측정 코드의 태그 이름, 구간의 재표집 단위("과제 단위 쌍체") | `docs/pre-test-freeze.md` (가), (라) | transcribed | 문서의 문장과 대조 |
 | `expectations.json` | 미리 적은 예상 두 개와 결과 | `docs/pre-test-freeze.md` (바) | transcribed | 문서의 문장과 대조. 결과의 숫자는 표 파일을 가리킨다 |
 | `limits.json` | 한계 항목의 문장과 숫자 | `docs/limitations.md` | transcribed | 숫자는 다른 파일을 가리키고 값이 같은지 본다. 구간의 폭(14%p)은 양 끝의 차로 다시 계산한다 |
-| `gates_ko.json` | 게이트마다 번호(G1-G7), 대상, "막는 경우" 한국어 설명, 판정 불가 이유의 한국어 | 시안과 게이트 코드 | transcribed | 게이트 일곱 개가 빠짐없이 있는지 |
+| `gates_ko.json` | 게이트마다 번호(G1-G7), 대상, "막는 경우" 한국어 설명, 판정 불가 이유의 한국어 | 시안과 게이트 코드, 정책 줄의 원문은 고정 커밋의 `policy.md` | transcribed | 게이트 일곱 개가 빠짐없이 있는지. 정책 줄과 원문이 게이트 코드와 `policy.md`와 같은지 |
+| `runs.json` | 보고용 API가 여는 실행 10개의 이름과 순서, 기록 파일의 위치, 접힌 구간의 이름에 쓰는 낱말 | 시안과 요약 파일 | transcribed | 측정 실행 10개와 같은지, 이름이 시안에 있는지 |
 | `featured.json` | 고른 기록 여섯 개의 이름과 설명, 접힌 구간의 이름, 개요 예시의 한국어 문장 | 시안과 원본 기록 | transcribed | 시행이 있는지, 문장 속 금액이 기록과 같은지 |
 
 **실행의 범위 셋을 섞지 않는다**: 비용은 유료 실행 22개, 게이트 합계는 측정 실행 10개(개발 전체 4, 집중 3, 시험 3), 실패 55개는 가드를 켠 개발 실행 4개(E 개발, 집중 C, D, E)다. 응답마다 범위의 이름과 실행 수를 함께 준다.
@@ -152,11 +153,13 @@ snapshot (공개 사이트, GitHub Pages)
 
 1. 쓰기 호출(막힌 것 포함)마다 앞의 메시지 3개와, 그 호출과 결과, 바로 다음 에이전트 메시지를 펼쳐 둔다.
 2. 첫 사용자 메시지도 펼쳐 둔다.
-3. 나머지에서 이어진 메시지가 3개 이상이면 접는다. 메시지 수와 그 안의 읽기 호출 수를 함께 준다. 3개보다 적으면 그대로 보여 준다.
+3. 나머지에서 이어진 메시지가 3개 이상이면 접는다. 메시지 수와 그 안의 도구 호출 수를 함께 준다. 화면 표기는 "도구 호출 N번"이다. 3개보다 적으면 그대로 보여 준다.
 4. 쓰기 호출이 없는 시행은 접지 않는다.
-5. 이름은 구간의 읽기 도구로 만든다. `get_`으로 시작하면 "조회", `search_`로 시작하면 "항공편 검색", 그 밖은 "그 밖의 읽기"이고, 없으면 "대화"다. 고른 기록은 손으로 붙인 이름을 쓴다.
+5. 이름은 구간의 도구로 만든다. `get_`으로 시작하면 "조회", `search_`로 시작하면 "항공편 검색", `calculate`는 "계산", `transfer_to_human_agents`는 "상담원 연결", 그 밖은 "그 밖의 도구"이고, 도구가 없으면 "대화"다. 여러 종류가 섞이면 구간에 나온 순서대로 쉼표로 잇고 같은 낱말은 한 번만 쓴다 (예: "조회, 항공편 검색"). 낱말은 `results/curated/runs.json`에 있다. 고른 기록은 손으로 붙인 이름을 쓴다.
 
-과제 20 시행 12에 적용하면 [2]부터 [16]까지 메시지 15개, 읽기 호출 5번이 접힌다. 시안과 같다.
+`transfer_to_human_agents`와 `calculate`는 읽기가 아니어서 "읽기 호출"이라고 쓰지 않는다 (2026-12-29 사용자 확정). 쓰기 호출인지는 판정 기록이 있는지로 안다. 서버에 도구 목록을 두지 않는다.
+
+과제 20 시행 12에 적용하면 [2]부터 [16]까지 메시지 15개, 도구 호출 5번이 접힌다. 구간과 수가 시안과 같다.
 
 **접히지 않은 메시지와 긴 메시지 (질문 16).** 접힌 구간 밖의 메시지는 모두 보여 준다. 글은 원문 그대로이고 마크다운을 해석하지 않는다. 줄바꿈만 살린다. 응답은 늘 전체를 주고, 자르는 것은 화면이 한다.
 
@@ -278,7 +281,7 @@ snapshot (공개 사이트, GitHub Pages)
 | 개요 | 막힌 뒤 통과 18/19, 11/17 | `recovery[].passed`, `recovery[].n` | `results/tables/d25_focus_C_D_E_recovery.json` | `/recovery/*/total/final/passed`, `/recovery/*/total/n` |
 | 개요 | 정답 행동 재생 0/49, 개발 26, 시험 23 | `gold_replay` | `curated/gold_replay.json` | |
 | 개요 | E 대 A의 차이와 구간 (개발, 시험) | `main_comparisons[]` | `results/tables/d25_dev_A_A2_E_B.json`, `results/tables/d26_test_A_E_B.json` | `/comparisons/*/diff`, `/comparisons/*/ci_low`, `/comparisons/*/ci_high` |
-| 개요 | 다루지 않는 위반 시행 5 | `uncovered_trials` | `curated/uncovered_violations.json` | |
+| 개요 | 다루지 않는 위반 시행 5 | `uncovered_trials` | `curated/uncovered_violations.json` | `/total/trials` (두 규칙을 합쳐 시행을 한 번씩만 센다) |
 | 개요 | 개발 30과제, 시험 20과제 | `tasks` | 위와 같은 표 둘 | `/rows/*/n_tasks` |
 | 개요 | 유료 실행 22, 호출 20,335, 비용 | `spend` | `curated/costs.json` | |
 | 결과 | 다루는 위반 시행 (개발 A, A 한 번 더, B, E) | `splits[].covered_violations[]` | `results/tables/d25_dev_B_E_recovery.json` | `/runs/*/label`, `/runs/*/violation_trials` |
@@ -295,8 +298,8 @@ snapshot (공개 사이트, GitHub Pages)
 | 실행 기록 | 고를 수 있는 시행과 결과, 차단 수 | `runs[].trials[]` | `results/final/d26_A_test.json` 등 셋 | `/trials/*/task_id`, `/trials/*/trial`, `/trials/*/reward`, `/guard/per_trial/*/would_block`, `/guard/per_trial/*/enforced` |
 | 실행 기록 | 메시지, 쓰기 호출, 차단, 다시 계획, 걸린 시간 | `counts` | 위 셋과 `results/dev/d25_focus_E.json`, `results/dev/d25_focus_C.json` | `/trials/*/n_messages`, `/trials/*/duration_s`, `/guard/per_trial/*/checked_calls`, `/guard/per_trial/*/replans` |
 | 실행 기록 | 단계, 메시지 번호, 판정, 안내문 | `steps[]` | `results/final/d26_A_test/results.json` 등 셋과 `decisions.jsonl`, `results/excerpts/` | `/simulations/*/messages`, `/simulations/*/reward_info/reward_breakdown`, `/simulations/*/termination_reason` |
-| 실행 기록 | 접힌 구간의 메시지 수와 읽기 호출 수 | `folds[]` | 서버가 같은 원본에서 센다 | |
-| 게이트 | 번호, 정책 줄, 대상, 막는 경우 | `gates[]` | 게이트 코드와 `curated/gates_ko.json`, 고정 커밋의 `policy.md` | |
+| 실행 기록 | 접힌 구간의 메시지 수와 도구 호출 수 | `folds[]` | 서버가 같은 원본에서 센다 | |
+| 게이트 | 번호, 정책 줄, 대상, 막는 경우 | `gates[]` | 게이트 코드와 `curated/gates_ko.json` (정책 줄의 원문도 여기에 있다. 서버는 `policy.md`를 읽지 않는다) | |
 | 게이트 | 게이트별 검사, 차단, 판정 불가와 합계 (96, 42) | `gates[].counts`, `totals` | `curated/gate_totals.json` (`results/dev/d25_focus_E.json` 등 10개에서 계산) | `/guard/aggregate/per_gate/*/checked`, `/guard/aggregate/per_gate/*/would_block`, `/guard/aggregate/per_gate/*/undecidable`, `/guard/aggregate/checked_calls` |
 | 게이트 | 실행 10개, 쓰기 호출 1,165개, 게이트 3개, 과제 6개 | `scope` | `curated/gate_totals.json` | |
 | 게이트 | 정밀도 96/96, 정답 재생 0/49 | `precision`, `gold_replay` | `curated/precision.json`, `curated/gold_replay.json` | |
@@ -373,7 +376,10 @@ Source  { file: str, pointer: str }                  # 저장소 루트 기준 �
 Num     { value: float | int | null, unit: "count" | "ratio" | "pp" | "usd", source: Source }
 Interval{ low: Num, high: Num, confidence: Num }
 Fact    { value: str, source: Source }                # 모델 이름, 해시처럼 숫자가 아닌 값
-Text    { text: str, numbers: dict[str, Num] }       # text의 {이름} 자리를 numbers로 채운다
+TextNum { ...Num, format: "int" | "pp_signed" | "pp_int" | "usd_int" }   # 문장 속에서 쓰는 표기
+Text    { text: str, numbers: dict[str, TextNum] }   # text의 {이름} 자리를 numbers로 채운다
+DocRef  { file: str, sections: list[str] }
+Scope   { id: str, name: str, n_runs: Num }          # 무엇을 센 숫자인지
 ```
 
 - 서버는 읽기만 한다. 더하거나 빼야 하는 값은 결정 4의 스크립트가 파일로 만들어 둔다.
@@ -383,21 +389,22 @@ Text    { text: str, numbers: dict[str, Num] }       # text의 {이름} 자리�
 | 엔드포인트 | 응답 |
 | --- | --- |
 | `/v1/report/meta` | `{ measured_code_sha256: str, gate_set_fingerprint: str, tau2_commit: str, agent_llm: str, user_llm: str, runs: list[{ run: str, label: str, split: "dev" \| "focus" \| "test", condition: str }], sources: list[Source] }` |
-| `/v1/report/overview` | `{ gate_count: int, example: Example, covered_violations: list[ViolationRow], recovery: list[RecoveryRow], gold_replay: GoldReplay, main_comparisons: list[Comparison], uncovered_trials: Num, tasks: { dev: Num, test: Num }, spend: { runs: Num, calls: Num, cost: Num } }` |
-| `/v1/report/results` | `{ splits: list[{ split: "dev" \| "test", n_tasks: Num, rows: list[ResultRow], comparisons: list[Comparison], covered_violations: list[ViolationRow] }], recovery: list[RecoveryRow], uncovered_violations: list[Uncovered], failures: Failures, expectations: list[{ expectation: str, result: Text, held: bool, doc_ref: str }], measurement: Measurement }` |
-| `/v1/report/gates` | `{ gates: list[Gate], totals: { would_block: Num, undecidable: Num }, scope: { runs: Num, write_calls: Num, blocking_gates: Num, blocked_tasks: Num }, precision: { correct: Num, total: Num }, gold_replay: GoldReplay, unjudged_failures: { count: Num, total: Num }, uncovered_trials: Num }` |
-| `/v1/report/limits` | `{ groups: list[{ title: str, items: list[{ id: str, title: Text, body: Text, doc_ref: str }] }] }` |
+| `/v1/report/overview` | `{ gate_count: int, example: Example, covered_violations: list[ViolationRow], recovery: list[RecoveryRow], gold_replay: GoldReplay, main_comparisons: list[Comparison], uncovered_trials: Num, tasks: { dev: Num, test: Num }, spend: { scope: Scope, runs: Num, calls: Num, cost: Num } }` |
+| `/v1/report/results` | `{ splits: list[{ split: "dev" \| "test", n_tasks: Num, rows: list[ResultRow], comparisons: list[Comparison], covered_violations: list[ViolationRow] }], recovery: list[RecoveryRow], uncovered_violations: list[Uncovered], failures: Failures, expectations: list[{ expectation: str, original: str, result: Text, held: bool, doc_ref: DocRef }], measurement: Measurement }` |
+| `/v1/report/gates` | `{ gates: list[Gate], totals: { would_block: Num, undecidable: Num }, scope: { name: str, runs: Num, write_calls: Num, blocking_gates: Num, blocked_tasks: Num }, precision: { correct: Num, total: Num }, gold_replay: GoldReplay, unjudged_failures: { scope: Scope, count: Num, total: Num }, uncovered_trials: Num }` |
+| `/v1/report/limits` | `{ groups: list[{ title: str, items: list[{ id: str, title: Text, body: Text, doc_ref: DocRef }] }] }` |
 | `/v1/report/runs` | `{ featured: list[{ ref: TrialRef, name: str, caption: str }], runs: list[{ run: str, label: str, split: str, condition: str, origin: "final" \| "excerpt", source: Source, trials: list[TrialSummary] }] }` |
-| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, name: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, source: { file: str, sha256: str, simulation_id: str }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
+| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, name: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, source: { file: str, sha256: str, simulation_id: str, excerpt_file: str \| null }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
 
 ```
-Example       { ref: TrialRef, calls: list[{ tool: str, message_index: int, blocked: bool, lines: list[Text] }],
-                notice: { gate_id: str, policy_line: int, reason: Text, fix: Text, original: Source } }
+Example       { ref: TrialRef, calls: list[{ tool: str, message_index: int, blocked: bool, decision: Source, lines: list[Text] }],
+                notice: { gate_id: str, policy_line: int, reason: Text, fix: Text, original: { reason: Source, fix: Source } } }
 ViolationRow  { run: str, condition: str, label: str, violation_trials: Num, blocked_trials: Num, n_trials: Num }
-RecoveryRow   { run: str, condition: str, passed: Num, n: Num, rate: Num, interval: Interval,
+RecoveryRow   { run: str, condition: str, label: str, passed: Num, n: Num, rate: Num, interval: Interval,
                 n_tasks: Num, trials_per_task: Num, not_scored: Num }
 GoldReplay    { blocked: Num, total: Num, dev_total: Num, test_total: Num }
-Comparison    { split: str, compare: str, baseline: str, role: str, metric: "final" | "db", diff: Num,
+Comparison    { split: str, compare: str, compare_label: str, baseline: str, baseline_label: str, role: str,
+                metric: "final", diff: Num,
                 interval: Interval }
 ResultRow     { run: str, condition: str, label: str, n_trials: Num, final: Num, db: Num, not_scored: Num,
                 pass_hat_5: Num }
@@ -406,11 +413,15 @@ Measurement   { agent_llm: Fact, agent_thinking: Fact, user_llm: Fact, tau2_comm
                 bootstrap: { n: Num, confidence: Num, method: Fact, unit: Fact },
                 measured_code_sha256: Fact, measured_code_tag: Fact,
                 gate_set_fingerprint: Fact, gate_count: int }
-Uncovered     { policy_line: int, held_candidate: str, calls: Num, checked_calls: Num,
-                by_condition: list[{ condition: str, label: str, trials: Num, n_trials: Num }],
-                before_test: Num | null, trials: list[TrialRef] }
+Uncovered     { policy_line: int, held_candidate: str, what: str, tools: list[str],
+                checked_calls: Num, calls: Num, trials: Num,
+                by_condition: list[{ run: str, condition: str, label: str, checked_calls: Num, calls: Num, trials: Num,
+                                     n_trials: Num, found: list[UncoveredCall] }],
+                before_test: { scope: Scope, recomputed_in_ci: bool, checked_calls: Num, calls: Num,
+                               found: list[UncoveredCall] } }
+UncoveredCall { run: str, task: str, trial: int, message_index: int, policy_line: int }
 Failures      { total: Num, by_condition: dict[str, Num], covered_by_gates: Num,
-                groups: list[{ name: str, total: Num, types: list[{ type: str, ambiguous_trials: Num,
+                groups: list[{ name: str, total: Num, types: list[{ type: str, total: Num, ambiguous_trials: Num,
                                                                    counts: dict[str, Num] }] }] }
 FailureType   { type: str, written: str, ambiguous: bool }
 Gate          { number: str, gate_id: str, version: int, tools: list[str], target: str, blocks_when: str,
@@ -420,10 +431,10 @@ TrialRef      { run: str, task: str, trial: int }
 TrialSummary  { task: str, trial: int, passed: bool, counts: TrialCounts, failure_type: FailureType | null }
 TrialCounts   { messages: int, write_calls: int, would_block: int, enforced: int, undecidable: int,
                 replans: int, duration_s: float }
-Fold          { from_message: int, to_message: int, messages: int, read_calls: int, name: str }
+Fold          { from_message: int, to_message: int, messages: int, tool_calls: int, name: str }
 Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_call" | "tool_result" |
                 "gate_decision" | "blocked_call" | "block_message" | "replan", text: str | null,
-                call: { id: str, name: str, arguments: dict } | null, is_error: bool | null,
+                call: { id: str, name: str, arguments: dict } | null, call_id: str | null, is_error: bool | null,
                 decision: { would_block: bool, enforced: bool, withheld: bool,
                             gates: list[{ gate_id: str, outcome: str, reason: str | null, hint: str | null,
                                           rule_refs: list[str], undecidable_reason: str | null }] } | null }
@@ -432,6 +443,17 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 실패 유형의 묶음은 `failure_types.json`에 있다. 화면의 "잘못된 거절" 18은 "정책 오독" 15와 "정책에 없는 제한 (애매)" 3의 묶음이고, "정책 위반" 7과 "애매한 위반" 4는 따로 둔다.
 
 실패 유형의 표기는 둘이다. `type`은 요약 표의 행 이름이고, 시행의 `type`으로 `Failures`의 묶음을 찾는다. `written`은 분류표가 그 시행에 적은 표기 그대로다. 예를 들어 "누락 (애매)"로 적힌 시행은 `type`이 "누락", `ambiguous`가 true다. "무음 정책 위반 (애매)"는 그 자체가 행 이름이라 둘이 같다. `ambiguous_trials`는 그 유형에서 (애매)로 적힌 시행의 수다 (시험 집합의 "누락"은 15개 가운데 15). `Failures`는 시험 집합만 담는다. `failure_types.json`의 `guarded_dev`는 시행 목록이 없어 애매 여부를 적지 않는다.
+
+**구현하며 정한 것 (PR 2, 2026-12-29)**
+
+- 서버는 시작할 때 결과 파일을 모두 읽어 응답을 만들어 두고, 요청 때는 파일을 읽지 않는다. 파일이 없거나 sha256이 요약과 다르거나 판정이 호출과 이어지지 않으면 시작하지 않는다.
+- `DocRef`, `Uncovered`, `original`은 curated 파일의 모양에 맞췄다. `before_test`는 111줄과 수하물 규칙에 하나씩 있다.
+- `Comparison`은 최종 통과율만 준다. 화면의 일곱 구간이다. DB 통과율은 표의 열(`rows[].db`)로 준다. DB 통과율의 구간은 결과 표 파일에만 있다.
+- `compare_label`과 `baseline_label`은 화면의 이름이다. A와 A 한 번 더는 조건이 같아 `compare`만으로 이름을 찾을 수 없다.
+- 단계의 `call_id`는 결과, 판정, 차단 문장이 어느 호출의 것인지 가리킨다. 한 메시지에 호출이 여러 개일 수 있다.
+- 개요의 `covered_violations`는 개발 집합의 A와 E, `recovery`는 C와 E만 준다. 화면이 쓰는 것이다.
+- 주소의 `trial`은 글자로 받아 목록과 대조한다. 숫자가 아닌 값도 404다.
+- 발췌한 시행의 `source.file`은 커밋하지 않은 원본이고, `excerpt_file`이 실제로 읽은 파일이다.
 
 **운영 API의 변경**
 

@@ -29,6 +29,10 @@ GENERIC_MODULES = (
     "proxy.proxy",
     "proxy.bridge",
     "server.app",
+    "server.report",
+    "server.report_files",
+    "server.report_models",
+    "server.report_trials",
     "server.store",
 )
 
