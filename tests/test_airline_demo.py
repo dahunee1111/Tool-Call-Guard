@@ -257,6 +257,7 @@ def test_whole_demo_with_an_operator(tmp_path, monkeypatch):
             async with anyio.create_task_group() as tg:
                 tg.start_soon(demo)
                 while not (any(isinstance(s, WaitingForOperator) for s in steps) and len(await in_thread(pending)) == 2):
+                    assert results == [], "승인 대기 2건이 되기 전에 시연이 끝났다"
                     await anyio.sleep(0.05)
                 children.update(await in_thread(child_processes))
                 items = {i["call"]["arguments"]["reservation_id"]: i for i in await in_thread(pending)}
