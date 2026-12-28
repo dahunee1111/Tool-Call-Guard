@@ -16,11 +16,13 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
+from server.api_models import ActivityOut, ApprovalOut, ApprovalsOut, CheckOut, DecisionOut, DecisionsOut
 from server.auth import Keys, keyed_router
+from server.config import APPROVAL_TIMEOUT_DEFAULT, check_approval_timeout, check_cors_origins
 from server.report import Report, report_router
 from server.store import ApprovalStateError, NotFoundError, Store
 from tool_call_guard.core import ToolCall
-from tool_call_guard.service import CheckRequestContext, GuardService, Verdict
+from tool_call_guard.service import CheckRequestContext, GuardService
 
 
 class _Strict(BaseModel):
@@ -76,6 +78,7 @@ class ConfigOut(BaseModel):
     our_commit: str | None
     report: bool  # 보고용 API가 붙었는지
     cors_origins: list[str]
+    approval_timeout: float  # 초
     keys: KeysOut
 
 
@@ -84,7 +87,9 @@ def _record_out(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def create_app(service: GuardService, store: Store, report: Report | None = None, *, keys: Keys | None = None,
-               cors_origins: Sequence[str] = ()) -> FastAPI:
+               cors_origins: Sequence[str] = (), approval_timeout: float = APPROVAL_TIMEOUT_DEFAULT) -> FastAPI:
+    check_cors_origins(cors_origins)
+    check_approval_timeout(approval_timeout)
     app = FastAPI(title="Tool Call Guard server", version="0.1.0")
     cfg = service.config
     keys = keys if keys is not None else Keys()
@@ -114,32 +119,17 @@ def create_app(service: GuardService, store: Store, report: Report | None = None
             "our_commit": service.our_commit,
             "report": report is not None,
             "cors_origins": list(cors_origins),
+            "approval_timeout": approval_timeout,
             "keys": {"agent": keys.has("agent"), "operator": keys.has("operator")},
         }
 
-    @agent.post("/v1/check")
+    @agent.post("/v1/check", response_model=CheckOut)
     def check(body: CheckIn) -> dict[str, Any]:
         call = ToolCall(body.call.name, body.call.arguments, body.call.call_id)
         ctx = CheckRequestContext(body.context.run_name, body.context.session_id, body.context.task_id, body.context.turn)
         out = service.check(call, ctx)
 
-        decision_id = approval_id = None
-        if out.guard_error is not None:
-            store.add_guard_error(
-                run_name=ctx.run_name, session_id=ctx.session_id, tool_name=call.name, call_id=call.call_id,
-                arguments=body.call.arguments, error=out.guard_error, detail=out.guard_error_detail,
-                on_gate_error=cfg.on_gate_error.value, verdict=out.verdict.value,
-            )
-        if out.unknown_tool:
-            store.add_unknown_tool_call(
-                run_name=ctx.run_name, session_id=ctx.session_id, tool_name=call.name, call_id=call.call_id,
-                arguments=body.call.arguments, on_unknown_tool=cfg.on_unknown_tool.value, mode=cfg.mode.value,
-                verdict=out.verdict.value,
-            )
-        if out.record is not None:
-            decision_id = store.add_decision(out.record, out.verdict.value)
-            if out.verdict is Verdict.NEEDS_APPROVAL:
-                approval_id = store.add_approval(decision_id, list(out.approval_reasons))
+        saved = store.record_call(call, ctx, out, cfg, executor="caller", approval_timeout=approval_timeout)
         decision = out.decision
         return {
             "verdict": out.verdict.value,
@@ -152,13 +142,14 @@ def create_app(service: GuardService, store: Store, report: Report | None = None
             ],
             "message": out.message,
             "guard_error": out.guard_error is not None,
-            "unknown_tool": out.unknown_tool,  # 자세한 내용은 내보내지 않는다 (guard_errors 표에만)
-            "decision_id": decision_id,
-            "approval_id": approval_id,
+            "unknown_tool": out.unknown_tool,
+            "decision_id": saved.ref_id if saved and saved.kind == "decision" else None,
+            "approval_id": saved.approval_id if saved else None,
+            "approval_expires_at": saved.expires_at if saved else None,
             "approval_reasons": list(out.approval_reasons),
         }
 
-    @operator.get("/v1/decisions")
+    @operator.get("/v1/decisions", response_model=DecisionsOut)
     def list_decisions(
         run_name: str | None = None,
         session_id: str | None = None,
@@ -169,49 +160,52 @@ def create_app(service: GuardService, store: Store, report: Report | None = None
         items = store.list_decisions(run_name=run_name, session_id=session_id, verdict=verdict, after_id=after_id, limit=limit)
         return {"items": [_record_out(i) for i in items], "next_after_id": items[-1]["id"] if len(items) == limit else None}
 
-    @operator.get("/v1/decisions/{decision_id}")
+    @operator.get("/v1/decisions/{decision_id}", response_model=DecisionOut)
     def get_decision(decision_id: int) -> dict[str, Any]:
         try:
             return _record_out(store.get_decision(decision_id))
         except NotFoundError:
             raise HTTPException(404, "decision not found") from None
 
-    @operator.get("/v1/approvals")
+    def _approval_out(item: dict[str, Any]) -> dict[str, Any]:
+        rec = item["record"]
+        call = {"name": rec.tool_name, "arguments": rec.arguments, "call_id": rec.call_id, "run_name": rec.run_name, "session_id": rec.sim_id}
+        gates = [{"gate_id": g["gate_id"], "undecidable_reason": g["undecidable_reason"],
+                  "undecidable_reason_ko": report.reason_ko(g["undecidable_reason"]) if report is not None else None}
+                 for g in rec.gate_results if g["outcome"] == "undecidable"]
+        return {**item, "call": call, "gates": gates}
+
+    @operator.get("/v1/approvals", response_model=ApprovalsOut)
     def list_approvals(status: Literal["pending", "approved", "rejected", "expired"] | None = None) -> dict[str, Any]:
-        items = store.list_approvals(status)
-        for item in items:
-            item["call"] = _call_of(item["decision_id"])
-        return {"items": items}
+        items = [_approval_out(i) for i in store.list_approvals(status)]
+        return {"now": store.now(), "items": items}
 
-    def _call_of(decision_id: int) -> dict[str, Any]:
-        rec = store.get_decision(decision_id)["record"]
-        return {"name": rec.tool_name, "arguments": rec.arguments, "call_id": rec.call_id,
-                "run_name": rec.run_name, "session_id": rec.sim_id}
-
-    @either.get("/v1/approvals/{approval_id}")
+    @either.get("/v1/approvals/{approval_id}", response_model=ApprovalOut)
     def get_approval(approval_id: str) -> dict[str, Any]:
         try:
-            item = store.get_approval(approval_id)
+            return _approval_out(store.get_approval(approval_id))
         except NotFoundError:
             raise HTTPException(404, "approval not found") from None
-        item["call"] = _call_of(item["decision_id"])
-        return item
 
     def _decide(approval_id: str, body: DecideIn, approve: bool) -> dict[str, Any]:
         try:
-            return store.decide_approval(approval_id, approve=approve, by=body.by, note=body.note)
+            return _approval_out(store.decide_approval(approval_id, approve=approve, by=body.by, note=body.note))
         except NotFoundError:
             raise HTTPException(404, "approval not found") from None
         except ApprovalStateError as e:
             raise HTTPException(409, str(e)) from None
 
-    @operator.post("/v1/approvals/{approval_id}/approve")
+    @operator.post("/v1/approvals/{approval_id}/approve", response_model=ApprovalOut)
     def approve(approval_id: str, body: DecideIn) -> dict[str, Any]:
         return _decide(approval_id, body, True)
 
-    @operator.post("/v1/approvals/{approval_id}/reject")
+    @operator.post("/v1/approvals/{approval_id}/reject", response_model=ApprovalOut)
     def reject(approval_id: str, body: DecideIn) -> dict[str, Any]:
         return _decide(approval_id, body, False)
+
+    @operator.get("/v1/activity", response_model=ActivityOut)
+    def activity(limit: int = Query(50, ge=1, le=200)) -> dict[str, Any]:
+        return {"items": store.list_activity(limit)}
 
     for router in (agent, operator, either):
         app.include_router(router)

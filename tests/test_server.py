@@ -7,14 +7,18 @@ import sys
 import pytest
 
 from server.app import create_app
-from server.config import ServerConfigError, load_settings
+from server.config import RESULTS_DEFAULT, ServerConfigError, load_settings
+from server.airline import airline_gate_infos
+from server.report import build_report
 from server.store import RECORD_FIELDS, ApprovalStateError, Store
 from tests.service_helpers import (
     BASIC_ECONOMY_RES,
     ECONOMY_RES,
     TEST_GATES,
+    Clock,
     FailingCaller,
     KeyedClient,
+    assert_consistent,
     fake_keys,
     snapshot_caller,
 )
@@ -96,6 +100,102 @@ def test_approval_queue_flow():
     assert c.post(f"/v1/approvals/{aid}/approve", json={"by": ""}).status_code == 422
 
 
+def timed_client(timeout=50, report=None, gates=TEST_GATES, **cfg):
+    store = Store(clock=(clock := Clock()))
+    cfg.setdefault("approval_tools", ["cancel_reservation"])
+    svc = build_airline_service(snapshot_caller(), ServiceConfig(**cfg), gates=gates, our_commit="abc")
+    return KeyedClient(create_app(svc, store, report, keys=fake_keys(), approval_timeout=timeout)), store, clock
+
+
+def test_approval_expires_in_the_server():
+    c, store, clock = timed_client(timeout=10)
+    first, second = (c.post("/v1/check", json=body()).json() for _ in range(2))
+    assert first["approval_expires_at"] == "2026-12-29T09:00:10.000+00:00"
+    listed = c.get("/v1/approvals").json()
+    assert listed["now"] == "2026-12-29T09:00:00.000+00:00" and [i["approval_id"] for i in listed["items"]] == [first["approval_id"], second["approval_id"]]
+    assert {(i["expires_at"], i["recheck_decision_id"]) for i in listed["items"]} == {(first["approval_expires_at"], None)}
+    clock.advance(9.999)
+    assert c.post(f"/v1/approvals/{first['approval_id']}/approve", json={"by": "x"}).json()["status"] == "approved"
+    clock.advance(0.001)
+    for action in ("approve", "reject"):
+        assert c.post(f"/v1/approvals/{second['approval_id']}/{action}", json={"by": "x"}).status_code == 409
+    late = c.get(f"/v1/approvals/{second['approval_id']}").json()
+    assert (late["status"], late["decided_by"]) == ("expired", None)
+    assert [i["outcome"] for i in c.get("/v1/activity").json()["items"]] == [None, "expired"]
+    assert_consistent(store)
+
+
+def test_reading_alone_expires():
+    for path in ("/v1/approvals", "/v1/approvals/{}", "/v1/activity"):
+        c, store, clock = timed_client()
+        aid = c.post("/v1/check", json=body()).json()["approval_id"]
+        clock.advance(50)
+        assert "expired" in c.get(path.format(aid)).text, path
+        assert [r["status"] for r in store._read("SELECT status FROM approvals")] == ["expired"]
+        assert_consistent(store)
+
+
+def test_approval_item_shape_and_korean_reasons():
+    report = build_report(RESULTS_DEFAULT, airline_gate_infos())
+    for given in (report, None):
+        c, _, _ = timed_client(report=given, gates=None, approval_tools=[], on_undecidable="needs_approval")
+        out = c.post("/v1/check", json=body(rid="Z7GOZK")).json()  # 시연 순서의 3번: 취소 사유를 게이트가 모른다
+        assert out["approval_reasons"] == ["undecidable"]
+        [item] = c.get("/v1/approvals").json()["items"]
+        assert item == c.get(f"/v1/approvals/{out['approval_id']}").json()
+        [gate] = item["gates"]
+        assert gate["gate_id"] == "cancel_eligibility" and gate["undecidable_reason"]
+        assert gate["undecidable_reason_ko"] == (report.reason_ko(gate["undecidable_reason"]) if given else None)
+        assert report.reason_ko(gate["undecidable_reason"])
+        assert item["call"] == {"name": "cancel_reservation", "arguments": {"reservation_id": "Z7GOZK"}, "call_id": "c1",
+                                "run_name": "demo", "session_id": "s1"}
+        done = c.post(f"/v1/approvals/{out['approval_id']}/reject", json={"by": "kim"}).json()
+        assert done == {**item, "status": "rejected", "decided_by": "kim", "decided_at": "2026-12-29T09:00:00.000+00:00"}
+
+
+def test_activity_mixes_the_three_records_in_order():
+    c, store, _ = timed_client()
+    sent = [body(), body(rid=BASIC_ECONOMY_RES), body(name="update_reservation_baggages"), body(name="delete_user_account"),
+            body(name="get_reservation_details"), body(rid=BASIC_ECONOMY_RES)]
+    answers = [c.post("/v1/check", json=b).json() for b in sent]
+    assert [a["approval_expires_at"] is not None for a in answers] == [True, False, False, False, False, False]
+    r = c.get("/v1/activity")
+    items = r.json()["items"]
+    assert [(i["kind"], i["verdict"], i["outcome"]) for i in items] == [
+        ("decision", "needs_approval", "waiting"), ("decision", "block", None), ("guard_error", "block", None),
+        ("unknown_tool", "block", None), ("decision", "block", None)]  # 읽기 호출은 없다. HTTP 호출의 실행 여부는 모른다
+    assert {i["executor"] for i in items} == {"caller"} and [i["seq"] for i in items] == sorted(i["seq"] for i in items)
+    assert items[0]["approval_id"] == answers[0]["approval_id"] and items[1]["approval_id"] is None
+    assert items[1]["gates"] == [{"gate_id": "test_no_basic_economy_cancel", "outcome": "block"}] and items[2]["gates"] == []
+    assert items[3]["tool"] == "delete_user_account" and items[3]["arguments"] == {"reservation_id": ECONOMY_RES}
+    assert set(items[2]) == {"seq", "kind", "tool", "arguments", "verdict", "gates", "outcome", "executor", "approval_id", "recorded_at"}
+    assert "boom" not in r.text and "Traceback" not in r.text and "boom" in store.list_guard_errors()[0]["detail"]
+    assert c.get("/v1/activity", params={"limit": 2}).json()["items"] == items[-2:]
+    assert [c.get("/v1/activity", params={"limit": n}).status_code for n in (0, 1, 200, 201)] == [422, 200, 200, 422]
+    assert_consistent(store)
+
+
+def test_openapi_describes_the_operator_responses():
+    api = client().get("/openapi.json").json()
+    shapes = {("/v1/check", "post"): "CheckOut", ("/v1/approvals", "get"): "ApprovalsOut", ("/v1/approvals/{approval_id}", "get"): "ApprovalOut",
+              ("/v1/approvals/{approval_id}/approve", "post"): "ApprovalOut", ("/v1/approvals/{approval_id}/reject", "post"): "ApprovalOut",
+              ("/v1/activity", "get"): "ActivityOut", ("/v1/decisions", "get"): "DecisionsOut", ("/v1/decisions/{decision_id}", "get"): "DecisionOut"}
+    for (path, method), model in shapes.items():
+        schema = api["paths"][path][method]["responses"]["200"]["content"]["application/json"]["schema"]
+        assert schema == {"$ref": f"#/components/schemas/{model}"}, path
+
+
+def test_approval_timeout_setting(tmp_path):
+    cfg = tmp_path / "s.json"
+    for good in (1, 3600, 2.5):
+        cfg.write_text(json.dumps({"state_snapshot": "db.json", "approval_timeout": good}), encoding="utf-8")
+        assert load_settings(cfg).approval_timeout == good
+    for bad in (0, 0.5, 3601, "50", None, True):
+        cfg.write_text(json.dumps({"state_snapshot": "db.json", "approval_timeout": bad}), encoding="utf-8")
+        with pytest.raises(ServerConfigError, match="approval_timeout"):
+            load_settings(cfg)
+
+
 def test_undecidable_to_approval_is_a_server_setting():
     out = client(FailingCaller(), on_undecidable="needs_approval").post("/v1/check", json=body()).json()
     assert out["verdict"] == "needs_approval" and out["approval_reasons"] == ["undecidable"]
@@ -131,8 +231,10 @@ def test_health_is_only_a_status_and_config_reports_settings():
     assert h["on_undecidable"] == "allow" and h["approval_tools"] == ["book_reservation"]
     assert set(h["gates"]) == {"test_no_basic_economy_cancel@1", "test_exploding@1"}
     assert set(h) == {"status", "gates", "gate_set_fingerprint", "state_failure_policy", "mode", "feedback_level", "on_gate_error",
-                      "on_undecidable", "approval_tools", "on_unknown_tool", "source", "our_commit", "report", "cors_origins", "keys"}
+                      "on_undecidable", "approval_tools", "on_unknown_tool", "source", "our_commit", "report", "cors_origins",
+                      "approval_timeout", "keys"}
     assert (h["mode"], h["feedback_level"], h["source"], h["our_commit"]) == ("enforce", "with_hint", "live", "abc")
+    assert h["approval_timeout"] == 50
     assert (h["report"], h["cors_origins"], h["keys"]) == (False, [], {"agent": True, "operator": True})
 
 

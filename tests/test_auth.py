@@ -47,6 +47,7 @@ ACCESS = {
     ("POST", "/v1/approvals/{approval_id}/approve"): OPERATOR,
     ("POST", "/v1/approvals/{approval_id}/reject"): OPERATOR,
     ("GET", "/v1/config"): OPERATOR,
+    ("GET", "/v1/activity"): OPERATOR,
 }
 KEYED = [k for k, allowed in ACCESS.items() if allowed]
 BODIES = {"/v1/check": CHECK, "/v1/approvals/{approval_id}/approve": BY, "/v1/approvals/{approval_id}/reject": BY}
@@ -304,7 +305,7 @@ def start(tmp_path, monkeypatch):
         path = tmp_path / "server.json"
         path.write_text(json.dumps({"state_snapshot": str(DB_PATH), "db_path": str(tmp_path / "g.sqlite3"), "results_dir": None, **settings}),
                         encoding="utf-8")
-        entry.main(["--config", str(path)])
+        entry.start(["--config", str(path)])
         return calls
 
     run.calls = calls
@@ -340,6 +341,40 @@ def test_bad_key_stops_the_start(start):
     assert start.calls == []
 
 
+def test_start_failures_are_one_line_without_the_key(start, tmp_path, monkeypatch):
+    """키 규칙, 바인드, 설정, 저장소 파일. main은 이유 한 줄과 함께 끝나고 uvicorn은 불리지 않는다."""
+    config = tmp_path / "server.json"
+    other = tmp_path / "other.sqlite3"
+    other.write_text("not a database" * 100, encoding="utf-8")
+    good = {"state_snapshot": str(DB_PATH), "db_path": str(tmp_path / "g.sqlite3"), "results_dir": None}
+    cases = [(good, {"TCG_AGENT_KEY": AGENT_KEY[:20]}, "TCG_AGENT_KEY"), ({**good, "host": "0.0.0.0"}, {"TCG_AGENT_KEY": AGENT_KEY}, "TCG_OPERATOR_KEY"),
+             ({**good, "mode": "maybe"}, {}, "maybe"), ({**good, "port": "x"}, {}, "설정"), ({**good, "approval_tools": ["nope"]}, {}, "nope"),
+             ({**good, "db_path": str(other)}, {}, "other.sqlite3"), ({**good, "state_snapshot": "missing.json"}, {}, "state_snapshot"),
+             ({**good, "results_dir": str(tmp_path / "none")}, {}, "results/"), (None, {}, "server.json")]
+    for settings, environ, reason in cases:
+        for name in KEY_VARIABLES.values():
+            monkeypatch.delenv(name, raising=False)
+        for name, value in environ.items():
+            monkeypatch.setenv(name, value)
+        config.unlink(missing_ok=True)
+        if settings is not None:
+            config.write_text(json.dumps(settings), encoding="utf-8")
+        with pytest.raises(SystemExit) as e:
+            entry.main(["--config", str(config)])
+        line = e.value.code
+        assert isinstance(line, str) and "\n" not in line and reason in line, line
+        assert AGENT_KEY[:20] not in line
+    assert start.calls == []
+
+
+def test_failed_process_prints_one_line_and_exits_nonzero(tmp_path):
+    environ = {**os.environ, "TCG_AGENT_KEY": "k" * 31, "PYTHONPATH": str(REPO_ROOT / "src"), "PYTHONUTF8": "1"}
+    done = subprocess.run([sys.executable, "-m", "server", "--config", "none.json"], capture_output=True, text=True, encoding="utf-8",
+                          env=environ, cwd=tmp_path)
+    [line] = done.stderr.splitlines()
+    assert done.returncode == 1 and "TCG_AGENT_KEY" in line and "kkk" not in line and done.stdout == ""
+
+
 def test_check_bind_reads_only_the_keys_it_is_given():
     check_bind("0.0.0.0", fake_keys())
     with pytest.raises(ServerConfigError):
@@ -368,7 +403,8 @@ def test_real_process_prints_the_settings_but_no_key(tmp_path):
                         assert process.poll() is None and time.monotonic() < deadline, log.read_text(encoding="utf-8")
                         time.sleep(0.1)
                 assert client.get("/v1/config", headers=bearer(OPERATOR_KEY)).json()["keys"] == {"agent": True, "operator": True}
-                assert client.get("/v1/config", headers=bearer(AGENT_KEY)).status_code == 403
+                refused = client.get("/v1/config", headers=bearer(AGENT_KEY))
+                assert refused.status_code == 403 and "server" not in refused.headers
                 assert client.post("/v1/check", content=b"{", headers=bearer(WRONG_KEY)).status_code == 401
         finally:
             process.terminate()
@@ -431,6 +467,8 @@ def test_cors_origins_are_exact(tmp_path):
                 "localhost:5173", "ftp://localhost", "null", "", "http://", "http://user@localhost", "HTTP://LOCALHOST", 1, None):
         with pytest.raises(ServerConfigError, match="cors_origins"):
             settings_with(tmp_path, cors_origins=[bad])
+        with pytest.raises(ServerConfigError, match="cors_origins"):  # 설정 파일을 거치지 않아도 같은 검사를 받는다
+            new_app(cors_origins=[bad])
     for not_a_list in (WEB, {"a": 1}, None):
         with pytest.raises(ServerConfigError, match="cors_origins"):
             settings_with(tmp_path, cors_origins=not_a_list)
