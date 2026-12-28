@@ -5,12 +5,19 @@ import subprocess
 import sys
 
 import pytest
-from fastapi.testclient import TestClient
 
 from server.app import create_app
-from server.config import ServerConfigError, ServerSettings, load_settings
+from server.config import ServerConfigError, load_settings
 from server.store import RECORD_FIELDS, ApprovalStateError, Store
-from tests.service_helpers import BASIC_ECONOMY_RES, ECONOMY_RES, TEST_GATES, FailingCaller, snapshot_caller
+from tests.service_helpers import (
+    BASIC_ECONOMY_RES,
+    ECONOMY_RES,
+    TEST_GATES,
+    FailingCaller,
+    KeyedClient,
+    fake_keys,
+    snapshot_caller,
+)
 from tool_call_guard.airline.service import build_airline_service
 from tool_call_guard.log import DecisionLog
 from tool_call_guard.service import ServiceConfig
@@ -18,7 +25,7 @@ from tool_call_guard.service import ServiceConfig
 
 def client(caller=None, store=None, **cfg):
     svc = build_airline_service(caller or snapshot_caller(), ServiceConfig(**cfg), gates=TEST_GATES, our_commit="abc")
-    return TestClient(create_app(svc, store or Store()))
+    return KeyedClient(create_app(svc, store or Store(), keys=fake_keys()))
 
 
 def body(name="cancel_reservation", rid=ECONOMY_RES, **ctx):
@@ -116,11 +123,17 @@ def test_list_decisions_filters_and_pages():
     assert c.get("/v1/decisions/999").status_code == 404
 
 
-def test_health_reports_settings():
-    h = client(approval_tools=["book_reservation"]).get("/health").json()
+def test_health_is_only_a_status_and_config_reports_settings():
+    c = client(approval_tools=["book_reservation"])
+    assert c.get("/health").json() == {"status": "ok"}
+    h = c.get("/v1/config").json()
     assert h["state_failure_policy"] == "undecidable" and h["on_gate_error"] == "fail_closed"
     assert h["on_undecidable"] == "allow" and h["approval_tools"] == ["book_reservation"]
     assert set(h["gates"]) == {"test_no_basic_economy_cancel@1", "test_exploding@1"}
+    assert set(h) == {"status", "gates", "gate_set_fingerprint", "state_failure_policy", "mode", "feedback_level", "on_gate_error",
+                      "on_undecidable", "approval_tools", "on_unknown_tool", "source", "our_commit", "report", "cors_origins", "keys"}
+    assert (h["mode"], h["feedback_level"], h["source"], h["our_commit"]) == ("enforce", "with_hint", "live", "abc")
+    assert (h["report"], h["cors_origins"], h["keys"]) == (False, [], {"agent": True, "operator": True})
 
 
 # ---------------------------------------------------------------- 저장소: 단일 형식
@@ -167,23 +180,24 @@ def test_service_records_are_refused_by_measurement_summary():
 # ---------------------------------------------------------------- 설정, 바인드, 모델 호출 없음
 
 
-def test_default_bind_is_loopback_and_others_need_explicit_opt_in(tmp_path):
+def test_default_bind_is_loopback_and_unknown_settings_are_errors(tmp_path):
     cfg = tmp_path / "s.json"
     cfg.write_text(json.dumps({"state_snapshot": "db.json"}), encoding="utf-8")
     s = load_settings(cfg)
     assert s.host == "127.0.0.1" and s.service.on_gate_error.value == "fail_closed"
-    with pytest.raises(ServerConfigError, match="루프백"):
-        ServerSettings(service=ServiceConfig(), state_snapshot=cfg, host="0.0.0.0")
-    ServerSettings(service=ServiceConfig(), state_snapshot=cfg, host="0.0.0.0", allow_non_loopback=True)
-    cfg.write_text(json.dumps({"state_snapshot": "db.json", "feedbak_level": "x"}), encoding="utf-8")
-    with pytest.raises(ServerConfigError, match="모르는"):
-        load_settings(cfg)
+    for unknown in ("feedbak_level", "allow_non_loopback", "agent_key", "TCG_OPERATOR_KEY"):
+        cfg.write_text(json.dumps({"state_snapshot": "db.json", unknown: True}), encoding="utf-8")
+        with pytest.raises(ServerConfigError, match=f"모르는.*{unknown}"):
+            load_settings(cfg)
 
 
 def test_server_imports_no_model_client_and_no_tau2():
+    """모델 클라이언트도, .env 파일을 읽는 dotenv도 올라오지 않는다. 앱을 만든 뒤에 본다."""
     code = (
-        "import sys; sys.path[:0]=['src']; import server.app, server.__main__, server.config, tool_call_guard.airline.service; "
-        "print(sorted(m for m in ('litellm', 'tau2', 'openai', 'anthropic') if m in sys.modules))"
+        "import sys; sys.path[:0]=['src']; import uvicorn, server.app, server.__main__, server.config, tool_call_guard.airline.service as s; "
+        "from server.store import Store; from tool_call_guard.service import ServiceConfig; "
+        "server.app.create_app(s.build_airline_service(s.SnapshotToolCaller({}), ServiceConfig()), Store()); "
+        "print(sorted(m for m in ('litellm', 'tau2', 'openai', 'anthropic', 'dotenv') if m in sys.modules))"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]"
@@ -208,4 +222,4 @@ def test_unknown_tool_forward_is_a_server_setting():
     out = client(store=store, on_unknown_tool="forward").post("/v1/check", json=body(name="delete_user_account")).json()
     assert out["verdict"] == "allow" and out["unknown_tool"] is True
     assert store.list_unknown_tool_calls()[0]["verdict"] == "allow"
-    assert client().get("/health").json()["on_unknown_tool"] == "block"
+    assert client().get("/v1/config").json()["on_unknown_tool"] == "block"

@@ -6,6 +6,9 @@
 import json
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from server.auth import Keys
 from tool_call_guard.airline.service import SnapshotToolCaller
 from tool_call_guard.core import GateResult
 
@@ -13,6 +16,27 @@ DB_PATH = Path(__file__).resolve().parents[1] / "external" / "tau2-bench" / "dat
 BASIC_ECONOMY_RES = "1OWO6T"  # cabin basic_economy
 ECONOMY_RES = "VAAOXJ"  # cabin economy
 BUSINESS_RES = "4WQ150"  # cabin business, 구간 모두 available: 실제 게이트 묶음이 취소를 허용한다
+
+
+# 테스트에만 쓰는 가짜 키
+AGENT_KEY = "agent-" + "x" * 40
+OPERATOR_KEY = "operator-" + "y" * 40
+
+
+def bearer(key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}"}
+
+
+def fake_keys() -> Keys:
+    return Keys(agent=AGENT_KEY, operator=OPERATOR_KEY)
+
+
+class KeyedClient(TestClient):
+    """키를 붙여 보내는 클라이언트: 판정 요청에는 agent 키, 나머지에는 operator 키. 키 확인은 test_auth.py가 본다."""
+
+    def request(self, method, url, **kwargs):
+        kwargs["headers"] = {**bearer(AGENT_KEY if url == "/v1/check" else OPERATOR_KEY), **(kwargs.get("headers") or {})}
+        return super().request(method, url, **kwargs)
 
 
 def load_db() -> dict:
