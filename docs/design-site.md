@@ -500,6 +500,7 @@ PYTHONUTF8=1 PYTHONPATH=src uv run python -m airline_demo --db demo.sqlite3
 - 개요의 제목은 시안의 `home.html`대로 다른 화면보다 크다 (`clamp(40px, 5.4vw, 68px)`).
 - 시안의 본문 폭 1200px은 양옆 여백을 뺀 값이다. 머리띠, 제목, 바닥글의 위치와 글자 크기를 폭 1600, 1280, 390에서 시안과 대조했고 같았다.
 - react-router의 `ScrollRestoration`은 sessionStorage를 쓰므로 넣지 않았다. 새 화면은 맨 위에서 열리고, 뒤로 가기의 스크롤은 브라우저에 맡긴다.
+- react-router가 시작할 때 sessionStorage에서 키 하나(`remix-router-transitions`)를 읽는다. 쓰지 않는다. 저장소를 막은 브라우저에서도 화면이 열리는 것을 리뷰 환경이 확인했다 (2026-12-29).
 - 주소가 해시라 "본문으로 건너뛰기"는 주소를 바꾸지 않고 초점만 옮긴다.
 - 색 값이 토큰 파일 밖에 있는 곳은 탭 아이콘(SVG) 하나다. SVG 파일은 CSS 변수를 읽지 못한다. 토큰의 두 색뿐인지 테스트가 본다.
 
