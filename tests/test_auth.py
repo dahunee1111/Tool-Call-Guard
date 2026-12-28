@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -391,7 +392,8 @@ def test_real_process_prints_the_settings_but_no_key(tmp_path):
                                   "cors_origins": ["http://localhost:5173"]}), encoding="utf-8")
     environ = {**os.environ, **BOTH, "PYTHONPATH": str(REPO_ROOT / "src"), "PYTHONUTF8": "1"}
     with log.open("wb") as out:
-        process = subprocess.Popen([sys.executable, "-m", "server", "--config", str(config)], stdout=out, stderr=out, env=environ, cwd=tmp_path)
+        process = subprocess.Popen([sys.executable, "-m", "server", "--config", str(config)], stdout=out, stderr=out, env=environ, cwd=tmp_path,
+                                   creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
         try:
             with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
                 deadline = time.monotonic() + 60
@@ -406,9 +408,16 @@ def test_real_process_prints_the_settings_but_no_key(tmp_path):
                 refused = client.get("/v1/config", headers=bearer(AGENT_KEY))
                 assert refused.status_code == 403 and "server" not in refused.headers
                 assert client.post("/v1/check", content=b"{", headers=bearer(WRONG_KEY)).status_code == 401
-        finally:
-            process.terminate()
+                assert client.get("/v1/approvals", headers=bearer(OPERATOR_KEY)).json()["items"] == []
+            assert (tmp_path / "g.sqlite3-wal").exists()  # 저장소를 쓰는 동안에는 있다
+            # 운영자가 멈추는 방법: SIGTERM, Windows에서는 Ctrl+Break. 저장소를 닫고 끝나 -wal이 남지 않는다
+            process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGTERM)
             process.wait(timeout=30)
+            assert sorted(p.name for p in tmp_path.glob("g.sqlite3*")) == ["g.sqlite3"]
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=30)
     text = log.read_text(encoding="utf-8")
     assert f"127.0.0.1:{port}, Keys(agent=True, operator=True), 보고용 API 없음, CORS 출처 ['http://localhost:5173']" in text
     assert "GET /v1/config" in text  # 접속 로그가 실제로 남았다
