@@ -1,0 +1,7 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "db_path": "demo.sqlite3",
+  "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json",
+  "on_undecidable": "needs_approval"
+}
