@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from server.report_files import ReportDataError
@@ -28,14 +29,44 @@ def sim_id_of(messages: Sequence[Mapping[str, Any]]) -> str:
     return ids.pop()
 
 
-def _decision(record: Mapping[str, Any]) -> StepDecision:
+@dataclass(frozen=True)
+class GateNotes:
+    """판정 기록에 없지만 화면에 필요한 것: 정책 줄 번호(게이트 코드)와 판정 불가 이유의 한국어(gates_ko.json)."""
+
+    policy_lines: Mapping[str, tuple[int, ...]]
+    reasons_ko: Mapping[str, str]
+    malformed_prefix: str
+    malformed_ko: str
+
+    def _korean(self, reason: str | None) -> str | None:
+        if reason is None:
+            return None
+        return self.malformed_ko if reason.startswith(self.malformed_prefix) else self.reasons_ko.get(reason)
+
+    def outcome(self, result: Mapping[str, Any]) -> GateOutcome:
+        gate_id, refs = result["gate_id"], result["rule_refs"]
+        lines = self.policy_lines.get(gate_id)
+        if lines is None or [str(n) for n in lines] != [ref.split(":")[-1] for ref in refs]:
+            raise ReportDataError(f"{gate_id}: 판정 기록의 정책 줄이 게이트 코드와 다르다: {refs}")
+        return GateOutcome(**{k: result[k] for k in ("gate_id", "outcome", "reason", "hint", "rule_refs", "undecidable_reason")},
+                           policy_lines=list(lines), undecidable_reason_ko=self._korean(result["undecidable_reason"]))
+
+
+def check_mode(decisions: Sequence[Mapping[str, Any]], mode: str, feedback_level: str | None) -> None:
+    """판정 기록이 목록에 적힌 모드로 돌았는지 본다. 화면은 모드에 따라 "차단"과 "막았을 호출"을 나눠 쓴다."""
+    for d in decisions:
+        if d["mode"] != mode or (d["enforced"] and d["feedback_level"] != feedback_level):
+            raise ReportDataError(f"판정 기록의 모드가 실행 목록과 다르다: {d['call_id']} ({d['mode']}, {d['feedback_level']})")
+
+
+def _decision(record: Mapping[str, Any], notes: GateNotes) -> StepDecision:
     return StepDecision(
         would_block=record["would_block"], enforced=record["enforced"], withheld=record["withheld"],
-        gates=[GateOutcome(**{k: g[k] for k in GateOutcome.model_fields}) for g in record["gate_results"]],
+        gates=[notes.outcome(g) for g in record["gate_results"]],
     )
 
 
-def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mapping[str, Any]]) -> list[Step]:
+def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mapping[str, Any]], notes: GateNotes) -> list[Step]:
     waiting = {d["call_id"]: d for d in decisions}
     if len(waiting) != len(decisions):
         raise ReportDataError("판정 기록의 호출 ID가 겹친다")
@@ -50,7 +81,7 @@ def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mappi
         if record is not None:
             if (record["tool_name"], record["arguments"]) != (call["name"], call["arguments"]):
                 raise ReportDataError(f"판정 기록과 호출이 다르다: {call['id']}")
-            add("gate_decision", i, call_id=call["id"], decision=_decision(record))
+            add("gate_decision", i, call_id=call["id"], decision=_decision(record, notes))
         return record
 
     for i, m in enumerate(messages):
@@ -93,8 +124,23 @@ def fold_name(tools: Sequence[str], words: Mapping[str, Any]) -> str:
     return words["separator"].join(dict.fromkeys(word(t) for t in tools)) or words["no_tool"]
 
 
+def _shown_around(messages: Sequence[Mapping[str, Any]], write: int, executed: bool) -> range:
+    """쓰기 호출 하나의 앞뒤에서 펼쳐 둘 범위: 앞의 메시지 3개부터, 결과를 보고 에이전트가 글로 답한 메시지까지.
+
+    도구 호출과 그 결과가 접힌 구간의 안팎으로 갈리지 않게 양 끝을 옮긴다.
+    """
+    first, last = max(0, write - SHOWN_BEFORE_WRITE), write  # 막히기만 했으면 이 메시지가 답이다
+    if executed:
+        last = next((i for i in range(write + 1, len(messages)) if messages[i]["role"] == "assistant" and messages[i]["content"]),
+                    len(messages) - 1)
+    while first < write and messages[first]["role"] == "tool":
+        first += 1
+    while last + 1 < len(messages) and messages[last + 1]["role"] == "tool":
+        last += 1
+    return range(first, last + 1)
+
+
 def build_folds(messages: Sequence[Mapping[str, Any]], steps: Sequence[Step], words: Mapping[str, Any]) -> list[Fold]:
-    executed = {s.message_index for s in steps if s.kind == "tool_call"}
     tools: dict[int, list[str]] = {}
     for s in steps:
         if s.kind == "tool_call" and s.call is not None:
@@ -102,12 +148,9 @@ def build_folds(messages: Sequence[Mapping[str, Any]], steps: Sequence[Step], wo
     writes = {s.message_index for s in steps if s.kind in ("gate_decision", "blocked_call")}
     if not writes:
         return []
-    agents = [i for i, m in enumerate(messages) if m["role"] == "assistant"]
     shown = {next(i for i, m in enumerate(messages) if m["role"] == "user")}
     for w in writes:
-        # 막히기만 한 호출은 바로 이 메시지가 "다음 에이전트 메시지"다. 실행된 호출이 있으면 그 결과 뒤의 것까지 편다
-        last = next((a for a in agents if a > w), len(messages) - 1) if w in executed else w
-        shown.update(range(max(0, w - SHOWN_BEFORE_WRITE), last + 1))
+        shown.update(_shown_around(messages, w, executed=w in tools))
 
     folds: list[Fold] = []
     start = 0

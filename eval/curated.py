@@ -352,7 +352,8 @@ def failure_type(written: str, rows: Mapping[str, Any]) -> dict[str, Any]:
     row = written if written in rows else written.removesuffix(text.AMBIGUOUS_MARK)
     if row not in rows:
         raise CuratedError(f"요약 표에 없는 유형이다: {written}")
-    return {"type": row, "written": written, "ambiguous": written.endswith(text.AMBIGUOUS_MARK)}
+    return {"type": row, "written": written, "label": text.FAILURE_LABELS.get(written, written),
+            "ambiguous": written.endswith(text.AMBIGUOUS_MARK)}
 
 
 def _failed_trials(runs: Mapping[str, Mapping[str, str]], rows: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -371,7 +372,7 @@ def add_failure_types(b: Builder) -> None:
     judged = sum(sum(text.DEV_FAILURE_COUNTS[t]) for t in text.JUDGED_BY_GATES)
     b.add("failure_types.json", "transcribed", [text.TAXONOMY], scopes("final", "guarded_dev"), {
         "note": "범위가 둘이다. test는 시험 집합의 실패 전부, guarded_dev는 가드를 켠 개발 실행의 실패 전부다. 더하지 않는다. "
-                "type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기다. ambiguous_trials는 (애매)로 적힌 시행의 수다. "
+                "type은 요약 표의 행 이름, written은 시행마다의 표에 적힌 표기, label은 실행 기록 화면에 쓰는 이름이다. ambiguous_trials는 (애매)로 적힌 시행의 수다. "
                 "guarded_dev에는 시행 목록이 없어 애매 여부를 적지 않는다.",
         "test": {
             "scope": "final",
@@ -441,18 +442,22 @@ def add_limits(b: Builder) -> None:
 
 def add_runs(b: Builder) -> None:
     """보고용 API가 여는 실행의 목록. 순서는 화면의 것이다 (A, A 한 번 더, B, E)."""
+    from agents.graph import CONDITIONS  # 측정 때 쓴 조건 표 (eval/recovery_table.py의 mode_of와 같은 출처)
+
     runs = []
     for run, split, label, condition_label in text.RUNS:
+        spec = CONDITIONS[b.summary(run)["condition"]]
         record = {"results": f"results/final/{run}/results.json",
                   "decisions": f"results/final/{run}/tool_call_guard/decisions.jsonl"} if run in FINAL else None
-        runs.append({"run": run, "split": split, "condition": b.summary(run)["condition"], "label": label,
+        runs.append({"run": run, "split": split, "condition": spec.name, "mode": spec.mode.value,
+                     "feedback_level": spec.feedback_level.value if spec.feedback_level else None, "label": label,
                      "condition_label": condition_label, "summary": summary_path(run), "record": record})
     if sorted(r["run"] for r in runs) != sorted(MEASURED):
         raise CuratedError("실행 목록이 측정 실행과 다르다")
     b.add("runs.json", "transcribed", [
         *(f"{text.SCREENS}/{n}.html" for n in ("results", "runs")), *(summary_path(r["run"]) for r in runs),
     ], scopes("measured"), {
-        "note": "보고용 API가 여는 실행의 목록과, 접힌 구간의 이름에 쓰는 낱말이다. record가 null인 실행은 발췌한 시행만 연다.",
+        "note": "보고용 API가 여는 실행의 목록과, 접힌 구간의 이름에 쓰는 낱말이다. mode와 feedback_level은 측정 코드의 조건 표에서 읽었다. record가 null인 실행은 발췌한 시행만 연다.",
         "runs": runs,
         "excerpts": [{"run": r, "task": t, "trial": n, "file": f"results/excerpts/{r}_{t}_{n}.json"}
                      for r, t, n in text.EXCERPT_TRIALS],

@@ -22,7 +22,7 @@ from server.app import create_app
 from server.config import ServerConfigError, load_settings
 from server.report import build_report
 from server.report_files import ReportDataError, ResultFiles
-from server.report_trials import build_folds, build_steps, fold_name
+from server.report_trials import GateNotes, build_folds, build_steps, check_mode, fold_name
 from server.store import Store
 from tests.service_helpers import TEST_GATES, snapshot_caller
 from tests.test_curated import expected_folds, on_screen
@@ -42,6 +42,9 @@ SERVER_FILES = sorted((REPO_ROOT / "src" / "server").glob("*.py"))
 
 def read(file):
     return json.loads((REPO_ROOT / file).read_text(encoding="utf-8"))
+
+
+NOTES = GateNotes(policy_lines={"g": (110, 117)}, reasons_ko={"why": "이유"}, malformed_prefix="malformed arguments", malformed_ko="형식")
 
 
 def new_client(report):
@@ -301,15 +304,19 @@ def test_run_list_matches_the_summaries(screens, trials):
                 "duration_s": row["duration_s"]}
 
 
-def test_failure_type_is_only_on_failed_trials(screens):
+def test_failure_type_is_only_on_failed_trials(screens, trials):
     data = read("results/curated/failure_types.json")
-    wanted = {(t["run"], t["task"], t["trial"]): {k: t[k] for k in ("type", "written", "ambiguous")}
+    wanted = {(t["run"], t["task"], t["trial"]): {k: t[k] for k in ("type", "written", "label", "ambiguous")}
               for part in ("test", "excerpts") for t in data[part]["trials"]}
-    trials = [(r["run"], t) for r in screens["runs"]["runs"] for t in r["trials"]]
-    assert {(run, t["task"], t["trial"]): t["failure_type"] for run, t in trials if t["failure_type"]} == wanted and len(wanted) == 62
-    assert all((t["failure_type"] is None) is t["passed"] for _, t in trials)
+    listed_trials = [(r["run"], t) for r in screens["runs"]["runs"] for t in r["trials"]]
+    assert {(run, t["task"], t["trial"]): t["failure_type"] for run, t in listed_trials if t["failure_type"]} == wanted and len(wanted) == 62
+    assert all((t["failure_type"] is None) is t["passed"] for _, t in listed_trials)
+    assert all(trials[run, t["task"], t["trial"]]["failure_type"] == t["failure_type"] for run, t in listed_trials)
+    assert Counter(t["failure_type"]["label"] for _, t in listed_trials if t["failure_type"]) == {
+        "정책 위반": 7, "애매한 위반": 4, "누락 (애매)": 15, "잘못된 거절: 정책 오독": 15, "잘못된 거절: 정책에 없는 제한 (애매)": 3,
+        "맞는 유형 없음": 11, "인자 오류": 6, "차단 뒤 미회복": 1}
     names = {t["type"] for g in screens["results"]["failures"]["groups"] for t in g["types"]}
-    assert {t["failure_type"]["type"] for run, t in trials if t["failure_type"] and run in curated.FINAL} == names
+    assert {t["failure_type"]["type"] for run, t in listed_trials if t["failure_type"] and run in curated.FINAL} == names
 
 
 def test_labels_and_fold_words_are_on_the_screens():
@@ -360,8 +367,9 @@ def test_steps_keep_every_message_call_and_decision(trials, originals):
             assert before["kind"] in ("tool_call", "blocked_call") and before["call"]["id"] == s["call_id"]
             assert before["call"]["name"] == d["tool_name"] and before["call"]["arguments"] == d["arguments"]
             assert (s["decision"]["would_block"], s["decision"]["enforced"], s["decision"]["withheld"]) == (d["would_block"], d["enforced"], d["withheld"])
-            assert s["decision"]["gates"] == [{k: g[k] for k in ("gate_id", "outcome", "reason", "hint", "rule_refs", "undecidable_reason")}
-                                              for g in d["gate_results"]]
+            kept = ("gate_id", "outcome", "reason", "hint", "rule_refs", "undecidable_reason")
+            assert [{k: g[k] for k in kept} for g in s["decision"]["gates"]] == [{k: g[k] for k in kept} for g in d["gate_results"]]
+            assert all([f"policy.md:{n}" for n in g["policy_lines"]] == g["rule_refs"] for g in s["decision"]["gates"])
             linked[key[0]] += 1
         assert not records
         judged = {s["call_id"] for s in of.get("gate_decision", [])}
@@ -397,8 +405,20 @@ def test_folds_follow_the_rule_in_every_trial(trials, originals):
         for f in body["folds"]:
             inside = messages[f["from_message"]:f["to_message"] + 1]
             assert (f["messages"], f["tool_calls"]) == (len(inside), sum(len(m.get("tool_calls") or []) for m in inside)) and f["name"]
-    first = trials["d25_focus_E", "20", 12]["folds"]
-    assert [(f["from_message"], f["to_message"], f["messages"], f["tool_calls"]) for f in first] == [(2, 16, 15, 5)]
+    known = {("d25_focus_E", "20", 12): [(2, 16, 15, 5)], ("d25_focus_C", "14", 1): [(2, 13, 12, 5), (21, 25, 5, 1)],
+             ("d26_A_test", "37", 4): [(2, 10, 9, 4)]}
+    for key, folds in known.items():
+        assert [(f["from_message"], f["to_message"], f["messages"], f["tool_calls"]) for f in trials[key]["folds"]] == folds
+
+
+def test_folds_never_separate_a_call_from_its_result(trials, originals):
+    """접힌 구간의 안팎으로 호출과 결과가 갈리는 경계가 하나도 없다. 구간의 수도 고정해 규칙이 조용히 바뀌지 않게 한다."""
+    folds = [(key, f) for key, body in trials.items() for f in body["folds"]]
+    for key, f in folds:
+        messages = originals[key][0]["messages"]
+        after = messages[f["to_message"] + 1:][:1]
+        assert messages[f["from_message"]]["role"] != "tool" and not (after and after[0]["role"] == "tool"), (key, f)
+    assert (len(folds), len({key for key, _ in folds}), sum(f["messages"] for _, f in folds)) == (190, 167, 3071)
 
 
 def test_featured_records_keep_their_hand_written_names(trials, screens):
@@ -406,9 +426,86 @@ def test_featured_records_keep_their_hand_written_names(trials, screens):
     assert len(records) == 6
     for r in records:
         body = trials[r["ref"]["run"], r["ref"]["task"], r["ref"]["trial"]]
-        assert body["name"] == r["name"]
+        assert (body["name"], body["caption"]) == (r["name"], r["caption"])
         assert [{k: f[k] for k in ("from_message", "to_message", "name")} for f in body["folds"]] == r["folds"]
-    assert sum(b["name"] is not None for b in trials.values()) == 6
+    assert sum(b["name"] is not None for b in trials.values()) == sum(b["caption"] is not None for b in trials.values()) == 6
+
+
+def test_mode_comes_from_the_condition_table(screens, trials, originals):
+    wanted = {"A": ("record", None), "B": ("record", None), "C": ("enforce", "block_only"), "D": ("enforce", "with_reason"),
+              "E": ("enforce", "with_hint")}
+    for r in [*screens["meta"]["runs"], *screens["runs"]["runs"]]:
+        assert (r["mode"], r["feedback_level"]) == wanted[r["condition"]], r["run"]
+    modes = {r["run"]: (r["mode"], r["feedback_level"]) for r in screens["meta"]["runs"]}
+    marks = Counter()
+    for key, body in trials.items():
+        assert (body["mode"], body["feedback_level"]) == modes[key[0]]
+        assert {d["mode"] for d in originals[key][1]} <= {body["mode"]}
+        marks[key[0], "enforced"] += body["counts"]["enforced"]
+        marks[key[0], "would_block"] += body["counts"]["would_block"] - body["counts"]["enforced"]
+    assert +marks == {("d26_A_test", "would_block"): 1, ("d26_B_test", "would_block"): 1, ("d25_focus_C", "enforced"): 2,
+                      ("d25_focus_E", "enforced"): 1}
+
+
+def test_every_undecidable_result_has_its_korean_reason(trials):
+    korean = {r["original"]: r["text"] for r in read("results/curated/gates_ko.json")["undecidable_reasons"]}
+    by_run, by_gate = Counter(), Counter()
+    for key, body in trials.items():
+        calls = 0
+        for s in body["steps"]:
+            gates = s["decision"]["gates"] if s["decision"] else []
+            undecided = [g for g in gates if g["outcome"] == "undecidable"]
+            calls += bool(undecided)
+            assert all((g["undecidable_reason_ko"] is None) is (g not in undecided) for g in gates)
+            for g in undecided:
+                assert g["undecidable_reason_ko"] == korean[g["undecidable_reason"]]
+                by_run[key[0]] += 1
+                by_gate[g["gate_id"]] += 1
+        assert body["counts"]["undecidable"] == calls  # 판정 불가인 게이트가 하나라도 있는 쓰기 호출의 수
+    assert by_run == {"d26_A_test": 10, "d26_B_test": 6, "d26_E_test": 6}
+    assert by_gate == {"cancel_eligibility": 18, "basic_economy_no_flight_change": 4}
+
+
+def gate_result(gate_id="g", refs=("policy.md:110", "policy.md:117"), why=None):
+    return {"gate_id": gate_id, "outcome": "undecidable", "reason": None, "hint": None, "rule_refs": list(refs), "undecidable_reason": why}
+
+
+def test_gate_notes():
+    assert NOTES.outcome(gate_result(why="why")).undecidable_reason_ko == "이유"
+    assert NOTES.outcome(gate_result(why="malformed arguments: x")).undecidable_reason_ko == "형식"
+    assert NOTES.outcome(gate_result(why="new reason")).undecidable_reason_ko is None
+    assert NOTES.outcome(gate_result()).undecidable_reason_ko is None and NOTES.outcome(gate_result()).policy_lines == [110, 117]
+    for bad in (gate_result(refs=["policy.md:110"]), gate_result(gate_id="unknown")):
+        with pytest.raises(ReportDataError, match="정책 줄"):
+            NOTES.outcome(bad)
+
+
+def test_decisions_from_another_mode_are_errors():
+    blocked = {"call_id": "a", "mode": "enforce", "enforced": True, "feedback_level": "block_only"}
+    allowed = {**blocked, "enforced": False, "feedback_level": None}
+    check_mode([blocked, allowed], "enforce", "block_only")
+    for mode, level in (("record", None), ("enforce", "with_hint")):
+        with pytest.raises(ReportDataError, match="모드"):
+            check_mode([blocked], mode, level)
+
+
+# ------------------------------------------------ 화면의 문장이 기대는 사실 (docs/design-site.md 5절 "결과에 기댄 문장")
+
+
+def test_facts_behind_the_result_sentences(screens):
+    route, baggage = screens["results"]["uncovered_violations"]
+    assert (route["policy_line"], baggage["policy_line"]) == (111, 85)
+    assert {c["condition"]: c["trials"]["value"] for c in baggage["by_condition"]} == {"A": 1, "B": 1, "E": 0}
+    seen = [{(c["run"], c["task"], c["trial"]) for by in v["by_condition"] for c in by["found"]} for v in (route, baggage)]
+    assert seen[1] and seen[1] <= seen[0]
+    assert route["held_candidate"] and baggage["held_candidate"] and route["before_test"]["calls"]["value"] == 0
+    (omission,) = [t for g in screens["results"]["failures"]["groups"] for t in g["types"] if t["type"] == "누락"]
+    assert omission["ambiguous_trials"]["value"] == omission["total"]["value"] == 15
+
+
+def test_facts_behind_the_trial_result_line(trials):
+    assert Counter((t["passed"], t["db"], t["communicate"]) for t in trials.values()) == {
+        (True, 1.0, 1.0): 240, (False, 0.0, 1.0): 61, (False, 0.0, 0.0): 1}
 
 
 # ------------------------------------------------ 내보내면 안 되는 것, 바이트
@@ -515,21 +612,35 @@ def test_calls_held_back_with_a_blocked_one_are_shown():
     again = {"attempt": 1, "tool_calls": [call("d")], "tool_results": [{"id": "d", "content": "blocked"}]}
     messages = [{"role": "user", "content": "hi"}, blocked_message([attempt, again], None, [call("e")]),
                 {"role": "tool", "id": "e", "content": "done", "error": False}]
-    steps = build_steps(messages, [record("a", "blocked", blocked=True), record("b", withheld=True), record("d", "blocked", blocked=True), record("e")])
+    steps = build_steps(messages, [record("a", "blocked", blocked=True), record("b", withheld=True), record("d", "blocked", blocked=True), record("e")], NOTES)
     assert [s.kind for s in steps] == [
         "user", "blocked_call", "gate_decision", "block_message", "blocked_call", "gate_decision", "block_message", "blocked_call",
         "block_message", "replan", "blocked_call", "gate_decision", "block_message", "replan", "tool_call", "gate_decision", "tool_result"]
     assert build_folds(messages, steps, read("results/curated/runs.json")["fold_names"]) == []
 
 
+def say(role, content="x", *calls):
+    return {"role": role, "content": content, "tool_calls": list(calls) or None, "id": "t", "error": False}
+
+
+def test_fold_edges_move_off_tool_results():
+    """쓰기 뒤에 글 없이 조회가 이어지면 글로 답한 메시지까지 편다. 쓰기 3개 앞이 도구 결과이면 그것도 접는다."""
+    words = read("results/curated/runs.json")["fold_names"]
+    look = [say("assistant", None, call("r", "get_user_details")), say("tool"), say("tool")]
+    messages = [say("assistant"), say("user"), *look, say("assistant"), say("user"), say("assistant", None, call("w")), say("tool"),
+                say("assistant", None, call("s", "search_direct_flight")), say("tool"), say("assistant"), say("user"), say("assistant"), say("user")]
+    folds = build_folds(messages, build_steps(messages, [record("w")], NOTES), words)
+    assert [(f.from_message, f.to_message, f.name) for f in folds] == [(2, 4, "조회"), (12, 14, "대화")]
+
+
 def test_mismatched_decisions_are_errors():
     attempt = {"attempt": 0, "tool_calls": [call("a")], "tool_results": [{"id": "a", "content": "blocked"}]}
     with pytest.raises(ReportDataError, match="차단 문장"):
-        build_steps([blocked_message([attempt])], [record("a", "other", blocked=True)])
+        build_steps([blocked_message([attempt])], [record("a", "other", blocked=True)], NOTES)
     with pytest.raises(ReportDataError, match="이어지지 않는"):
-        build_steps([{"role": "user", "content": "hi"}], [record("z")])
+        build_steps([{"role": "user", "content": "hi"}], [record("z")], NOTES)
     with pytest.raises(ReportDataError, match="다르다"):
-        build_steps([blocked_message([], None, [call("a")])], [record("a", name="book_reservation")])
+        build_steps([blocked_message([], None, [call("a")])], [record("a", name="book_reservation")], NOTES)
 
 
 def test_results_dir_is_a_setting(tmp_path):

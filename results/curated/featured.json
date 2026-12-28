@@ -11,7 +11,7 @@
       },
       {
         "file": "docs/design-reference/screens/runs.html",
-        "sha256": "68a11fbff223b3c97ac1a16bddb7c69e46949566d0110b1dbebf0e9a8d41a7cf"
+        "sha256": "3c295b748d91e672ebc4cf31877fc792908aba4e5ff48d93908d4fdf854817b7"
       },
       {
         "file": "results/excerpts/d25_focus_E_20_12.json",
@@ -60,7 +60,7 @@
       "folds": [
         {
           "from_message": 2,
-          "to_message": 12,
+          "to_message": 13,
           "name": "잔액 확인과 항공편 검색"
         },
         {
@@ -83,11 +83,6 @@
           "from_message": 2,
           "to_message": 10,
           "name": "예약 조회"
-        },
-        {
-          "from_message": 17,
-          "to_message": 19,
-          "name": "요금 확인"
         }
       ]
     },

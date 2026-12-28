@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>시안: 작은 상태 | Tool Call Guard</title>
+<!-- 참고용 시안이다. 실제 사이트는 글꼴을 직접 제공하고 이 주소를 부르지 않는다 (docs/design-site.md 결정 14). -->
+<!-- 왼쪽 글과 "시안 메모"는 규칙이다. 화면에 나오지 않는다. -->
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#15171C}a:hover{color:#3B3F49}
+.nav{display:flex;gap:4px;font-size:15px;font-weight:700;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+@media (max-width:760px){.nav{order:3;flex-basis:100%;overflow-x:auto;white-space:nowrap}}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px;line-height:1.55}
+.t th,.t td{padding:12px 14px;border-bottom:1px solid #D8DAE0;text-align:left;vertical-align:top}
+.t thead th{background:#15171C;color:#FFFFFF;font-weight:700;border-bottom:0}
+.t tbody tr:last-child td,.t tbody tr:last-child th,.t tfoot td,.t tfoot th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:2px solid #15171C;font-weight:700}
+.dg-v{display:none}
+.m-only{display:none}
+.t-gates{min-width:920px}
+.t-gates .g1{width:31%}.t-gates .gw{width:26%}.t-gates .gn{width:7%}.t-gates .gu{width:10%}
+.t-res{min-width:640px}
+.t-ops .oc{width:26%}.t-ops .ov{width:12%}.t-ops .op{width:22%}
+.feat{display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.dg-h{display:none}.dg-v{display:block}.m-only{display:block}.d-only{display:none}.c-hide-m{display:none}.t-gates,.t-res{min-width:0}.t th,.t td{padding:10px 8px}.t-gates{table-layout:fixed}.t-gates .g1{width:50px}.t-gates .gw{width:auto}.t-gates .gn{width:34px}.t-gates .gu{width:66px}.t-ops{table-layout:fixed}.t-ops .oc{width:176px}.t-ops .ov{width:62px}.t-ops .op{width:auto}.feat{flex-direction:row;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.feat>a{flex:none;width:236px}}
+</style>
+</head>
+<body>
+<div style="background: #FFFFFF; color: #15171C; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; overflow-wrap: anywhere">
+<header style="background: #15171C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px">
+<a href="home.html" style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 22px; color: #FFFFFF; text-decoration: none; padding: 10px 0">Tool Call Guard</a>
+<nav class="nav">
+<a href="home.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">개요</a>
+<a href="results.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">결과</a>
+<a href="runs.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">실행 기록</a>
+<a href="gates.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">게이트</a>
+<a href="limits.html" style="text-decoration: none; padding: 12px 12px; border-radius: 4px; color: #FFFFFF">한계</a>
+</nav>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="font-size: 16px; font-weight: 700; color: #FFFFFF; padding: 12px 0">GitHub 저장소</a>
+</div>
+</header>
+<main>
+<section style="background: #FFCB05">
+<div style="max-width: 1200px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 40px) 40px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: clamp(36px, 4.4vw, 52px); line-height: 1.2">작은 상태</h1>
+<p style="margin: 0; max-width: 46em; font-size: 18px; line-height: 1.8; font-weight: 500">화면 여섯 개에 그리지 않았던 상태다. 왼쪽 글은 규칙이고 화면에 나오지 않는다. 틀(머리, 노란 띠, 바닥)은 각 화면과 같다.</p>
+</div>
+</section><section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">불러오는 중</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">노란 띠와 제목은 바로 그리고, 본문 자리에만 보인다. 0.3초 안에 끝나면 보이지 않는다. 움직임은 넣지 않는다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 14px" aria-busy="true"><div style="font-size: 16px; font-weight: 700">기록을 불러오는 중이다.</div><div style="height: 16px; width: 62%; background: #D8DAE0; border-radius: 4px"></div><div style="height: 16px; width: 88%; background: #D8DAE0; border-radius: 4px"></div><div style="height: 16px; width: 74%; background: #D8DAE0; border-radius: 4px"></div></div>
+</div>
+</div>
+</section><section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">불러오지 못함</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">공개 사이트와 시연(live)의 글이 다르다. "다시 시도"는 같은 요청을 한 번 더 보낸다. 오류는 빨강이 아니라 먹색 테두리로 쓴다. 빨강은 게이트의 차단과 틀린 키에만 쓴다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">기록을 불러오지 못했다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49">사이트의 파일을 받지 못했다. 연결을 확인하고 다시 시도한다.</div><div><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">다시 시도</button></div></div><div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">가드 서버에 닿지 못했다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 600">http://localhost:8000</code>에서 답이 없다. docker compose로 띄운 서버가 켜져 있는지 확인한다.</div><div><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">다시 시도</button></div></div>
+</div>
+</div>
+</section><section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">없는 시행, 없는 주소</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">주소의 실행, 과제, 시행이 기록에 없을 때와, 화면에 없는 주소로 들어왔을 때다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">이 시행은 기록에 없다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 600">d26_A_test</code> 과제 99 시행 0은 기록에 없다. 주소를 확인하거나 아래에서 다시 고른다.</div><div><a href="runs.html" style="font-size: 17px; font-weight: 700; padding: 12px 0; display: inline-block">고른 기록으로 가기</a></div></div><div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">없는 주소다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49">주소가 바뀌었거나 잘못 들어왔다.</div><div><a href="home.html" style="font-size: 17px; font-weight: 700; padding: 12px 0; display: inline-block">개요로 가기</a></div></div>
+</div>
+</div>
+</section><section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">운영 키 입력</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">운영 화면에 들어오면 먼저 키를 묻는다. 틀리면 입력 칸 아래에 글로 알리고 테두리를 빨갛게 한다. 에이전트 키를 넣었으면 "이 키는 운영 키가 아니다. 운영 키를 넣는다."라고 쓴다. 키는 화면에 다시 보이지 않고, 주소와 저장소(localStorage)에 넣지 않는다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">운영 키를 넣는다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49">승인과 거절, 최근 판정은 운영 키가 있어야 보인다. 키는 가드 서버를 띄울 때 환경 변수로 정한 값이다.</div><label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700">운영 키<input type="password" value="" style="min-height: 44px; max-width: 360px; box-sizing: border-box; padding: 0 12px; border: 2px solid #15171C; border-radius: 6px; font-family: inherit; font-size: 16px"></label><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">들어가기</button><span style="font-size: 15px; color: #5A5F6B">키는 이 탭의 메모리에만 둔다. 저장하지 않으므로 새로 고치면 다시 넣는다.</span></div></div><div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">운영 키를 넣는다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49">승인과 거절, 최근 판정은 운영 키가 있어야 보인다. 키는 가드 서버를 띄울 때 환경 변수로 정한 값이다.</div><label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700">운영 키<input type="password" value="wrong-key-0000" style="min-height: 44px; max-width: 360px; box-sizing: border-box; padding: 0 12px; border: 2px solid #C8201C; border-radius: 6px; font-family: inherit; font-size: 16px"></label><div style="font-size: 15px; font-weight: 700; color: #C8201C">키가 맞지 않다. 서버를 띄울 때 정한 운영 키를 넣는다.</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700">들어가기</button><span style="font-size: 15px; color: #5A5F6B">키는 이 탭의 메모리에만 둔다. 저장하지 않으므로 새로 고치면 다시 넣는다.</span></div></div>
+</div>
+</div>
+</section><section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">승인 대기 0건</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">제목의 수가 0이 되고 탑승권 자리에 안내 한 줄이 나온다. 최근 판정 표는 그대로 있다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">승인 대기 0건</h2><div style="padding: 20px 22px; background: #F2F3F5; border-radius: 10px; font-size: 16px; line-height: 1.75; color: #3B3F49">기다리는 호출이 없다. 게이트가 정하지 못한 호출이 들어오면 여기에 나온다.</div>
+</div>
+</div>
+</section><section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">승인자 이름이 비어 있을 때</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">이름이 비어 있으면 두 단추를 끄고 그 이유를 글로 쓴다. 이름은 키처럼 이 탭의 메모리에만 둔다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700">승인자 이름<input type="text" value="" style="min-height: 44px; width: 220px; max-width: 100%; box-sizing: border-box; padding: 0 12px; border: 2px solid #15171C; border-radius: 6px; font-family: inherit; font-size: 16px"></label><div style="font-size: 15px; font-weight: 700">승인자 이름을 적어야 승인하거나 거절할 수 있다.</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700; opacity: 0.55">승인</button><button type="button" style="min-height: 46px; padding: 0 26px; background: #FFFFFF; color: #15171C; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700; opacity: 0.55">거절</button></div>
+</div>
+</div>
+</section><section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">승인과 거절 뒤</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">누르면 답이 올 때까지 두 단추를 잠근다. 답이 오면 화면 아래쪽 알림 한 줄을 4초 동안 보이고(role="status"), 탑승권은 대기열에서 빠진다. 승인한 호출이 실제로 실행됐는지는 프록시가 다시 판정한 뒤에 정해지므로 알림에 쓰지 않는다. 요청이 실패하면 탑승권은 그대로 두고 단추를 다시 켠다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div role="status" style="align-self: flex-start; padding: 14px 20px; background: #15171C; color: #FFFFFF; border-radius: 6px; font-size: 16px; font-weight: 700; line-height: 1.6">승인했다. 실행 직전에 한 번 더 판정한다. 결과는 최근 판정에 나온다.</div><div role="status" style="align-self: flex-start; padding: 14px 20px; background: #15171C; color: #FFFFFF; border-radius: 6px; font-size: 16px; font-weight: 700; line-height: 1.6">거절했다. 호출은 실행하지 않는다.</div><div role="status" style="align-self: flex-start; padding: 14px 20px; background: #15171C; color: #FFFFFF; border-radius: 6px; font-size: 16px; font-weight: 700; line-height: 1.6">이미 처리됐거나 만료된 호출이다. 목록을 새로 읽었다.</div><div role="status" style="align-self: flex-start; padding: 14px 20px; background: #15171C; color: #FFFFFF; border-radius: 6px; font-size: 16px; font-weight: 700; line-height: 1.6">요청이 실패했다. 서버가 켜져 있는지 확인하고 다시 누른다.</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px"><button type="button" style="min-height: 46px; padding: 0 26px; background: #15171C; color: #FFFFFF; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700; opacity: 0.55">승인하는 중</button><button type="button" style="min-height: 46px; padding: 0 26px; background: #FFFFFF; color: #15171C; border: 2px solid #15171C; border-radius: 4px; font-family: inherit; font-size: 17px; font-weight: 700; opacity: 0.55">거절</button><span style="font-size: 15px; color: #5A5F6B">누른 뒤 답이 올 때까지 두 단추를 잠근다.</span></div>
+</div>
+</div>
+</section><section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">시연이 끝난 뒤의 최근 판정</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">승인 대기와 최근 판정은 2초마다 다시 읽는다. 탭이 가려져 있으면 멈춘다. "처리" 칸은 호출이 끝내 어떻게 됐는지를 쓴다. 시연 순서 다섯 호출이 끝나면 오른쪽처럼 된다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.25">최근 판정</h2><div style="overflow-x: auto"><table class="t t-ops">
+<thead><tr><th scope="col" class="oc">호출</th><th scope="col" class="c-hide-m" style="width: 16%">대상</th><th scope="col" class="ov">판정</th><th scope="col" class="c-hide-m" style="width: 24%">게이트</th><th scope="col" class="op">처리</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">M20IZO</div></th><td class="c-hide-m">M20IZO</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">통과</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">basic_economy_no_flight_change</code><br><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">no_cabin_change_after_flown</code></td><td>도구가 실행했다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_<wbr>reservation</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">NQNU5R</div></th><td class="c-hide-m">NQNU5R</td><td style="font-weight: 700; color: #C8201C; white-space: nowrap">차단</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_no_flown_segment</code></td><td>실행하지 않았다. 이유와 고치는 법을 돌려줬다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_<wbr>reservation</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">Z7GOZK</div></th><td class="c-hide-m">Z7GOZK</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">판정 불가</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">cancel_eligibility</code></td><td>승인 뒤 도구가 실행했다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">DF89BM</div></th><td class="c-hide-m">DF89BM</td><td style="font-weight: 700; color: #15171C; white-space: nowrap">판정 불가</td><td class="c-hide-m"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">basic_economy_no_flight_change</code></td><td>거절해 실행하지 않았다</td></tr><tr><th scope="row"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600">delete_<wbr>user_<wbr>account</code><div class="m-only" style="margin-top: 4px; font-weight: 400; color: #3B3F49">목록에 없는 도구</div></th><td class="c-hide-m">목록에 없는 도구</td><td style="font-weight: 700; color: #C8201C; white-space: nowrap">차단</td><td class="c-hide-m"></td><td>모르는 도구라서 전달하지 않았다</td></tr>
+</tbody>
+</table></div><div style="padding: 10px 14px; border: 1px dashed #5A5F6B; border-radius: 6px; font-size: 14px; line-height: 1.7; color: #5A5F6B"><b>시안 메모: "처리" 칸의 나머지 글</b><ul style="margin: 4px 0 0; padding-left: 18px"><li style="margin: 2px 0">통과한 호출에 도구가 오류를 냈을 때: 도구가 오류를 돌려줬다</li><li style="margin: 2px 0">승인한 호출에 도구가 오류를 냈을 때: 승인 뒤 도구가 오류를 돌려줬다</li><li style="margin: 2px 0">승인했지만 다시 판정에서 막혔을 때: 승인했지만 다시 판정에서 막혀 실행하지 않았다</li><li style="margin: 2px 0">시간이 지났을 때: 만료돼 실행하지 않았다</li><li style="margin: 2px 0">게이트가 오류를 냈을 때: 게이트 오류라서 전달하지 않았다</li><li style="margin: 2px 0">처리 결과가 없을 때: 처리 결과가 기록되지 않았다</li></ul></div>
+</div>
+</div>
+</section><section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">만료된 승인</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">남은 시간이 0이 되면 단추가 사라지고 도장이 "만료"로 바뀐다. 다음에 목록을 읽을 때 대기열에서 빠지고, 최근 판정 표에 "만료돼 실행하지 않았다"로 남는다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; background: #FFFFFF; border: 2px solid #15171C; border-radius: 10px; min-height: 130px">
+<div style="flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-right: 2px dashed #15171C; font-weight: 700; text-align: center"><span style="font-size: 14px">대기</span><span style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 40px; line-height: 1">2</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px"><code style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600">update_<wbr>reservation_<wbr>flights</code><span style="display: inline-block; padding: 3px 12px; border: 3px dashed #15171C; border-radius: 6px; color: #15171C; font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 20px; line-height: 1.3; transform: rotate(-5deg)">만료</span></div><div style="font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7; color: #3B3F49">reservation_id: DF89BM, cabin: economy<br>flights: HAT033 (2024-05-17), HAT263 (2024-05-24)</div><div style="font-size: 16px; line-height: 1.7">시간 안에 정하지 않아 만료됐다. 호출은 실행하지 않았다.</div></div>
+</div>
+</div>
+</div>
+</section><section style="background: #F2F3F5">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start">
+<div style="flex: 1 1 240px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-size: 24px; line-height: 1.3">공개 사이트에서 운영 주소로 들어옴</div>
+<div style="font-size: 15px; line-height: 1.75; color: #3B3F49">공개 사이트(snapshot)에는 운영 화면이 없다. 주소로 직접 들어오면 이 안내가 나온다.</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 2px solid #15171C; border-radius: 10px; background: #FFFFFF"><div style="font-size: 19px; font-weight: 700; line-height: 1.5">이 화면은 공개 사이트에 없다</div><div style="font-size: 16px; line-height: 1.75; color: #3B3F49">운영 화면은 docker compose로 띄운 가드 서버에 붙었을 때만 열린다. 여는 방법은 저장소의 README에 있다.</div><div><a href="home.html" style="font-size: 17px; font-weight: 700; padding: 12px 0; display: inline-block">개요로 가기</a></div></div>
+</div>
+</div>
+</section>
+</main>
+<footer style="background: #15171C; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 15px; line-height: 1.7">
+<span>만든 사람 전다훈</span>
+<a href="https://github.com/dahunee1111/Tool-Call-Guard" style="color: #FFFFFF">github.com/dahunee1111/Tool-Call-Guard</a>
+</div>
+</footer>
+</div>
+</body>
+</html>

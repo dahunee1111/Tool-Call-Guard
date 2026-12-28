@@ -1,6 +1,6 @@
 # 설계: 가드 서버 완성과 홈페이지
 
-2026-12-27에 사용자가 방향과 결정 1-20을 승인했다. 이 문서는 그 결정과, 코드와 결과 파일에서 확인한 사실을 적는다. 같은 날 9절의 질문 12개와 화면 시안(`docs/design-reference/`)도 확정했다. 시안을 대조하며 나온 질문 13-17은 2026-12-28에 확정했고, 시안도 그에 맞춰 고쳤다 (9절 끝). 뼈대의 설계는 `docs/design.md` "가드 서버와 MCP 프록시 (2026-12-18 승인, 뼈대)"다.
+2026-12-27에 사용자가 방향과 결정 1-20을 승인했다. 이 문서는 그 결정과, 코드와 결과 파일에서 확인한 사실을 적는다. 같은 날 9절의 질문 12개와 화면 시안(`docs/design-reference/`)도 확정했다. 시안을 대조하며 나온 질문 13-17은 2026-12-28에 확정했고, 시안도 그에 맞춰 고쳤다. 시안에 없던 상태(질문 18)는 2026-12-29에 확정했다 (9절 끝). 뼈대의 설계는 `docs/design.md` "가드 서버와 MCP 프록시 (2026-12-18 승인, 뼈대)"다.
 
 ## 1. 목적과 범위
 
@@ -151,15 +151,27 @@ snapshot (공개 사이트, GitHub Pages)
 
 **접힌 구간의 규칙.** 서버가 만들어 응답의 `folds`로 준다. 화면은 메시지를 세지 않는다.
 
-1. 쓰기 호출(막힌 것 포함)마다 앞의 메시지 3개와, 그 호출과 결과, 바로 다음 에이전트 메시지를 펼쳐 둔다.
-2. 첫 사용자 메시지도 펼쳐 둔다.
-3. 나머지에서 이어진 메시지가 3개 이상이면 접는다. 메시지 수와 그 안의 도구 호출 수를 함께 준다. 화면 표기는 "도구 호출 N번"이다. 3개보다 적으면 그대로 보여 준다.
-4. 쓰기 호출이 없는 시행은 접지 않는다.
-5. 이름은 구간의 도구로 만든다. `get_`으로 시작하면 "조회", `search_`로 시작하면 "항공편 검색", `calculate`는 "계산", `transfer_to_human_agents`는 "상담원 연결", 그 밖은 "그 밖의 도구"이고, 도구가 없으면 "대화"다. 여러 종류가 섞이면 구간에 나온 순서대로 쉼표로 잇고 같은 낱말은 한 번만 쓴다 (예: "조회, 항공편 검색"). 낱말은 `results/curated/runs.json`에 있다. 고른 기록은 손으로 붙인 이름을 쓴다.
+1. 쓰기 호출(막힌 것 포함)이 든 메시지마다, 그 앞의 메시지 3개부터 "답"까지 펼쳐 둔다. 실행된 도구 호출이 하나라도 있으면 답은 그 뒤에서 글이 있는 첫 에이전트 메시지이고, 없으면 마지막 메시지다. 막히기만 했으면 그 메시지가 답이다.
+2. 호출과 결과를 가르지 않는다. 펼쳐 둘 범위가 도구 결과로 시작하면 도구 결과가 아닌 메시지가 나올 때까지 시작을 뒤로 민다 (쓰기 호출의 메시지는 넘지 않는다). 범위의 바로 다음이 도구 결과이면 도구 결과가 끝날 때까지 끝을 늘린다.
+3. 첫 사용자 메시지도 펼쳐 둔다.
+4. 나머지에서 이어진 메시지가 3개 이상이면 접는다. 메시지 수와 그 안의 도구 호출 수를 함께 준다. 화면 표기는 "도구 호출 N번"이다. 3개보다 적으면 그대로 보여 준다.
+5. 쓰기 호출이 없는 시행은 접지 않는다.
+6. 이름은 구간의 도구로 만든다. `get_`으로 시작하면 "조회", `search_`로 시작하면 "항공편 검색", `calculate`는 "계산", `transfer_to_human_agents`는 "상담원 연결", 그 밖은 "그 밖의 도구"이고, 도구가 없으면 "대화"다. 여러 종류가 섞이면 구간에 나온 순서대로 쉼표로 잇고 같은 낱말은 한 번만 쓴다 (예: "조회, 항공편 검색"). 낱말은 `results/curated/runs.json`에 있다. 고른 기록은 손으로 붙인 이름을 쓴다.
 
 `transfer_to_human_agents`와 `calculate`는 읽기가 아니어서 "읽기 호출"이라고 쓰지 않는다 (2026-12-29 사용자 확정). 쓰기 호출인지는 판정 기록이 있는지로 안다. 서버에 도구 목록을 두지 않는다.
 
 과제 20 시행 12에 적용하면 [2]부터 [16]까지 메시지 15개, 도구 호출 5번이 접힌다. 구간과 수가 시안과 같다.
+
+1번과 2번은 2026-12-29에 사용자가 고친 것이다. 전에는 메시지 수로만 끊고 답을 "바로 다음 에이전트 메시지"로 봐서, 호출은 접혔는데 결과만 밖에 남거나 그 반대인 곳이 있었다. 공개하는 시행 302개에서 센 값은 다음과 같다. 화면 표시의 수이고 결과 숫자가 아니다.
+
+| | 전 | 뒤 |
+| --- | --- | --- |
+| 호출과 결과를 가르는 경계 | 65곳 (시행 54개) | 0곳 |
+| 접힌 구간 | 197개 | 190개 |
+| 구간이 있는 시행 | 167개 | 167개 |
+| 접힌 메시지 | 3,038개 | 3,071개 |
+
+구간이 바뀐 시행은 54개다 (시험 집합 A 17, B 18, E 18, 집중 C 1). 고른 기록에서는 둘이 바뀐다. 집중 C 과제 14 시행 1의 첫 구간이 [2]-[13]이 되고, 시험 A 과제 37 시행 4의 둘째 구간 "요금 확인"이 없어진다.
 
 **접히지 않은 메시지와 긴 메시지 (질문 16).** 접힌 구간 밖의 메시지는 모두 보여 준다. 글은 원문 그대로이고 마크다운을 해석하지 않는다. 줄바꿈만 살린다. 응답은 늘 전체를 주고, 자르는 것은 화면이 한다.
 
@@ -298,6 +310,9 @@ snapshot (공개 사이트, GitHub Pages)
 | 실행 기록 | 고를 수 있는 시행과 결과, 차단 수 | `runs[].trials[]` | `results/final/d26_A_test.json` 등 셋 | `/trials/*/task_id`, `/trials/*/trial`, `/trials/*/reward`, `/guard/per_trial/*/would_block`, `/guard/per_trial/*/enforced` |
 | 실행 기록 | 메시지, 쓰기 호출, 차단, 다시 계획, 걸린 시간 | `counts` | 위 셋과 `results/dev/d25_focus_E.json`, `results/dev/d25_focus_C.json` | `/trials/*/n_messages`, `/trials/*/duration_s`, `/guard/per_trial/*/checked_calls`, `/guard/per_trial/*/replans` |
 | 실행 기록 | 단계, 메시지 번호, 판정, 안내문 | `steps[]` | `results/final/d26_A_test/results.json` 등 셋과 `decisions.jsonl`, `results/excerpts/` | `/simulations/*/messages`, `/simulations/*/reward_info/reward_breakdown`, `/simulations/*/termination_reason` |
+| 실행 기록 | 판정 불가 수 (판정 불가인 게이트가 하나라도 있는 쓰기 호출의 수) | `counts.undecidable` | 위와 같은 요약 다섯 | `/guard/per_trial/*/undecidable_gate` |
+| 실행 기록 | 기록만 한 실행인지, 막았을 때 보내는 글의 범위 | `mode`, `feedback_level` | `curated/runs.json` (측정 코드의 조건 표에서 읽는다) | `/runs/*/mode`, `/runs/*/feedback_level` |
+| 실행 기록 | 실패 유형의 이름 | `failure_type.label` | `curated/failure_types.json` | `/test/trials/*/label`, `/excerpts/trials/*/label` |
 | 실행 기록 | 접힌 구간의 메시지 수와 도구 호출 수 | `folds[]` | 서버가 같은 원본에서 센다 | |
 | 게이트 | 번호, 정책 줄, 대상, 막는 경우 | `gates[]` | 게이트 코드와 `curated/gates_ko.json` (정책 줄의 원문도 여기에 있다. 서버는 `policy.md`를 읽지 않는다) | |
 | 게이트 | 게이트별 검사, 차단, 판정 불가와 합계 (96, 42) | `gates[].counts`, `totals` | `curated/gate_totals.json` (`results/dev/d25_focus_E.json` 등 10개에서 계산) | `/guard/aggregate/per_gate/*/checked`, `/guard/aggregate/per_gate/*/would_block`, `/guard/aggregate/per_gate/*/undecidable`, `/guard/aggregate/checked_calls` |
@@ -348,6 +363,10 @@ snapshot (공개 사이트, GitHub Pages)
 | 표시 반올림 | 비율은 소수 첫째 자리 %, 차이는 %p와 부호, 비용은 센트. 원본의 -0.0은 "0.0"으로 쓴다 (시험 집합의 B 대 A) | 단위 테스트. 브라우저 테스트가 응답의 값을 같은 규칙으로 바꿔 화면과 비교 |
 | 설정값의 표시 | 해시와 커밋은 앞 8자. `disabled`는 "추론 끔", `substring`은 "문자열 일치", `percentile`은 "백분위"로 쓴다. 모르는 값이면 원문을 그대로 쓴다 | 단위 테스트 |
 | 긴 메시지 자르기 | 결정 8 보충의 기준 | 단위 테스트 (과제 20 시행 12의 결과가 시안과 같음). 브라우저 테스트가 "전체 보기" 뒤의 글을 응답과 비교 |
+| 걸린 시간 | 소수 첫째 자리 초로 쓴다 ("35.7초") | 단위 테스트 |
+| 정책 줄 | `policy_lines`가 이어지면 "143-147줄", 떨어지면 "110줄, 117줄"로 쓴다 | 단위 테스트 |
+| 원문 보기의 들여쓰기 | 문자열 밖의 공백만 넣는다. 다시 직렬화하지 않는다 | 단위 테스트. 문자열 밖의 공백을 뺀 글이 들여쓰기 전과 같다 |
+| 대화를 끝내는 표시의 설명 줄 | 사용자 메시지의 끝을 보고 붙인다 (끝의 공백은 빼고 본다). 표시는 지우지 않는다 | 단위 테스트 (표시 셋과 표시가 없는 메시지) |
 | 막대 길이와 구간의 위치 | 응답의 값에 눈금을 곱한다 | SVG 요소에 원래 값을 함께 적고, 옆의 표와 비교 |
 | 남은 시간 | 만료 시각에서 지금을 뺀다. 응답의 `now`로 서버와 브라우저의 시계 차이를 맞춘다 | 시계를 고정한 단위 테스트. 0이 되면 단추를 끄고 다시 읽는다 |
 | 승인 대기 건수 | 받은 목록의 길이 | 브라우저 테스트 |
@@ -364,8 +383,15 @@ snapshot (공개 사이트, GitHub Pages)
 | 결과 | "중간에 멈춘 시행은 모든 조건에서 0개다" | 두 표의 일곱 행과 집중 실험 세 실행의 `n_not_scored`가 모두 0이다 |
 | 결과 | "시험 집합에서는 A를 한 번만 돌렸다" | 시험 집합의 행 가운데 조건 A가 하나다 |
 | 결과 | "조건 E의 위반 시행은 0개다", "막아서 실행되지 않음", "막을 호출이 없었음" | E의 위반 시행이 0이고, 막은 시행이 개발에서는 1 이상, 시험에서는 0이다 |
+| 결과 | "이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐다 (정책 85줄)" | 85줄 항목의 조건별 시행 수가 A 1, B 1, E 0이고, 그 시행이 111줄 항목의 시행에 들어 있다 |
+| 결과 | "둘 다 게이트 후보였다가 보류한 규칙이다" | 두 항목의 `held_candidate`가 비어 있지 않다 |
+| 결과 | "111줄 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았다" | 111줄 항목의 `before_test.calls`가 0이다 |
+| 결과 | "누락은 해야 할 쓰기를 하지 않은 것이고, 15개 모두 분류표에 애매로 적었다" | 누락의 `ambiguous_trials`가 `total`과 같다 |
+| 실행 기록 | 결과 줄의 글 다섯 가운데 공개하는 기록에 나오는 것은 셋이다 | 302개 시행의 (`passed`, `db`, `communicate`)가 (통과, 1, 1) 240개, (실패, 0, 1) 61개, (실패, 0, 0) 1개다 |
 | 한계 | "31개로 가장 많다" | 실패 55개를 묶음별로 셌을 때 잘못된 거절이 가장 크고, 같은 수의 묶음이 없다 |
 | 한계 | "시험 집합에서는 차단이 0번이라" | 시험 집합 E의 막은 수가 0이다 |
+
+위에서 새로 더한 다섯 줄은 서버 응답만으로 볼 수 있어 `tests/test_report.py`가 이미 본다 (2026-12-29).
 
 ## 6. API 명세 초안
 
@@ -388,15 +414,17 @@ Scope   { id: str, name: str, n_runs: Num }          # 무엇을 센 숫자인�
 
 | 엔드포인트 | 응답 |
 | --- | --- |
-| `/v1/report/meta` | `{ measured_code_sha256: str, gate_set_fingerprint: str, tau2_commit: str, agent_llm: str, user_llm: str, runs: list[{ run: str, label: str, split: "dev" \| "focus" \| "test", condition: str }], sources: list[Source] }` |
+| `/v1/report/meta` | `{ measured_code_sha256: str, gate_set_fingerprint: str, tau2_commit: str, agent_llm: str, user_llm: str, runs: list[{ run: str, label: str, split: "dev" \| "focus" \| "test", condition: str, mode: Mode, feedback_level: Level \| null }], sources: list[Source] }` |
 | `/v1/report/overview` | `{ gate_count: int, example: Example, covered_violations: list[ViolationRow], recovery: list[RecoveryRow], gold_replay: GoldReplay, main_comparisons: list[Comparison], uncovered_trials: Num, tasks: { dev: Num, test: Num }, spend: { scope: Scope, runs: Num, calls: Num, cost: Num } }` |
 | `/v1/report/results` | `{ splits: list[{ split: "dev" \| "test", n_tasks: Num, rows: list[ResultRow], comparisons: list[Comparison], covered_violations: list[ViolationRow] }], recovery: list[RecoveryRow], uncovered_violations: list[Uncovered], failures: Failures, expectations: list[{ expectation: str, original: str, result: Text, held: bool, doc_ref: DocRef }], measurement: Measurement }` |
 | `/v1/report/gates` | `{ gates: list[Gate], totals: { would_block: Num, undecidable: Num }, scope: { name: str, runs: Num, write_calls: Num, blocking_gates: Num, blocked_tasks: Num }, precision: { correct: Num, total: Num }, gold_replay: GoldReplay, unjudged_failures: { scope: Scope, count: Num, total: Num }, uncovered_trials: Num }` |
 | `/v1/report/limits` | `{ groups: list[{ title: str, items: list[{ id: str, title: Text, body: Text, doc_ref: DocRef }] }] }` |
-| `/v1/report/runs` | `{ featured: list[{ ref: TrialRef, name: str, caption: str }], runs: list[{ run: str, label: str, split: str, condition: str, origin: "final" \| "excerpt", source: Source, trials: list[TrialSummary] }] }` |
-| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, name: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, source: { file: str, sha256: str, simulation_id: str, excerpt_file: str \| null }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
+| `/v1/report/runs` | `{ featured: list[{ ref: TrialRef, name: str, caption: str }], runs: list[{ run: str, label: str, split: str, condition: str, mode: Mode, feedback_level: Level \| null, origin: "final" \| "excerpt", source: Source, trials: list[TrialSummary] }] }` |
+| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, mode: Mode, feedback_level: Level \| null, name: str \| null, caption: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, failure_type: FailureType \| null, source: { file: str, sha256: str, simulation_id: str, excerpt_file: str \| null }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
 
 ```
+Mode          "record" | "enforce"
+Level         "block_only" | "with_reason" | "with_hint"
 Example       { ref: TrialRef, calls: list[{ tool: str, message_index: int, blocked: bool, decision: Source, lines: list[Text] }],
                 notice: { gate_id: str, policy_line: int, reason: Text, fix: Text, original: { reason: Source, fix: Source } } }
 ViolationRow  { run: str, condition: str, label: str, violation_trials: Num, blocked_trials: Num, n_trials: Num }
@@ -423,7 +451,7 @@ UncoveredCall { run: str, task: str, trial: int, message_index: int, policy_line
 Failures      { total: Num, by_condition: dict[str, Num], covered_by_gates: Num,
                 groups: list[{ name: str, total: Num, types: list[{ type: str, total: Num, ambiguous_trials: Num,
                                                                    counts: dict[str, Num] }] }] }
-FailureType   { type: str, written: str, ambiguous: bool }
+FailureType   { type: str, written: str, label: str, ambiguous: bool }
 Gate          { number: str, gate_id: str, version: int, tools: list[str], target: str, blocks_when: str,
                 policy: list[{ line: int, text: str }],
                 counts: { checked: Num, would_block: Num, enforced: Num, undecidable: Num } }
@@ -437,12 +465,13 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
                 call: { id: str, name: str, arguments: dict } | null, call_id: str | null, is_error: bool | null,
                 decision: { would_block: bool, enforced: bool, withheld: bool,
                             gates: list[{ gate_id: str, outcome: str, reason: str | null, hint: str | null,
-                                          rule_refs: list[str], undecidable_reason: str | null }] } | null }
+                                          rule_refs: list[str], policy_lines: list[int],
+                                          undecidable_reason: str | null, undecidable_reason_ko: str | null }] } | null }
 ```
 
 실패 유형의 묶음은 `failure_types.json`에 있다. 화면의 "잘못된 거절" 18은 "정책 오독" 15와 "정책에 없는 제한 (애매)" 3의 묶음이고, "정책 위반" 7과 "애매한 위반" 4는 따로 둔다.
 
-실패 유형의 표기는 둘이다. `type`은 요약 표의 행 이름이고, 시행의 `type`으로 `Failures`의 묶음을 찾는다. `written`은 분류표가 그 시행에 적은 표기 그대로다. 예를 들어 "누락 (애매)"로 적힌 시행은 `type`이 "누락", `ambiguous`가 true다. "무음 정책 위반 (애매)"는 그 자체가 행 이름이라 둘이 같다. `ambiguous_trials`는 그 유형에서 (애매)로 적힌 시행의 수다 (시험 집합의 "누락"은 15개 가운데 15). `Failures`는 시험 집합만 담는다. `failure_types.json`의 `guarded_dev`는 시행 목록이 없어 애매 여부를 적지 않는다.
+실패 유형의 이름은 셋이다. `type`은 요약 표의 행 이름이고, 시행의 `type`으로 `Failures`의 묶음을 찾는다. `written`은 분류표가 그 시행에 적은 표기 그대로다. 예를 들어 "누락 (애매)"로 적힌 시행은 `type`이 "누락", `ambiguous`가 true다. "무음 정책 위반 (애매)"는 그 자체가 행 이름이라 둘이 같다. `label`은 실행 기록 화면에 쓰는 이름이다. `written`과 같되 "무음 정책 위반"은 "정책 위반", "무음 정책 위반 (애매)"는 "애매한 위반"이다 (결과 화면의 묶음 이름). `ambiguous_trials`는 그 유형에서 (애매)로 적힌 시행의 수다 (시험 집합의 "누락"은 15개 가운데 15). `Failures`는 시험 집합만 담는다. `failure_types.json`의 `guarded_dev`는 시행 목록이 없어 애매 여부를 적지 않는다.
 
 **구현하며 정한 것 (PR 2, 2026-12-29)**
 
@@ -455,6 +484,14 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 - 주소의 `trial`은 글자로 받아 목록과 대조한다. 숫자가 아닌 값도 404다.
 - 발췌한 시행의 `source.file`은 커밋하지 않은 원본이고, `excerpt_file`이 실제로 읽은 파일이다.
 
+**더한 것 (PR 2b, 2026-12-29)**
+
+- `mode`와 `feedback_level`은 도장("차단"과 "막았을 호출")과 탑승권("게이트 안내"와 "게이트 기록")을 가르는 값이다. 서버는 시작할 때 연 실행의 판정 기록이 모두 그 `mode`인지, 막은 판정의 `feedback_level`이 실행의 것과 같은지 본다. 다르면 시작하지 않는다.
+- `policy_lines`는 넣어 준 게이트 목록에서 찾는다. 판정 기록의 `rule_refs`가 가리키는 줄과 다르면 시작하지 않는다.
+- `undecidable_reason_ko`는 `gates_ko.json`에서 영어 원문으로 찾는다. 인자 형식 오류는 앞부분(`malformed_arguments`의 `prefix`)으로 찾는다. 옮긴 글이 없으면 null이고 화면은 원문만 쓴다.
+- `counts.undecidable`은 판정 불가인 게이트가 하나라도 있는 쓰기 호출의 수다. 판정 불가인 게이트 결과의 수가 아니다.
+- 시행 응답의 `failure_type`과 `caption`은 목록(`/v1/report/runs`)의 값과 같다. 주소로 바로 들어온 사람도 요청 하나로 머리와 결과 줄을 그릴 수 있다.
+
 **운영 API의 변경**
 
 - 키 확인을 더한다. 키가 없거나 틀리면 401, 다른 종류의 키면 403이다.
@@ -462,6 +499,9 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 - `GET /v1/approvals`는 `{ now: str, items: list[Approval] }`다. 항목에 `expires_at`, `recheck_decision_id`, `gates`(판정 불가 게이트와 이유, 있으면 한국어 이유)가 더해진다.
 - `GET /v1/approvals/{approval_id}`는 agent 키로도 볼 수 있다.
 - `GET /v1/activity` (operator 키, 새로 만든다): `events`의 최근 N개를 순서대로 준다. `{ items: list[{ seq: int, kind: "decision" | "unknown_tool" | "guard_error", tool: str, arguments: dict, verdict: str, gates: list[{ gate_id: str, outcome: str }], outcome: str | null, recorded_at: str }] }`. 재판정은 따로 한 줄로 보여 주지 않고 원래 호출의 `outcome`에 담는다.
+- 운영 화면의 알림과 "처리" 칸의 글은 `docs/design-reference/README.md`의 표를 따른다.
+- 승인 대기와 최근 판정은 2초마다 다시 읽는다.
+- 승인이나 거절 요청이 409나 404이면 목록을 새로 읽는다.
 
 ## 7. 위험과 한계
 
@@ -486,6 +526,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | --- | --- | --- | --- | --- |
 | 1 | 결과 원본: `results/curated/`를 만드는 스크립트, 배선 확인 4개의 요약(`results/checks/`), `results/excerpts/` 발췌 2개, `.gitattributes` | - | 다시 만들면 같은 바이트, 문서 표와 같음, 발췌의 sha256과 시행 내용, 배선 확인 요약을 결과표가 거부함, 22개 실행의 합, 내장 에이전트와 기준선의 회차별 통과 수 | 12/30 |
 | 2 | 보고용 API와 응답 모델 | 1 | 결정 16 (가), OpenAPI에 응답 모양이 있음, 단계 목록(차단이 있는 시행과 없는 시행), 접힌 구간의 규칙, 한국어 문장의 자리가 모두 채워짐, 없는 시행 404 | 12/30-12/31 |
+| 2b | 시안 v3, 접힌 구간의 경계, 시행 응답 보강 (질문 18) | 2 | 302개 시행에서 호출과 결과를 가르는 경계가 0, 실행의 모드가 조건 표와 판정 기록과 같음, 판정 불가 이유의 한국어가 빠짐없이 있음, 실패 유형의 이름, 결과에 기댄 문장 다섯 | 12/29-12/30 |
 | 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패 | 12/31 |
 | 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부, 섞인 기록의 순서 | 1/1 |
 | 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 1/1-1/2 |
@@ -508,7 +549,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 
 일정이 밀리면 줄이는 순서는 운영 화면(API는 남김), 프록시 시연 다듬기, 시연 영상 길이다. 테스트, 화면 숫자 검사, 한계 문서는 줄이지 않는다.
 
-## 9. 열어 둔 질문 (1-12는 2026-12-27, 13-17은 2026-12-28 확정, 18은 열려 있음)
+## 9. 열어 둔 질문 (1-12는 2026-12-27, 13-17은 2026-12-28, 18은 2026-12-29 확정)
 
 결정과 어긋나거나 정하지 못했던 것이다. 사용자가 "확정" 열처럼 정했다.
 
@@ -539,20 +580,36 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 16 | 실행 기록 | "그대로 보여 준다"고 쓰는데 메시지 [0], [22], [27]이 표시 없이 빠져 있다 | 접힌 구간이 아닌 메시지는 모두 보여 준다. 결정 8 보충의 규칙대로다 | 추천대로. 긴 메시지는 앞부분만 보이고 "전체 보기"로 편다. 원문 그대로이고 마크다운을 해석하지 않는다. 자르는 기준은 결정 8 보충에 있다 |
 | 17 | 전부 | 명세의 일부가 시안에 없다. 내장 에이전트 참고값, pass^5, 조건별 비용과 판정 불가 수, 출처를 적은 아래쪽 줄이다 | 앞의 셋은 명세에서 뺀다. 화면이 쓰지 않는 값은 검사도 어렵다. 측정 코드 해시와 모델 이름은 `/v1/report/meta`에만 두고 화면에는 넣지 않는다 | 바꿈. (1) pass^5는 빼지 않는다. `docs/pre-test-freeze.md` (라)의 보조 열이다. 통과율 표의 "5번 모두 통과" 열이다. (2) 내장 에이전트 참고값은 결과 응답에서 빼고 한계 화면의 항목으로 옮긴다. 기준선보다 높은 숫자라서 아예 빼면 불리한 값을 숨긴 것처럼 보인다. (3) 측정 정보는 결과 화면의 맨 아래 구역에 넣고 결과 응답에 함께 담는다. (4) 조건별 비용, 조건별 판정 불가 수, 보류한 후보 목록은 명세에서 뺀다 |
 
-### 아직 정하지 않은 질문 (2026-12-28)
+### 시안에 없던 상태 (질문 18, 2026-12-29 확정)
 
-| 번호 | 화면 | 질문 | 상태 |
+| 번호 | 화면 | 질문 | 확정 |
 | --- | --- | --- | --- |
-| 18 | 실행 기록 | 시안에 없는 상태를 어떻게 보여 줄 것인가. 목록은 아래에 있다 | 열려 있음. 리뷰 환경이 12/29까지 시안에 그리고, PR 10 전에 확정한다 |
+| 18 | 실행 기록, 운영 | 시안에 없는 상태를 어떻게 보여 줄 것인가. 처음 적은 것은 일곱 가지였고, 구현을 대조하며 나온 것을 더했다 | 리뷰 환경이 그린 시안대로. 그림은 `screens/runs-states.html`과 `screens/states.html`이다 |
 
-질문 18의 상태는 일곱 가지다.
+화면의 글과 규칙의 원본은 `docs/design-reference/README.md`의 "상태" 절이다. 여기에는 무엇이 있는지만 적는다.
 
-1. 쓰기 호출의 결과 원문을 펴는 방법. 시안은 "도구가 실행했다. 예약 번호 HATHAT." 한 줄만 보인다.
-2. 펼친 구간의 읽기 호출과 그 결과.
-3. 기록만 한 "막았을 호출"의 탑승권.
-4. 판정 불가 탑승권.
-5. 도구가 오류를 돌려준 경우.
-6. 쓰기 호출이 없는 시행.
-7. `###TRANSFER###`와 `###OUT-OF-SCOPE###`의 설명 줄.
+| 실행 기록의 상태 | 무엇을 정했나 |
+| --- | --- |
+| 1. 쓰기 호출의 원문을 편 모양 | "원문 보기"로 인자와 결과를 탑승권 안에 편다 |
+| 2. 접힌 구간을 편 모양 | 펼치고 접는 단추와, 쓰기가 아닌 도구 호출과 결과의 줄 |
+| 3. 기록만 한 "막았을 호출" | 도장과, 에이전트에게 보내지 않은 "게이트 기록" 탑승권 |
+| 4. 판정 불가 | 도장과, 이유의 한국어와 영어 원문 |
+| 5. 도구가 오류를 돌려준 호출 | 상태 줄과 오류 글 원문 |
+| 6. 쓰기 호출이 없는 시행 | 숫자 줄 아래의 한 줄 |
+| 7. 대화를 끝내는 표시 셋 | 표시마다의 설명 줄 |
+| 8. 시행의 머리와 결과 줄 | 제목, 숫자 줄의 칸, 결과의 글, 실패 유형 |
+| 9. 이유를 보내지 않은 차단 | 조건 C의 "게이트 안내"와 "게이트 기록" |
 
-응답은 늘 전체를 주므로 PR 1과 PR 2에는 영향이 없다.
+| 작은 상태 | 무엇을 정했나 |
+| --- | --- |
+| 불러오는 중 | 본문 자리의 표시와 보이기 시작하는 때 |
+| 불러오지 못함 (공개 사이트, 시연) | 안내 상자의 글과 "다시 시도" |
+| 없는 시행, 없는 주소 | 안내 상자의 글과 돌아갈 링크 |
+| 운영 키 입력, 운영 키가 틀림 | 입력 칸의 글과, 401과 403의 글 |
+| 승인 대기 0건 | 탑승권 자리의 글 |
+| 승인자 이름이 비어 있음 | 단추를 끄는 때와 이유 |
+| 승인이나 거절을 누른 뒤 | 단추 잠그기와 알림 |
+| 만료된 승인 | 도장과 글 |
+| 공개 사이트에서 운영 주소로 들어옴 | 안내 상자의 글 |
+
+이 화면을 그리는 데 모자란 값은 PR 2b에서 응답에 더했다 (6절).
