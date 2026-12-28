@@ -3,13 +3,19 @@
     PYTHONPATH=src uv run python -m server --config server.json
 
 상태 소스는 설정의 state_snapshot(τ²-bench 항공 db.json 형식, 읽기만 함)이다. 모델을 부르지 않는다.
+키는 환경 변수 TCG_AGENT_KEY(판정 요청)와 TCG_OPERATOR_KEY(기록 조회, 승인)로만 받는다. .env 파일은 읽지 않는다.
+키를 만드는 법: python -c "import secrets; print(secrets.token_urlsafe(32))"
+모델 키(ANTHROPIC_API_KEY)와 다른 것이다. 이 서버는 모델 키를 쓰지 않는다.
+키가 없으면 루프백에만 묶을 수 있고, 쓸 수 있는 것은 /health와 보고용 API뿐이다.
 보고용 API는 시작할 때 설정의 results_dir을 한 번 읽는다. 결과 파일이 없거나 맞지 않으면 시작하지 않는다.
+results_dir이 null이면 보고용 API 없이 뜬다.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 
@@ -18,7 +24,8 @@ def main(argv: list[str] | None = None) -> None:
 
     from server.airline import airline_gate_infos
     from server.app import create_app
-    from server.config import load_settings
+    from server.auth import Keys
+    from server.config import check_bind, load_settings
     from server.report import build_report
     from server.store import Store
     from tool_call_guard.airline.service import SnapshotToolCaller, build_airline_service
@@ -28,10 +35,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args(argv)
 
+    keys = Keys.from_env(os.environ)
     settings = load_settings(args.config)
+    check_bind(settings.host, keys)
     db = json.loads(settings.state_snapshot.read_text(encoding="utf-8"))
     service = build_airline_service(SnapshotToolCaller(db), settings.service, our_commit=repo_commit())
-    app = create_app(service, Store(settings.db_path), build_report(settings.results_dir, airline_gate_infos()))
+    report = None if settings.results_dir is None else build_report(settings.results_dir, airline_gate_infos())
+    app = create_app(service, Store(settings.db_path), report, keys=keys, cors_origins=settings.cors_origins)
+    print(f"가드 서버: {settings.host}:{settings.port}, {keys!r}, 보고용 API {'있음' if report else '없음'}, "
+          f"CORS 출처 {list(settings.cors_origins)}", flush=True)
     uvicorn.run(app, host=settings.host, port=settings.port)
 
 

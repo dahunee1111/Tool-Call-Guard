@@ -8,25 +8,32 @@
   "approval_tools": ["cancel_reservation", "update_reservation_flights", "book_reservation"],
   "on_unknown_tool": "block",
   "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json",
-  "results_dir": "results"
+  "results_dir": "results",
+  "cors_origins": ["http://localhost:5173"]
 }
 
 state_snapshot: 뼈대의 가짜 상태 소스(τ²-bench 항공 db.json 형식, 읽기만 한다). 실제 MCP 연결은 25-27일차.
-results_dir: 보고용 API가 읽는 결과 폴더. 없으면 이 저장소의 results/다.
+results_dir: 보고용 API가 읽는 결과 폴더. 없으면 이 저장소의 results/, null이면 보고용 API 없이 뜬다.
+cors_origins: 브라우저에서 이 서버를 부를 수 있는 출처. 없으면 CORS 헤더를 붙이지 않는다.
+키는 여기에 적지 않는다. 환경 변수로만 받는다 (server.auth).
 """
 
 from __future__ import annotations
 
 import ipaddress
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from server.auth import Keys
 from tool_call_guard.service import SERVICE_CONFIG_KEYS, ServiceConfig
 
 LOOPBACK_DEFAULT = "127.0.0.1"
 RESULTS_DEFAULT = Path(__file__).resolve().parents[2] / "results"
+# 브라우저가 보내는 출처의 모양: 방식, 소문자 호스트(또는 [IPv6]), 있으면 포트. 경로와 와일드카드는 없다
+ORIGIN = re.compile(r"https?://(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*|\[[0-9a-f:.]+\])(?::[0-9]{1,5})?")
 
 
 class ServerConfigError(ValueError):
@@ -40,16 +47,20 @@ class ServerSettings:
     host: str = LOOPBACK_DEFAULT
     port: int = 8765
     db_path: str = "guard.sqlite3"
-    results_dir: Path = RESULTS_DEFAULT
-    # 인증이 없으므로 루프백이 아닌 주소에 묶으려면 이 값을 명시적으로 켜야 한다
-    allow_non_loopback: bool = False
+    results_dir: Path | None = RESULTS_DEFAULT
+    cors_origins: tuple[str, ...] = ()
     extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.allow_non_loopback and not _is_loopback(self.host):
-            raise ServerConfigError(
-                f"인증이 없으므로 루프백 주소에만 묶는다: {self.host}. 정말 필요하면 allow_non_loopback을 켠다."
-            )
+        for origin in self.cors_origins:
+            if not isinstance(origin, str) or not ORIGIN.fullmatch(origin):
+                raise ServerConfigError(f"cors_origins의 항목은 http(s)://호스트[:포트]여야 한다 (경로, 끝의 /, * 없음): {origin!r}")
+
+
+def check_bind(host: str, keys: Keys) -> None:
+    """루프백이 아닌 주소에 묶으려면 두 키가 모두 있어야 한다."""
+    if not _is_loopback(host) and keys.missing():
+        raise ServerConfigError(f"루프백이 아닌 주소({host})에 묶으려면 두 키가 모두 필요하다. 없는 환경 변수: {', '.join(keys.missing())}")
 
 
 def _is_loopback(host: str) -> bool:
@@ -66,11 +77,15 @@ SERVICE_KEYS = SERVICE_CONFIG_KEYS
 
 def load_settings(path: Path) -> ServerSettings:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "allow_non_loopback", "results_dir"})
+    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "results_dir", "cors_origins"})
     if unknown:
         raise ServerConfigError(f"모르는 설정 항목: {unknown}")
     if "state_snapshot" not in data:
         raise ServerConfigError("state_snapshot이 필요하다 (뼈대의 상태 소스)")
+    origins = data.get("cors_origins", [])
+    if not isinstance(origins, list):
+        raise ServerConfigError("cors_origins는 글자열 목록이어야 한다")
+    results_dir = data.get("results_dir", RESULTS_DEFAULT)
     service = ServiceConfig(**{k: data[k] for k in SERVICE_KEYS if k in data})
     return ServerSettings(
         service=service,
@@ -78,6 +93,6 @@ def load_settings(path: Path) -> ServerSettings:
         host=data.get("host", LOOPBACK_DEFAULT),
         port=int(data.get("port", 8765)),
         db_path=data.get("db_path", "guard.sqlite3"),
-        results_dir=Path(data.get("results_dir", RESULTS_DEFAULT)),
-        allow_non_loopback=bool(data.get("allow_non_loopback", False)),
+        results_dir=None if results_dir is None else Path(results_dir),
+        cors_origins=tuple(origins),
     )

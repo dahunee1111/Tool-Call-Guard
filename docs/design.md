@@ -595,7 +595,7 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 | 저장 | 표준 `sqlite3`. `decisions` 표의 열은 `DecisionRecord` 필드에서 만든다 (형식 하나). `approvals`(대기 → 승인/거절은 한 번만), `guard_errors`. 모델 메시지, 대화, 키는 저장하지 않는다. |
 | 승인 대기열 | 차단 모드에서, 허용 판정인데 (1) 승인 도구 목록에 있거나 (2) 판정 불가이고 `on_undecidable=needs_approval`이면 대기열로 간다. 막힌 호출은 대기열로 가지 않는다. 기록 모드는 실행에 끼어들지 않으므로 승인도 묻지 않는다. 시간 초과(expired)는 25-27일차. |
 | 재생 | 기본은 기록 모드 재생(a): 기록된 호출을 모두 실행하고 막았을 것만 기록한다. 차단 모드 재생(b)은 25-27일차에 시간이 남으면 "diverged" 표시와 함께. 모델을 부르지 않는다. |
-| 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). |
+| 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). (2026-12-29부터 키 둘이다. `docs/design-site.md` 결정 10) |
 | 의존성 | `service` dependency group (fastapi, uvicorn, httpx, mcp==2.3.0). fastapi, uvicorn, httpx는 τ²-bench 고정 버전과 같다. mcp 추가로 `uv.lock`에 패키지 10개가 새로 생겼고, 기존 패키지 버전은 바뀌지 않았다. |
 | 모르는 도구 | 항공 도구는 쓰기 목록(`AIRLINE_WRITE_TOOLS`, 6개)과 읽기 목록(`AIRLINE_READ_TOOLS`, READ 6개와 GENERIC 2개)으로 나눠 명시한다. 둘을 합치면 고정 커밋의 τ²-bench 항공 도구 14개와 같고, 쓰기 목록은 τ²-bench가 WRITE로 표시한(`mutates_state=True`) 도구와 같다 (`tests/test_airline_tool_lists.py`). 두 목록 밖의 도구는 `on_unknown_tool`(기본 `block`)을 따른다. 쓰기 목록 밖을 모두 읽기로 보면, upstream에 새 쓰기 도구가 생겼을 때 검사 없이 지나가기 때문이다. 게이트를 돌지 않았으므로 판정 기록이 아니라 `unknown_tool_calls` 표에 남긴다 (막든 전달하든). 기록 모드에서는 막지 않는다. 서버 `/v1/check`와 프록시가 같은 설정을 쓴다. 측정은 τ²-bench가 도구를 정하므로 이 설정을 쓰지 않고, 같은 테스트가 쓰기 목록을 지킨다. |
 | 이번에 만들지 않는 것 | `/v1/runs/import`, 재생 실행기, Docker, 승인 시간 초과, 운영자 화면, 서버의 실제 MCP 상태 소스, 프록시의 승인 대기. |
@@ -620,6 +620,8 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 ### 가드 서버 엔드포인트
 
 엔드포인트: `GET /health`, `POST /v1/check`, `GET /v1/decisions`, `GET /v1/decisions/{id}`, `GET /v1/approvals`, `GET /v1/approvals/{id}`, `POST /v1/approvals/{id}/approve`, `POST /v1/approvals/{id}/reject`. 실행: `PYTHONPATH=src uv run python -m server --config <설정 JSON>` (`src/server/config.py`의 예).
+
+(2026-12-29) `GET /v1/config`가 더해졌고, `/health`와 보고용 API가 아닌 엔드포인트에는 키가 필요하다. 서버를 띄우기 전에 환경 변수 `TCG_AGENT_KEY`(판정 요청)와 `TCG_OPERATOR_KEY`(기록 조회, 승인)를 서로 다른 값으로 정한다. 키는 `python -c "import secrets; print(secrets.token_urlsafe(32))"`로 하나씩 만든다. 이 키는 모델 키(`ANTHROPIC_API_KEY`)와 다른 것이고, 가드 서버는 모델 키를 쓰지 않는다. 키의 값은 설정 파일, 문서, 커밋에 적지 않는다. 서버는 `.env`를 읽지 않는다.
 
 ## 9. 알려진 한계
 

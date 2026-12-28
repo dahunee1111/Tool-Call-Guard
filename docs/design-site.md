@@ -198,6 +198,50 @@ snapshot (공개 사이트, GitHub Pages)
 - 사용자 이름은 실행할 때 운영체제에서 읽어 낱말 단위로 찾는다. 이름이 대화의 일반 낱말 일부와 겹칠 수 있기 때문이다. 이름 자체는 코드에 쓰지 않는다. CI에서는 그 이름을 알 수 없으므로 홈 폴더와 드라이브 경로의 무늬도 함께 찾는다.
 - 지금 `results/`의 커밋된 파일에는 절대 경로가 없다 (2026-12-27 확인).
 
+### 결정 10 보충: 키, 바인드, CORS (2026-12-29)
+
+키를 둘로 나눈 이유는 에이전트가 자기 호출을 스스로 승인하지 못하게 하는 것이다. 코드는 `src/server/auth.py`(키)와 `src/server/config.py`(바인드, CORS 출처)에 있다.
+
+**키**
+
+- 환경 변수는 `TCG_AGENT_KEY`와 `TCG_OPERATOR_KEY`다. `server/__main__.py`만 읽는다. 설정 파일에는 키 항목이 없고, 서버는 `.env`를 읽지 않는다.
+- 변수가 있으면 시작할 때 검사한다. 비어 있거나, 32자보다 짧거나, 눈에 보이는 ASCII(0x21-0x7E)가 아닌 글자가 있거나, 두 키가 같으면 시작하지 않는다. 오류 글에는 변수 이름과 이유만 쓴다.
+- **키 없이 여는 모드는 없다.** 키가 설정돼 있지 않으면 그 키가 필요한 엔드포인트는 늘 막힌다.
+- 서버는 키의 원문을 들고 있지 않는다. SHA-256 다이제스트로 바꿔 두고, 받은 키도 다이제스트로 바꿔 `hmac.compare_digest`로 비교한다. 하나가 맞아도 설정된 키 모두와 비교한다.
+
+**요청**
+
+헤더는 `Authorization: Bearer <키>` 하나다. 쿼리, 쿠키, 본문으로는 받지 않는다. 헤더가 두 개이면 거부한다.
+
+| 엔드포인트 | 키 |
+| --- | --- |
+| `GET /health`, `GET /v1/report/...` 7개 | 없음 |
+| `GET /docs`, `/docs/oauth2-redirect`, `/redoc`, `/openapi.json` | 없음 (API의 모양만 보인다) |
+| `POST /v1/check` | agent |
+| `GET /v1/approvals/{approval_id}` | agent 또는 operator |
+| `GET /v1/decisions`, `GET /v1/decisions/{decision_id}`, `GET /v1/approvals`, `POST /v1/approvals/{approval_id}/approve`, `POST /v1/approvals/{approval_id}/reject`, `GET /v1/config` | operator |
+
+- 401: 헤더가 없거나, Bearer가 아니거나, 비었거나, 설정된 어느 키와도 맞지 않는다. `WWW-Authenticate: Bearer`가 붙는다. 글은 하나라서 키가 없는 것과 틀린 것이 구별되지 않는다.
+- 403: 설정된 키와 맞지만 그 엔드포인트에 허용된 종류가 아니다.
+- **본문을 읽기 전에 확인한다.** FastAPI의 의존성(`Depends`)만 쓰면 깨진 JSON이 키 확인보다 먼저 422가 된다. 그래서 `APIRoute`를 상속해 처리기를 감싸고(`keyed_router`), 키의 종류마다 라우터를 하나씩 둔다. 엔드포인트가 어느 라우터에 붙었는지가 곧 허용하는 키다.
+- `tests/test_auth.py`가 같은 표를 들고 있고, 앱의 모든 경로가 표에 있는지 본다. 새 엔드포인트를 표에 적지 않으면 실패한다.
+
+**바인드.** 루프백(`127.0.0.0/8`, `::1`, `localhost`)이 아닌 주소에 묶으려면 두 키가 모두 있어야 한다. 없으면 시작하지 않고 없는 변수의 이름을 적는다. 루프백이면 키가 없어도 뜨지만 쓸 수 있는 것은 `/health`와 보고용 API뿐이다. 시작할 때 주소, 키가 설정됐는지, 보고용 API, CORS 출처를 한 줄로 남긴다.
+
+**CORS.** 설정 항목 `cors_origins`에 출처를 정확히 적는다 (`http(s)://호스트[:포트]`, 소문자). 경로, 끝의 `/`, `*`가 있으면 시작하지 않는다. 비어 있으면 CORS 헤더가 없다. 메서드는 GET과 POST, 헤더는 `Authorization`과 `Content-Type`이고 쿠키는 허용하지 않는다. 허용한 출처에는 401과 403에도 헤더가 붙어 운영 화면이 상태를 읽을 수 있다.
+
+**보고용 API 끄기.** 설정의 `results_dir`이 `null`이면 보고용 API 없이 뜨고 `/v1/report/...`는 404다. 항목이 없으면 저장소의 `results/`를 읽는다.
+
+**키가 막는 것과 막지 못하는 것**
+
+| 막는 것 | 막지 못하는 것 |
+| --- | --- |
+| agent 키를 가진 에이전트가 자기 호출을 승인하는 것 | 에이전트가 operator 키를 볼 수 있는 곳에서 도는 것. 두 키를 같은 환경에 두면 나눈 뜻이 없다 |
+| 키가 없는 사람이 판정 기록(개인정보가 든 인자)을 보는 것 | 같은 컴퓨터에서 SQLite 파일이나 환경 변수를 직접 읽는 것 |
+| 다른 출처의 웹 페이지가 브라우저로 응답을 읽는 것 | operator 키를 함께 쓰는 사람 가운데 누가 승인했는지 아는 것 |
+
+남는 한계는 `docs/limitations.md` 6절에 있다.
+
 ### 결정 11 보충: 승인 대기의 방식
 
 **한 호출의 흐름**
@@ -494,8 +538,8 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 
 **운영 API의 변경**
 
-- 키 확인을 더한다. 키가 없거나 틀리면 401, 다른 종류의 키면 403이다.
-- `GET /health`는 `{ status: "ok" }`만 돌려준다. 지금의 설정 내용은 operator 키가 필요한 `GET /v1/config`로 옮긴다.
+- 키를 확인한다. 키가 없거나 틀리면 401, 다른 종류의 키면 403이다. 엔드포인트마다의 키는 결정 10 보충의 표에 있다 (PR 3에서 만들었다).
+- `GET /health`는 `{ status: "ok" }`만 돌려준다. 설정 내용은 operator 키가 필요한 `GET /v1/config`로 옮겼다. 모양은 `{ status: "ok", gates: list[str], gate_set_fingerprint: str, state_failure_policy: str, mode: str, feedback_level: str, on_gate_error: str, on_undecidable: str, approval_tools: list[str], on_unknown_tool: str, source: str, our_commit: str | null, report: bool, cors_origins: list[str], keys: { agent: bool, operator: bool } }`이고, `keys`는 설정됐는지만 알린다.
 - `GET /v1/approvals`는 `{ now: str, items: list[Approval] }`다. 항목에 `expires_at`, `recheck_decision_id`, `gates`(판정 불가 게이트와 이유, 있으면 한국어 이유)가 더해진다.
 - `GET /v1/approvals/{approval_id}`는 agent 키로도 볼 수 있다.
 - `GET /v1/activity` (operator 키, 새로 만든다): `events`의 최근 N개를 순서대로 준다. `{ items: list[{ seq: int, kind: "decision" | "unknown_tool" | "guard_error", tool: str, arguments: dict, verdict: str, gates: list[{ gate_id: str, outcome: str }], outcome: str | null, recorded_at: str }] }`. 재판정은 따로 한 줄로 보여 주지 않고 원래 호출의 `outcome`에 담는다.
@@ -527,7 +571,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 1 | 결과 원본: `results/curated/`를 만드는 스크립트, 배선 확인 4개의 요약(`results/checks/`), `results/excerpts/` 발췌 2개, `.gitattributes` | - | 다시 만들면 같은 바이트, 문서 표와 같음, 발췌의 sha256과 시행 내용, 배선 확인 요약을 결과표가 거부함, 22개 실행의 합, 내장 에이전트와 기준선의 회차별 통과 수 | 12/30 |
 | 2 | 보고용 API와 응답 모델 | 1 | 결정 16 (가), OpenAPI에 응답 모양이 있음, 단계 목록(차단이 있는 시행과 없는 시행), 접힌 구간의 규칙, 한국어 문장의 자리가 모두 채워짐, 없는 시행 404 | 12/30-12/31 |
 | 2b | 시안 v3, 접힌 구간의 경계, 시행 응답 보강 (질문 18) | 2 | 302개 시행에서 호출과 결과를 가르는 경계가 0, 실행의 모드가 조건 표와 판정 기록과 같음, 판정 불가 이유의 한국어가 빠짐없이 있음, 실패 유형의 이름, 결과에 기댄 문장 다섯 | 12/29-12/30 |
-| 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패 | 12/31 |
+| 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패. 앱의 모든 경로가 키의 표에 있음. 깨진 본문도 키가 없으면 401. CORS 출처. 보고용 응답의 바이트가 그대로 | 12/29-12/30 |
 | 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부, 섞인 기록의 순서 | 1/1 |
 | 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 1/1-1/2 |
 | 6 | `src/airline_demo/`: upstream과 시연 클라이언트 | 5 | 도구 목록 14개, 시연 순서 다섯 단계를 stdio로 끝까지(승인 대기 2건이 동시에 있음), 모델 호출 0 | 1/2 |
