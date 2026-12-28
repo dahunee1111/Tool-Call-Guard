@@ -297,8 +297,7 @@ snapshot (공개 사이트, GitHub Pages)
 | --- | --- | --- | --- |
 | upstream에 보내는 호출 (허용, 기록 모드, 전달하게 둔 모르는 도구나 게이트 오류) | proxy | 비움 | 답이 오면 `executed`, 답이 `is_error`이면 `upstream_error`. upstream 호출이 예외로 끝나면 비워 둔다 |
 | upstream에 보내지 않는 호출 (차단, 막은 모르는 도구, 막은 게이트 오류) | proxy | `not_executed` | 없음 |
-| 승인 필요 (PR 5 전까지 대기열에 올리지 않고 돌려보낸다) | proxy | `not_executed` | 없음 |
-| 승인 필요 (프록시가 기다릴 때. 저장소에만 있고 PR 5가 쓴다) | proxy | `waiting` | 거절 `rejected`, 만료 `expired`. 승인하면 `waiting`인 채로 프록시가 `executed`, `upstream_error`, `recheck_blocked` 가운데 하나를 적는다 |
+| 승인 필요 (PR 5부터 프록시가 기다린다. 그 전에는 대기열에 올리지 않고 `not_executed`로 돌려보냈다) | proxy | `waiting` | 거절 `rejected`, 만료 `expired`. 승인하면 `waiting`인 채로 프록시가 `executed`, `upstream_error`, `recheck_blocked` 가운데 하나를 적는다 |
 | 승인 필요가 아닌 모든 것 | caller | 비움 | 없음 |
 | 승인 필요 | caller | `waiting` | 거절 `rejected`, 만료 `expired`, 승인하면 비움 |
 
@@ -313,6 +312,49 @@ snapshot (공개 사이트, GitHub Pages)
 - 승인됐는데 만료 시각이 지나도록 `waiting`이면 비운다 (프록시가 죽었을 수 있다). 결과가 뒤늦게 오면 받는다.
 - 만료된 항목의 `decided_at`은 만료로 바꾼 시각이고 `decided_by`는 비어 있다.
 - `/v1/check`가 만드는 항목의 수명은 서버 설정 `approval_timeout`(초, 기본 50, 1 이상 3600 이하)이다.
+
+**구현하며 정한 것 (PR 5, 2026-12-29)**
+
+프록시가 승인을 기다리고 다시 판정한다. 코드는 `src/proxy/proxy.py`다. 저장소의 규칙은 바꾸지 않았다.
+
+*승인 뒤의 재판정.*
+
+| 다시 판정한 결과 | 하는 일 | outcome |
+| --- | --- | --- |
+| 허용 | 실행한다 | `executed` 또는 `upstream_error` |
+| 승인 필요이고, 승인 이유와 판정 불가가 모두 처음 판정의 것에 들어 있다 | 실행한다 | `executed` 또는 `upstream_error` |
+| 승인 필요인데 새 승인 이유나 새 판정 불가가 있다 | 실행하지 않는다 | `recheck_blocked` |
+| 차단 | 실행하지 않고 보통의 차단과 같은 글을 준다 | `recheck_blocked` |
+| 판정이 끝나지 못했다 (게이트 오류, 판정 시간 초과) | 실행하지 않는다. `on_gate_error`가 `fail_open`이어도 그렇다 | `recheck_blocked` |
+
+- 판정 불가는 (게이트 ID, 이유)의 쌍으로 비교한다. 같은 게이트라도 이유가 다르면 사람이 보지 못한 상황이다.
+- 판정이 끝나지 못하면 재판정 기록이 없다. 대신 게이트 오류로 한 줄을 남긴다. `fail_open`이어도 판정을 "차단", 처리 결과를 "실행하지 않음"으로 남긴다. 실제로 막았기 때문이다. 그래서 최근 판정에 줄이 둘 보인다 (기다리던 호출과 게이트 오류).
+- upstream 호출이 예외로 끝나면 처리 결과를 적지 않는다. 저장소가 만료 시각 뒤에 비운다.
+
+*기다리는 방법.*
+
+- 승인 항목을 설정한 간격으로 읽는다. 만료는 저장소가 정하고, 프록시는 읽은 상태만 따른다. 프록시의 시계는 저장소를 읽지 못할 때 언제 그만둘지에만 쓴다.
+- **이벤트 루프에서 SQLite를 부르지 않는다.** 잠드는 것만 이벤트 루프에서 하고, 저장소는 모두 작업 스레드에서 부른다 (`GuardProxy._store`). 다른 프로세스가 쓰는 동안 최대 5초를 기다릴 수 있기 때문이다. 시작한 저장소 호출은 요청이 취소돼도 끝까지 한다. 스레드 한도는 판정과 따로 둔다.
+- 읽기 호출은 남길 것이 없으므로 저장소를 부르지 않는다. 저장소가 느려도 읽기는 늦어지지 않는다.
+
+*기다리던 쪽이 끊겼을 때.*
+
+- 요청이 취소되면 승인 항목을 바로 만료시키고 upstream에 보내지 않는다. 이미 정해진 항목이면 그대로 둔다.
+- stdio에서 끊김은 두 가지로 온다. 클라이언트의 제한 시간이면 `notifications/cancelled`가 오고, 클라이언트가 끝나면 알림 없이 표준 입력이 닫힌다. MCP 파이썬 SDK 2.3.0의 서버는 두 경우 모두 처리 중인 요청을 취소한다. 실제 프로세스로 확인했다. 표준 입력이 닫힌 뒤 만료까지 0.01초, 프로세스가 끝나기까지 0.3초였다 (Windows).
+- 같은 SDK의 클라이언트는 표준 입력을 닫고 2초 뒤에 프로세스를 강제로 끝낸다. 만료가 그 안에 끝나야 한다.
+
+*에이전트에게 보내는 글.* 게이트, 승인자의 이름, 메모는 넣지 않는다. 재판정이 차단이면 그 차단의 글을, 판정이 끝나지 못하면 보통의 게이트 오류와 같은 글을 쓴다.
+
+| 경우 | 글 |
+| --- | --- |
+| 거절 | This tool call required human approval, and the request was rejected. It was not executed. |
+| 만료 | This tool call required human approval, and no decision was made in time. It was not executed. |
+| 상황이 바뀜 | This tool call was approved, but the situation changed before it could run, so the approval no longer applies. It was not executed. |
+| 결과를 읽지 못함 | This tool call required human approval, but the decision could not be read. It was not executed. |
+
+*설정.* `approval_timeout`(초, 기본 50, 1 이상 3600 이하)과 `approval_poll_interval`(초, 기본 0.5, 0보다 크고 `approval_timeout`보다 작다).
+
+*시작과 끝.* 프록시도 시작하지 못하면 이유 한 줄을 표준 오류에 쓰고 코드 1로 끝난다. 서버는 멈출 때 저장소를 닫는다. uvicorn은 멈춘 뒤 받은 신호를 다시 일으켜 프로세스를 끝내므로, 앱의 종료 단계에서 닫는다.
 
 ### 결정 12 보충: 시연 순서
 
@@ -614,7 +656,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 2b | 시안 v3, 접힌 구간의 경계, 시행 응답 보강 (질문 18) | 2 | 302개 시행에서 호출과 결과를 가르는 경계가 0, 실행의 모드가 조건 표와 판정 기록과 같음, 판정 불가 이유의 한국어가 빠짐없이 있음, 실패 유형의 이름, 결과에 기댄 문장 다섯 | 12/29-12/30 |
 | 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패. 앱의 모든 경로가 키의 표에 있음. 깨진 본문도 키가 없으면 401. CORS 출처. 보고용 응답의 바이트가 그대로 | 12/29-12/30 |
 | 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부(파일이 그대로임), 섞인 기록의 순서, 처리 결과의 표, 끝난 결과를 다시 쓰지 못함 | 12/29-12/30 |
-| 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 1/1-1/2 |
+| 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 12/29-1/2 |
 | 6 | `src/airline_demo/`: upstream과 시연 클라이언트 | 5 | 도구 목록 14개, 시연 순서 다섯 단계를 stdio로 끝까지(승인 대기 2건이 동시에 있음), 모델 호출 0 | 1/2 |
 | 7 | 스냅숏 명령 | 2 | Windows와 Linux에서 sha256 목록과 같음 (`tests` 워크플로), 경로와 이름과 환경 변수 검사가 실제로 잡음 | 1/2 |
 | 8 | `web/` 뼈대: 라우터, 데이터 계층, API 타입, 글꼴, `web` 워크플로, 수동 실행만 되는 `pages` 워크플로 | 7 | 타입이 OpenAPI와 같음, snapshot과 live 구현이 같은 결과, 외부 주소로 나가는 요청이 없음. 글꼴 크기를 재어 보고 | 1/3 |

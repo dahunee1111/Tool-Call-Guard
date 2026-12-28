@@ -13,7 +13,7 @@ on_call_tool과 upstream Client는 비동기다. 이벤트 루프 스레드에�
 - 읽기마다 (read_timeout): 넘기면 TimeoutError → ToolBackedAirlineState가 StateUnavailable로 바꾼다 → 판정 불가.
 - 판정 전체 (check_timeout): 넘기면 판정 서비스의 오류 응답(on_gate_error, 기본 막음). 작업 스레드는 취소할 수
   없으므로 abandon_on_cancel로 버린다. 버린 스레드가 나중에 끝내도 그 결과는 아무 데도 가지 않는다
-  (기록은 이벤트 루프 쪽에서 run_check의 반환값으로만 쓴다).
+  (기록은 run_check의 반환값으로만 쓴다).
 """
 
 from __future__ import annotations

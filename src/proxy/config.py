@@ -6,10 +6,14 @@
   "db_path": "proxy.sqlite3",
   "upstream": {"command": "python", "args": ["-m", "my_airline_mcp_server"]},
   "read_timeout": 5, "check_timeout": 15,
+  "approval_timeout": 50, "approval_poll_interval": 0.5,
   "mode": "enforce", "feedback_level": "with_hint",
   "on_gate_error": "fail_closed", "on_undecidable": "allow", "approval_tools": [],
   "on_unknown_tool": "block"
 }
+
+approval_timeout: 사람의 승인을 기다리는 시간(초). 1 이상 3600 이하. 에이전트 쪽 클라이언트의 제한 시간보다 짧게 둔다.
+approval_poll_interval: 그동안 승인 항목을 읽는 간격(초). 0보다 크고 approval_timeout보다 작다.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from proxy.proxy import ProxyConfig
 from tool_call_guard.service import SERVICE_CONFIG_KEYS, ServiceConfig
 
 SERVICE_KEYS = SERVICE_CONFIG_KEYS
-PROXY_KEYS = ("run_name", "session_id", "read_timeout", "check_timeout")
+PROXY_KEYS = ("run_name", "session_id", "read_timeout", "check_timeout", "approval_timeout", "approval_poll_interval")
 UPSTREAM_KEYS = ("command", "args", "env", "cwd")
 
 
@@ -40,7 +44,12 @@ class ProxySettings:
 
 
 def load_settings(path: Path) -> ProxySettings:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ProxyConfigError(f"설정을 읽을 수 없다: {e}") from e
+    if not isinstance(data, dict):
+        raise ProxyConfigError("설정은 JSON 객체여야 한다")
     unknown = sorted(set(data) - {*SERVICE_KEYS, *PROXY_KEYS, "upstream", "db_path"})
     if unknown:
         raise ProxyConfigError(f"모르는 설정 항목: {unknown}")

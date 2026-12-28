@@ -44,8 +44,12 @@ def start(argv: list[str] | None = None) -> None:
         raise ServerConfigError(f"state_snapshot을 읽을 수 없다: {e}") from e
     service = build_airline_service(SnapshotToolCaller(db), settings.service, our_commit=repo_commit())
     report = None if settings.results_dir is None else build_report(settings.results_dir, airline_gate_infos())
-    app = create_app(service, Store(settings.db_path), report, keys=keys, cors_origins=settings.cors_origins,
+    store = Store(settings.db_path)
+    app = create_app(service, store, report, keys=keys, cors_origins=settings.cors_origins,
                      approval_timeout=settings.approval_timeout)
+    # 닫아야 -wal 파일이 본 파일에 합쳐진다. uvicorn은 멈춘 뒤 받은 신호를 다시 일으켜 프로세스를 끝내므로,
+    # uvicorn.run 뒤에 적은 코드는 돌지 않을 수 있다. 요청이 모두 끝난 뒤에 불리는 종료 단계에서 닫는다
+    app.router.add_event_handler("shutdown", store.close)
     print(f"가드 서버: {settings.host}:{settings.port}, {keys!r}, 보고용 API {'있음' if report else '없음'}, "
           f"CORS 출처 {list(settings.cors_origins)}", flush=True)
     uvicorn.run(app, host=settings.host, port=settings.port, server_header=False)
