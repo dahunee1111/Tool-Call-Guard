@@ -219,7 +219,7 @@ snapshot (공개 사이트, GitHub Pages)
 | `GET /docs`, `/docs/oauth2-redirect`, `/redoc`, `/openapi.json` | 없음 (API의 모양만 보인다) |
 | `POST /v1/check` | agent |
 | `GET /v1/approvals/{approval_id}` | agent 또는 operator |
-| `GET /v1/decisions`, `GET /v1/decisions/{decision_id}`, `GET /v1/approvals`, `POST /v1/approvals/{approval_id}/approve`, `POST /v1/approvals/{approval_id}/reject`, `GET /v1/config` | operator |
+| `GET /v1/decisions`, `GET /v1/decisions/{decision_id}`, `GET /v1/approvals`, `POST /v1/approvals/{approval_id}/approve`, `POST /v1/approvals/{approval_id}/reject`, `GET /v1/config`, `GET /v1/activity` | operator |
 
 - 401: 헤더가 없거나, Bearer가 아니거나, 비었거나, 설정된 어느 키와도 맞지 않는다. `WWW-Authenticate: Bearer`가 붙는다. 글은 하나라서 키가 없는 것과 틀린 것이 구별되지 않는다.
 - 403: 설정된 키와 맞지만 그 엔드포인트에 허용된 종류가 아니다.
@@ -273,6 +273,46 @@ snapshot (공개 사이트, GitHub Pages)
 - 이 경우를 지키는 테스트를 더한다. 프로세스 둘이 동시에 쓰고, 한쪽이 승인하면 다른 쪽이 본다.
 
 **기다리는 시간의 기본값은 50초**를 제안한다. MCP TypeScript SDK의 기본 요청 제한 시간이 60초다 (`DEFAULT_REQUEST_TIMEOUT_MSEC`, 2026-12-27에 저장소의 main에서 확인). 우리가 쓰는 파이썬 SDK 2.3.0은 기본 제한이 없다. 시연에서는 설정으로 5분까지 늘린다.
+
+**구현하며 정한 것 (PR 4, 2026-12-29)**
+
+이 PR은 기록하는 쪽만 했다. 프록시가 기다리고 다시 판정하는 것은 PR 5다. 코드는 `src/server/store.py`다.
+
+*파일을 여는 규칙.* 쓰기 전에 읽기 전용으로 열어 `application_id`, `user_version`, 표를 본다. 그냥 열었다 닫으면 SQLite가 남아 있던 WAL을 합치면서 남의 파일을 바꿀 수 있기 때문이다. 거부한 파일은 바뀌지 않는다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| 없거나, 표가 없고 두 값이 모두 0 | 새 파일이다. 표를 만들고 `application_id`와 `user_version = 1`을 적는다. `BEGIN IMMEDIATE` 안에서 다시 확인하므로 두 프로세스가 동시에 열어도 된다 |
+| 우리 `application_id`이고 버전이 1 | 연다. `decisions` 표의 열이 판정 기록의 필드와 다르면 거부한다 |
+| 우리 `application_id`인데 버전이 다르거나, 뼈대의 파일(두 값이 0이고 `decisions`와 `approvals` 표가 있다) | 거부한다. 옮기지 않으므로 새 파일을 쓰라고 알린다 |
+| 그 밖의 조합, SQLite가 아닌 파일 | 거부한다 |
+
+*여러 프로세스.* 파일이면 WAL을 켜고 `busy_timeout`은 5초다. `synchronous`는 기본값(FULL)이다. **쓰기 트랜잭션은 모두 `BEGIN IMMEDIATE`로 시작한다.** WAL에서 읽은 뒤 쓰는 트랜잭션을 그냥 `BEGIN`으로 시작하면 `busy_timeout`이 듣지 않는다. 리뷰 환경이 프로세스 둘로 300번씩 해 보니 600번 가운데 325번이 바로 `database is locked`로 실패했고, `BEGIN IMMEDIATE`로는 600번 모두 성공했다. 시작하는 곳은 `Store._write()` 하나다. 시각은 잠금을 얻은 뒤에 읽는다. 기다리는 동안 만료 시각이 지난 승인을 받지 않기 위해서다.
+
+*시각.* UTC, ISO 8601, 밀리초, 끝은 `+00:00`이다. 길이가 늘 같아 글자열 비교가 시간 순서와 같다.
+
+*누가 실행하는가 (`executor`).* `events`의 줄마다 적는다. `proxy`는 프록시가 실행하고 결과를 적는 호출, `caller`는 HTTP로 판정만 받은 쪽이 스스로 실행하는 호출이다. 서버는 `caller`의 결과를 모른다.
+
+| 기록 | executor | 기록할 때 | 나중에 |
+| --- | --- | --- | --- |
+| upstream에 보내는 호출 (허용, 기록 모드, 전달하게 둔 모르는 도구나 게이트 오류) | proxy | 비움 | 답이 오면 `executed`, 답이 `is_error`이면 `upstream_error`. upstream 호출이 예외로 끝나면 비워 둔다 |
+| upstream에 보내지 않는 호출 (차단, 막은 모르는 도구, 막은 게이트 오류) | proxy | `not_executed` | 없음 |
+| 승인 필요 (PR 5 전까지 대기열에 올리지 않고 돌려보낸다) | proxy | `not_executed` | 없음 |
+| 승인 필요 (프록시가 기다릴 때. 저장소에만 있고 PR 5가 쓴다) | proxy | `waiting` | 거절 `rejected`, 만료 `expired`. 승인하면 `waiting`인 채로 프록시가 `executed`, `upstream_error`, `recheck_blocked` 가운데 하나를 적는다 |
+| 승인 필요가 아닌 모든 것 | caller | 비움 | 없음 |
+| 승인 필요 | caller | `waiting` | 거절 `rejected`, 만료 `expired`, 승인하면 비움 |
+
+- 호출 하나가 남기는 기록과 `events` 줄은 한 트랜잭션이다. 서버와 프록시가 `Store.record_call()` 하나를 쓴다. `events` 줄 없이 남는 것은 승인 뒤의 재판정 기록뿐이다.
+- 끝난 결과는 다시 쓰지 못한다. `waiting`에 실행 결과를 적으려면 승인 항목이 `approved`여야 한다. 승인 항목의 상태와 `outcome`은 같은 트랜잭션에서 바뀐다. 조건은 모두 SQL의 `WHERE`에 있다.
+- 프록시가 실행한 뒤에 결과를 적지 못하면 에이전트에게는 upstream의 답을 그대로 주고 `outcome`은 비워 둔다. 오류로 답하면 이미 실행된 쓰기를 다시 보낼 수 있다.
+
+*만료.*
+
+- 만료 시각과 같은 순간도 늦은 것이다. 지난 항목을 승인하거나 거절하려 하면 만료로 바꾸고 409다.
+- 저장소는 승인 항목과 최근 판정을 읽기 전에 지난 항목을 정리한다. 지난 것이 없으면 쓰지 않으므로 읽기가 다른 프로세스의 쓰기를 기다리지 않는다.
+- 승인됐는데 만료 시각이 지나도록 `waiting`이면 비운다 (프록시가 죽었을 수 있다). 결과가 뒤늦게 오면 받는다.
+- 만료된 항목의 `decided_at`은 만료로 바꾼 시각이고 `decided_by`는 비어 있다.
+- `/v1/check`가 만드는 항목의 수명은 서버 설정 `approval_timeout`(초, 기본 50, 1 이상 3600 이하)이다.
 
 ### 결정 12 보충: 시연 순서
 
@@ -539,10 +579,11 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 **운영 API의 변경**
 
 - 키를 확인한다. 키가 없거나 틀리면 401, 다른 종류의 키면 403이다. 엔드포인트마다의 키는 결정 10 보충의 표에 있다 (PR 3에서 만들었다).
-- `GET /health`는 `{ status: "ok" }`만 돌려준다. 설정 내용은 operator 키가 필요한 `GET /v1/config`로 옮겼다. 모양은 `{ status: "ok", gates: list[str], gate_set_fingerprint: str, state_failure_policy: str, mode: str, feedback_level: str, on_gate_error: str, on_undecidable: str, approval_tools: list[str], on_unknown_tool: str, source: str, our_commit: str | null, report: bool, cors_origins: list[str], keys: { agent: bool, operator: bool } }`이고, `keys`는 설정됐는지만 알린다.
-- `GET /v1/approvals`는 `{ now: str, items: list[Approval] }`다. 항목에 `expires_at`, `recheck_decision_id`, `gates`(판정 불가 게이트와 이유, 있으면 한국어 이유)가 더해진다.
+- `GET /health`는 `{ status: "ok" }`만 돌려준다. 설정 내용은 operator 키가 필요한 `GET /v1/config`로 옮겼다. 모양은 `{ status: "ok", gates: list[str], gate_set_fingerprint: str, state_failure_policy: str, mode: str, feedback_level: str, on_gate_error: str, on_undecidable: str, approval_tools: list[str], on_unknown_tool: str, source: str, our_commit: str | null, report: bool, cors_origins: list[str], approval_timeout: float, keys: { agent: bool, operator: bool } }`이고, `keys`는 설정됐는지만 알린다.
+- `POST /v1/check`의 응답에 `approval_expires_at: str | null`이 더해졌다 (승인 필요가 아니면 null).
+- `GET /v1/approvals`는 `{ now: str, items: list[Approval] }`다. `Approval`은 `{ approval_id: str, decision_id: int, status: "pending" | "approved" | "rejected" | "expired", reasons: list[str], requested_at: str, expires_at: str, decided_at: str | null, decided_by: str | null, note: str | null, recheck_decision_id: int | null, call: { name: str, arguments: dict, call_id: str | null, run_name: str, session_id: str }, gates: list[{ gate_id: str, undecidable_reason: str | null, undecidable_reason_ko: str | null }] }`다. `gates`는 판정 불가인 게이트이고, 한국어는 보고용 API와 같은 출처에서 온다. 보고용 API 없이 뜬 서버에서는 null이다. 승인 하나, 승인, 거절의 응답도 `Approval`이다.
 - `GET /v1/approvals/{approval_id}`는 agent 키로도 볼 수 있다.
-- `GET /v1/activity` (operator 키, 새로 만든다): `events`의 최근 N개를 순서대로 준다. `{ items: list[{ seq: int, kind: "decision" | "unknown_tool" | "guard_error", tool: str, arguments: dict, verdict: str, gates: list[{ gate_id: str, outcome: str }], outcome: str | null, recorded_at: str }] }`. 재판정은 따로 한 줄로 보여 주지 않고 원래 호출의 `outcome`에 담는다.
+- `GET /v1/activity` (operator 키, 새로 만든다): `events`의 최근 N개를 순서대로 준다. `{ items: list[{ seq: int, kind: "decision" | "unknown_tool" | "guard_error", tool: str, arguments: dict, verdict: str, gates: list[{ gate_id: str, outcome: str }], outcome: str | null, executor: "proxy" | "caller", approval_id: str | null, recorded_at: str }] }`. `limit`는 기본 50, 1 이상 200 이하다. 게이트 오류의 내용은 내보내지 않는다. 재판정은 따로 한 줄로 보여 주지 않고 원래 호출의 `outcome`에 담는다.
 - 운영 화면의 알림과 "처리" 칸의 글은 `docs/design-reference/README.md`의 표를 따른다.
 - 승인 대기와 최근 판정은 2초마다 다시 읽는다.
 - 승인이나 거절 요청이 409나 404이면 목록을 새로 읽는다.
@@ -572,7 +613,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 2 | 보고용 API와 응답 모델 | 1 | 결정 16 (가), OpenAPI에 응답 모양이 있음, 단계 목록(차단이 있는 시행과 없는 시행), 접힌 구간의 규칙, 한국어 문장의 자리가 모두 채워짐, 없는 시행 404 | 12/30-12/31 |
 | 2b | 시안 v3, 접힌 구간의 경계, 시행 응답 보강 (질문 18) | 2 | 302개 시행에서 호출과 결과를 가르는 경계가 0, 실행의 모드가 조건 표와 판정 기록과 같음, 판정 불가 이유의 한국어가 빠짐없이 있음, 실패 유형의 이름, 결과에 기댄 문장 다섯 | 12/29-12/30 |
 | 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패. 앱의 모든 경로가 키의 표에 있음. 깨진 본문도 키가 없으면 401. CORS 출처. 보고용 응답의 바이트가 그대로 | 12/29-12/30 |
-| 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부, 섞인 기록의 순서 | 1/1 |
+| 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부(파일이 그대로임), 섞인 기록의 순서, 처리 결과의 표, 끝난 결과를 다시 쓰지 못함 | 12/29-12/30 |
 | 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 1/1-1/2 |
 | 6 | `src/airline_demo/`: upstream과 시연 클라이언트 | 5 | 도구 목록 14개, 시연 순서 다섯 단계를 stdio로 끝까지(승인 대기 2건이 동시에 있음), 모델 호출 0 | 1/2 |
 | 7 | 스냅숏 명령 | 2 | Windows와 Linux에서 sha256 목록과 같음 (`tests` 워크플로), 경로와 이름과 환경 변수 검사가 실제로 잡음 | 1/2 |

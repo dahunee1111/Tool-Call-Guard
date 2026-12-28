@@ -592,8 +592,8 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 | 동작 설정 | 모드, 응답 수준(C/D/E), `on_gate_error`, `on_undecidable`, 승인 도구 목록은 **운영자 설정**이다. 검사를 받는 쪽이 가드의 동작을 고르면 안 되므로 `/v1/check` 요청은 `context`와 `call`만 받고, 모르는 항목은 422로 거부한다. 프록시도 시작할 때 설정으로 받는다. |
 | 상태 소스 | 주입받은 `call_tool`을 `ToolBackedAirlineState`에 넘긴다 (측정 루프와 같은 구현체). 뼈대는 `SnapshotToolCaller`(τ²-bench 항공 `db.json` 형식, 읽기 전용) 가짜이고, 실제 MCP 연결은 25-27일차. |
 | 기록 분리 | 서버·프록시 기록은 조건 `service`, 출처 `live` 또는 `replay`. 측정 기록은 출처 `measurement`, 조건 A-E. `RunContext`가 이 짝을 강제하고, 요약 코드(`eval.guard_stats`)는 측정 기록이 아니면 거부한다. |
-| 저장 | 표준 `sqlite3`. `decisions` 표의 열은 `DecisionRecord` 필드에서 만든다 (형식 하나). `approvals`(대기 → 승인/거절은 한 번만), `guard_errors`. 모델 메시지, 대화, 키는 저장하지 않는다. |
-| 승인 대기열 | 차단 모드에서, 허용 판정인데 (1) 승인 도구 목록에 있거나 (2) 판정 불가이고 `on_undecidable=needs_approval`이면 대기열로 간다. 막힌 호출은 대기열로 가지 않는다. 기록 모드는 실행에 끼어들지 않으므로 승인도 묻지 않는다. 시간 초과(expired)는 25-27일차. |
+| 저장 | 표준 `sqlite3`. `decisions` 표의 열은 `DecisionRecord` 필드에서 만든다 (형식 하나). `approvals`(대기 → 승인/거절은 한 번만), `guard_errors`. 모델 메시지, 대화, 키는 저장하지 않는다. (2026-12-29부터 형식 버전, WAL, `events` 표가 있고 쓰기는 한 트랜잭션이다. `docs/design-site.md` 결정 11 보충) |
+| 승인 대기열 | 차단 모드에서, 허용 판정인데 (1) 승인 도구 목록에 있거나 (2) 판정 불가이고 `on_undecidable=needs_approval`이면 대기열로 간다. 막힌 호출은 대기열로 가지 않는다. 기록 모드는 실행에 끼어들지 않으므로 승인도 묻지 않는다. 시간 초과(expired)는 25-27일차. (2026-12-29에 만료를 만들었다. 기본 50초. `docs/design-site.md` 결정 11 보충) |
 | 재생 | 기본은 기록 모드 재생(a): 기록된 호출을 모두 실행하고 막았을 것만 기록한다. 차단 모드 재생(b)은 25-27일차에 시간이 남으면 "diverged" 표시와 함께. 모델을 부르지 않는다. |
 | 바인드와 인증 | 인증이 없다. 기본 바인드는 `127.0.0.1`이고, 루프백이 아닌 주소는 `allow_non_loopback`을 켜야 한다 (`docs/limitations.md`). (2026-12-29부터 키 둘이다. `docs/design-site.md` 결정 10) |
 | 의존성 | `service` dependency group (fastapi, uvicorn, httpx, mcp==2.3.0). fastapi, uvicorn, httpx는 τ²-bench 고정 버전과 같다. mcp 추가로 `uv.lock`에 패키지 10개가 새로 생겼고, 기존 패키지 버전은 바뀌지 않았다. |
