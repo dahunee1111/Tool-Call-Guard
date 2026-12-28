@@ -19,13 +19,13 @@ import os
 from pathlib import Path
 
 
-def main(argv: list[str] | None = None) -> None:
+def start(argv: list[str] | None = None) -> None:
     import uvicorn
 
     from server.airline import airline_gate_infos
     from server.app import create_app
     from server.auth import Keys
-    from server.config import check_bind, load_settings
+    from server.config import ServerConfigError, check_bind, load_settings
     from server.report import build_report
     from server.store import Store
     from tool_call_guard.airline.service import SnapshotToolCaller, build_airline_service
@@ -38,13 +38,31 @@ def main(argv: list[str] | None = None) -> None:
     keys = Keys.from_env(os.environ)
     settings = load_settings(args.config)
     check_bind(settings.host, keys)
-    db = json.loads(settings.state_snapshot.read_text(encoding="utf-8"))
+    try:
+        db = json.loads(settings.state_snapshot.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ServerConfigError(f"state_snapshot을 읽을 수 없다: {e}") from e
     service = build_airline_service(SnapshotToolCaller(db), settings.service, our_commit=repo_commit())
     report = None if settings.results_dir is None else build_report(settings.results_dir, airline_gate_infos())
-    app = create_app(service, Store(settings.db_path), report, keys=keys, cors_origins=settings.cors_origins)
+    app = create_app(service, Store(settings.db_path), report, keys=keys, cors_origins=settings.cors_origins,
+                     approval_timeout=settings.approval_timeout)
     print(f"가드 서버: {settings.host}:{settings.port}, {keys!r}, 보고용 API {'있음' if report else '없음'}, "
           f"CORS 출처 {list(settings.cors_origins)}", flush=True)
-    uvicorn.run(app, host=settings.host, port=settings.port)
+    uvicorn.run(app, host=settings.host, port=settings.port, server_header=False)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """시작하지 못하면 이유 한 줄을 표준 오류에 쓰고 코드 1로 끝낸다. 우리가 낸 오류만 이렇게 하고, 버그는 traceback을 남긴다."""
+    from server.auth import KeyConfigError
+    from server.config import ServerConfigError
+    from server.report_files import ReportDataError
+    from server.store import StoreFileError
+    from tool_call_guard.service import ServiceConfigError
+
+    try:
+        start(argv)
+    except (KeyConfigError, ServerConfigError, ServiceConfigError, ReportDataError, StoreFileError) as e:
+        raise SystemExit("가드 서버를 시작하지 못했다: " + " ".join(str(e).split())) from None
 
 
 if __name__ == "__main__":

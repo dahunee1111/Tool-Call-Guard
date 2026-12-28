@@ -17,6 +17,8 @@ external/
 # 로컬 데이터
 *.db
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 *.log
 
 # IDE / OS

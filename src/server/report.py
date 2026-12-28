@@ -13,7 +13,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from fastapi import APIRouter, HTTPException
 
@@ -63,6 +63,7 @@ class Report:
     limits: m.LimitsOut
     runs: m.RunsOut
     trials: Mapping[tuple[str, str, str], m.TrialOut]  # (실행, 과제, 시행). 주소의 글자 그대로 찾는다
+    reason_ko: Callable[[str | None], str | None]  # 판정 불가 이유의 한국어 (gates_ko.json). 승인 대기 응답도 쓴다
 
 
 def build_report(results_dir: Path, gates: Sequence[GateInfo]) -> Report:
@@ -92,7 +93,8 @@ class _Builder:
     def build(self) -> Report:
         trials = self.trials()
         return Report(meta=self.meta(), overview=self.overview(), results=self.results(), gates=self.gates(),
-                      limits=self.limits(), runs=self.runs(trials), trials=trials)
+                      limits=self.limits(), runs=self.runs(trials), trials=trials,
+                      reason_ko=self.notes.korean)
 
     # ------------------------------------------------------------ 여러 화면이 같이 쓰는 것
 

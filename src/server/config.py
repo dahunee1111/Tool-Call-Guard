@@ -9,12 +9,14 @@
   "on_unknown_tool": "block",
   "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json",
   "results_dir": "results",
-  "cors_origins": ["http://localhost:5173"]
+  "cors_origins": ["http://localhost:5173"],
+  "approval_timeout": 50
 }
 
 state_snapshot: 뼈대의 가짜 상태 소스(τ²-bench 항공 db.json 형식, 읽기만 한다). 실제 MCP 연결은 25-27일차.
 results_dir: 보고용 API가 읽는 결과 폴더. 없으면 이 저장소의 results/, null이면 보고용 API 없이 뜬다.
 cors_origins: 브라우저에서 이 서버를 부를 수 있는 출처. 없으면 CORS 헤더를 붙이지 않는다.
+approval_timeout: /v1/check가 만드는 승인 항목이 만료될 때까지의 시간(초). 1 이상 3600 이하.
 키는 여기에 적지 않는다. 환경 변수로만 받는다 (server.auth).
 """
 
@@ -25,12 +27,13 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from server.auth import Keys
 from tool_call_guard.service import SERVICE_CONFIG_KEYS, ServiceConfig
 
 LOOPBACK_DEFAULT = "127.0.0.1"
+APPROVAL_TIMEOUT_DEFAULT = 50.0
 RESULTS_DEFAULT = Path(__file__).resolve().parents[2] / "results"
 # 브라우저가 보내는 출처의 모양: 방식, 소문자 호스트(또는 [IPv6]), 있으면 포트. 경로와 와일드카드는 없다
 ORIGIN = re.compile(r"https?://(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*|\[[0-9a-f:.]+\])(?::[0-9]{1,5})?")
@@ -49,12 +52,23 @@ class ServerSettings:
     db_path: str = "guard.sqlite3"
     results_dir: Path | None = RESULTS_DEFAULT
     cors_origins: tuple[str, ...] = ()
+    approval_timeout: float = APPROVAL_TIMEOUT_DEFAULT
     extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        for origin in self.cors_origins:
-            if not isinstance(origin, str) or not ORIGIN.fullmatch(origin):
-                raise ServerConfigError(f"cors_origins의 항목은 http(s)://호스트[:포트]여야 한다 (경로, 끝의 /, * 없음): {origin!r}")
+        check_cors_origins(self.cors_origins)
+        check_approval_timeout(self.approval_timeout)
+
+
+def check_cors_origins(origins: Sequence[Any]) -> None:
+    for origin in origins:
+        if not isinstance(origin, str) or not ORIGIN.fullmatch(origin):
+            raise ServerConfigError(f"cors_origins의 항목은 http(s)://호스트[:포트]여야 한다 (경로, 끝의 /, * 없음): {origin!r}")
+
+
+def check_approval_timeout(seconds: Any) -> None:
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 1 <= seconds <= 3600:
+        raise ServerConfigError(f"approval_timeout은 1 이상 3600 이하의 초여야 한다: {seconds!r}")
 
 
 def check_bind(host: str, keys: Keys) -> None:
@@ -76,8 +90,17 @@ SERVICE_KEYS = SERVICE_CONFIG_KEYS
 
 
 def load_settings(path: Path) -> ServerSettings:
+    try:
+        return _load(path)
+    except ServerConfigError:
+        raise
+    except (OSError, TypeError, ValueError) as e:
+        raise ServerConfigError(f"설정을 읽을 수 없다: {e}") from e
+
+
+def _load(path: Path) -> ServerSettings:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "results_dir", "cors_origins"})
+    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "results_dir", "cors_origins", "approval_timeout"})
     if unknown:
         raise ServerConfigError(f"모르는 설정 항목: {unknown}")
     if "state_snapshot" not in data:
@@ -95,4 +118,5 @@ def load_settings(path: Path) -> ServerSettings:
         db_path=data.get("db_path", "guard.sqlite3"),
         results_dir=None if results_dir is None else Path(results_dir),
         cors_origins=tuple(origins),
+        approval_timeout=data.get("approval_timeout", APPROVAL_TIMEOUT_DEFAULT),
     )

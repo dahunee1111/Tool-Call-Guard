@@ -28,10 +28,12 @@ def _text(text: str, *, error: bool = False) -> types.CallToolResult:
 
 
 class FakeAirlineUpstream:
-    def __init__(self, db: dict[str, Any], *, hang_reads: bool = False, read_errors: dict[str, str] | None = None):
+    def __init__(self, db: dict[str, Any], *, hang_reads: bool = False, read_errors: dict[str, str] | None = None,
+                 write_error: str | None = None):
         self.db = db
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.hang_reads = hang_reads
+        self.write_error = write_error  # 쓰기 도구가 돌려줄 is_error 본문
         self.read_errors = read_errors or {}  # 읽기 도구 이름 → 돌려줄 is_error 본문
 
     def writes(self) -> list[str]:
@@ -49,7 +51,7 @@ class FakeAirlineUpstream:
         args = dict(params.arguments or {})
         self.calls.append((params.name, args))
         if params.name in WRITE_TOOLS or params.name in UNKNOWN_TOOLS:
-            return _text(json.dumps({"ok": params.name}))
+            return _text(self.write_error, error=True) if self.write_error else _text(json.dumps({"ok": params.name}))
         if self.hang_reads:
             await anyio.sleep_forever()
         if params.name in self.read_errors:
@@ -99,12 +101,21 @@ class MemoryRecorder:
         self.decisions: list[tuple[Any, str]] = []
         self.errors: list[dict[str, Any]] = []
         self.unknown: list[dict[str, Any]] = []
+        self.results: list[tuple[int, str]] = []
+        self._seq = 0
 
-    def decision(self, record, verdict):
-        self.decisions.append((record, verdict))
+    def record(self, call, context, outcome, config):
+        entry = {"tool_name": call.name, "verdict": outcome.verdict.value}
+        if outcome.record is not None:
+            self.decisions.append((outcome.record, outcome.verdict.value))
+        elif outcome.guard_error is not None:
+            self.errors.append({**entry, "error": outcome.guard_error})
+        elif outcome.unknown_tool:
+            self.unknown.append(entry)
+        else:
+            return None
+        self._seq += 1
+        return self._seq
 
-    def guard_error(self, entry):
-        self.errors.append(entry)
-
-    def unknown_tool(self, entry):
-        self.unknown.append(entry)
+    def result(self, seq, result):
+        self.results.append((seq, result))

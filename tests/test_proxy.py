@@ -19,10 +19,10 @@ from proxy.airline_upstream import UpstreamResultError, interpret
 from proxy.bridge import sync_caller
 from proxy.config import ProxyConfigError, load_settings
 from proxy.airline import build_airline_proxy
-from proxy.proxy import APPROVAL_UNAVAILABLE_TEXT, ProxyConfig
+from proxy.proxy import APPROVAL_UNAVAILABLE_TEXT, ProxyConfig, StoreRecorder
 from server.store import Store
 from tests.proxy_helpers import FakeAirlineUpstream, MemoryRecorder, SleepGate
-from tests.service_helpers import BASIC_ECONOMY_RES, BUSINESS_RES, ECONOMY_RES, Exploding, NoBasicEconomyCancel, load_db
+from tests.service_helpers import BASIC_ECONOMY_RES, BUSINESS_RES, ECONOMY_RES, Exploding, NoBasicEconomyCancel, assert_consistent, load_db
 from tool_call_guard.airline.tool_backed import NotFound, ToolBackedAirlineState
 from tool_call_guard.core import StateUnavailable
 from tool_call_guard.service import GUARD_ERROR_TEXT, ServiceConfig
@@ -31,17 +31,17 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 10  # 어떤 테스트도 이 시간 안에 끝나야 한다 (멈춤 방지)
 
 
-def run_proxy(scenario, *, upstream=None, gates=None, read_timeout=0.5, check_timeout=3.0, **service_cfg):
+def run_proxy(scenario, *, upstream=None, gates=None, recorder=None, wrap=lambda client: client, read_timeout=0.5, check_timeout=3.0, **service_cfg):
     """프록시를 띄우고 scenario(client)를 돌린다. (결과, upstream, recorder)를 돌려준다."""
     up = upstream or FakeAirlineUpstream(load_db())
-    rec = MemoryRecorder()
+    rec = recorder or MemoryRecorder()
     gates = (NoBasicEconomyCancel(), Exploding()) if gates is None else gates
 
     async def main():
         with anyio.fail_after(LIMIT):
             async with Client(up.server()) as up_client:
                 proxy = build_airline_proxy(
-                    up_client, ServiceConfig(**service_cfg),
+                    wrap(up_client), ServiceConfig(**service_cfg),
                     ProxyConfig("proxy_test", "sess-1", read_timeout=read_timeout, check_timeout=check_timeout),
                     rec, gates=gates,
                 )
@@ -143,6 +143,71 @@ def test_unknown_tool_forward_setting_reaches_upstream_and_is_logged():
     result, up, rec = run_proxy(call("delete_user_account", user_id="u_1"), on_unknown_tool="forward")
     assert not result.is_error and up.writes() == ["delete_user_account"]
     assert rec.unknown[0]["verdict"] == "allow" and rec.decisions == []
+
+
+# ---------------------------------------------------------------- 처리 결과 (docs/design-site.md 결정 11 보충의 표, 프록시 줄)
+
+
+class BrokenPipe:
+    """쓰기를 보내다가 연결이 끊긴 upstream 흉내: 실행됐는지 알 수 없다."""
+
+    def __init__(self, client):
+        self.client = client
+
+    async def call_tool(self, name, arguments):
+        if name == "cancel_reservation":
+            raise ConnectionError("lost")
+        return await self.client.call_tool(name, arguments)
+
+
+CANCEL, BAGGAGE, UNKNOWN = "cancel_reservation", "update_reservation_baggages", "delete_user_account"
+
+
+@pytest.mark.parametrize(("tool", "rid", "cfg", "up", "kind", "verdict", "outcome"), [
+    (CANCEL, ECONOMY_RES, {}, {}, "decision", "allow", "executed"),
+    (CANCEL, ECONOMY_RES, {}, {"write_error": "Error: no"}, "decision", "allow", "upstream_error"),
+    (CANCEL, BASIC_ECONOMY_RES, {"mode": "record"}, {}, "decision", "allow", "executed"),
+    (UNKNOWN, ECONOMY_RES, {"on_unknown_tool": "forward"}, {}, "unknown_tool", "allow", "executed"),
+    (BAGGAGE, ECONOMY_RES, {"on_gate_error": "fail_open"}, {}, "guard_error", "allow", "executed"),
+    (CANCEL, BASIC_ECONOMY_RES, {}, {}, "decision", "block", "not_executed"),
+    (UNKNOWN, ECONOMY_RES, {}, {}, "unknown_tool", "block", "not_executed"),
+    (BAGGAGE, ECONOMY_RES, {}, {}, "guard_error", "block", "not_executed"),
+    (CANCEL, ECONOMY_RES, {"approval_tools": {CANCEL}}, {}, "decision", "needs_approval", "not_executed"),
+])
+def test_outcome_of_every_proxied_call(tool, rid, cfg, up, kind, verdict, outcome):
+    store = Store()
+    _, upstream, _ = run_proxy(call(tool, reservation_id=rid), upstream=FakeAirlineUpstream(load_db(), **up), recorder=StoreRecorder(store), **cfg)
+    [event] = store.list_activity(10)
+    assert (event["kind"], event["verdict"], event["outcome"], event["executor"]) == (kind, verdict, outcome, "proxy")
+    assert upstream.writes() == ([] if outcome == "not_executed" else [tool])
+    assert store.list_approvals() == []  # 프록시의 승인 대기는 아직 없다
+    assert_consistent(store)
+
+
+def test_outcome_is_unknown_when_the_upstream_call_fails():
+    store = Store()
+
+    async def scenario(client):
+        with pytest.raises(Exception):
+            result = await client.call_tool(CANCEL, {"reservation_id": ECONOMY_RES})
+            raise AssertionError(result) if not result.is_error else RuntimeError("오류로 답했다")
+
+    run_proxy(scenario, recorder=StoreRecorder(store), wrap=BrokenPipe)
+    [event] = store.list_activity(10)
+    assert (event["verdict"], event["outcome"]) == ("allow", None)
+
+
+def test_read_calls_leave_no_event_and_failed_result_record_keeps_the_answer(caplog):
+    class Forgetful(StoreRecorder):
+        def result(self, seq, result):
+            raise OSError("disk full")
+
+    store = Store()
+    run_proxy(call("get_reservation_details", reservation_id=ECONOMY_RES), recorder=StoreRecorder(store))
+    assert store.list_activity(10) == []
+    answer, up, _ = run_proxy(call(CANCEL, reservation_id=ECONOMY_RES), recorder=Forgetful(store))
+    assert not answer.is_error and up.writes() == [CANCEL]  # 실행된 쓰기를 실패로 알리면 에이전트가 다시 보낼 수 있다
+    assert store.list_activity(10)[0]["outcome"] is None and "처리 결과를 기록하지 못했다" in caplog.text
 
 
 # ---------------------------------------------------------------- 읽기 실패와 멈춤 없음
@@ -291,7 +356,12 @@ def test_proxy_process_over_stdio_with_stdio_upstream(tmp_path):
     names, result = anyio.run(main)
     assert "cancel_reservation" in names
     assert not result.is_error and json.loads(text(result)) == {"ok": "cancel_reservation"}
-    [item] = Store(db_path).list_decisions()
+    store = Store(db_path)
+    [item] = store.list_decisions()
+    [event] = store.list_activity(10)
+    assert (event["executor"], event["outcome"]) == ("proxy", "executed")
+    assert_consistent(store)
+    store.close()
     assert item["verdict"] == "allow" and item["record"].source == "live" and item["record"].run_name == "stdio_test"
 
 

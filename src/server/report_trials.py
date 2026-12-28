@@ -38,7 +38,7 @@ class GateNotes:
     malformed_prefix: str
     malformed_ko: str
 
-    def _korean(self, reason: str | None) -> str | None:
+    def korean(self, reason: str | None) -> str | None:
         if reason is None:
             return None
         return self.malformed_ko if reason.startswith(self.malformed_prefix) else self.reasons_ko.get(reason)
@@ -49,7 +49,7 @@ class GateNotes:
         if lines is None or [str(n) for n in lines] != [ref.split(":")[-1] for ref in refs]:
             raise ReportDataError(f"{gate_id}: 판정 기록의 정책 줄이 게이트 코드와 다르다: {refs}")
         return GateOutcome(**{k: result[k] for k in ("gate_id", "outcome", "reason", "hint", "rule_refs", "undecidable_reason")},
-                           policy_lines=list(lines), undecidable_reason_ko=self._korean(result["undecidable_reason"]))
+                           policy_lines=list(lines), undecidable_reason_ko=self.korean(result["undecidable_reason"]))
 
 
 def check_mode(decisions: Sequence[Mapping[str, Any]], mode: str, feedback_level: str | None) -> None:
