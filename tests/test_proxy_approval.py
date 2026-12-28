@@ -381,28 +381,39 @@ def test_recheck_that_cannot_be_recorded_is_not_sent():
 # ---------------------------------------------------------------- 기다리던 쪽이 끊긴다
 
 
-def give_up(store, seconds, *, before=None, **kwargs):
-    """클라이언트가 seconds초만 기다리고 그만둔다. 그동안 before를 한다."""
+def give_up(store, when, **kwargs):
+    """호출을 보내고, when()이 끝나면 클라이언트가 그만둔다. 몇 초로 정하지 않는다. 바쁜 컴퓨터에서는 프록시가 받기도 전에 끝난다."""
     async def scenario(client):
-        async def act():
-            [item] = await pending(store)
-            await in_thread(before, store, None, item["approval_id"])
-
         async with anyio.create_task_group() as tg:
-            if before:
-                tg.start_soon(act)
-            with pytest.raises(Exception, match="(?i)timed? ?out"):
-                await client.call_tool(CANCEL, {"reservation_id": ECONOMY_RES}, read_timeout_seconds=seconds)
-        await anyio.sleep(0.5)  # 취소된 처리기가 마칠 시간. 그 뒤에도 upstream에 닿지 않는지 본다
+            tg.start_soon(client.call_tool, CANCEL, {"reservation_id": ECONOMY_RES})
+            await when()
+            tg.cancel_scope.cancel()
+        await anyio.sleep(0.5)  # 그만둔 뒤에도 upstream에 닿지 않는지 본다
 
     _, up, _ = run_proxy(scenario, **kwargs)
     assert up.writes() == []
     assert_consistent(store)
 
 
+class Held:
+    """작업 스레드에서 부르는 함수를 들어온 자리에 붙들어 둔다. 클라이언트가 떠난 뒤에 놓아 준다."""
+
+    def __init__(self):
+        self.entered, self.release = threading.Event(), threading.Event()
+
+    def __call__(self):
+        self.entered.set()
+        assert self.release.wait(10)
+
+    async def leave_now(self):
+        """붙들린 것을 확인하고 돌아간다. 놓는 것은 0.2초 뒤, 곧 클라이언트가 그만둔 뒤다."""
+        assert await in_thread(self.entered.wait, 10)
+        threading.Timer(0.2, self.release.set).start()
+
+
 def test_client_timeout_expires_the_item(tmp_path):
     store = Store(tmp_path / "g.sqlite3")
-    give_up(store, 0.4, recorder=StoreRecorder(store), **ASK)
+    give_up(store, lambda: pending(store), recorder=StoreRecorder(store), **ASK)
     [item] = store._read("SELECT * FROM approvals")  # 읽기 함수가 만료시킨 것이 아니다 (수명은 50초다)
     assert item["status"] == "expired" and store.list_activity(1)[0]["outcome"] == "expired"
     with pytest.raises(ApprovalStateError):
@@ -415,19 +426,53 @@ def test_client_timeout_expires_the_item(tmp_path):
 
 def test_client_leaves_while_the_call_is_being_recorded():
     """승인 항목을 쓰는 도중에 끊겨도 쓰기를 마친 뒤 만료시킨다. 허용된 호출은 남지만 보내지 않는다."""
+    class HeldRecorder(StoreRecorder):
+        def record(self, *args):
+            held()
+            return super().record(*args)
+
     for cfg, outcome in ((ASK, "expired"), ({}, None)):
-        store = Store()
-        give_up(store, 0.4, recorder=Faulty(store, slow={"record": 0.7}), **cfg)
+        store, held = Store(), Held()
+        give_up(store, held.leave_now, recorder=HeldRecorder(store), **cfg)
         assert [e["outcome"] for e in store.list_activity(10)] == [outcome]
 
 
 def test_approval_and_disconnect_at_the_same_time():
     """프록시가 승인을 보기 전에 끊겼다. 승인됐지만 실행하지 않은 항목이 남고, 만료 시각 뒤에 처리 결과가 비워진다."""
     store = Store(clock=(clock := Clock()))
-    give_up(store, 0.6, before=approve, recorder=StoreRecorder(store), approval_poll_interval=5, **ASK)
+
+    async def approved():
+        [item] = await pending(store)
+        await in_thread(approve, store, None, item["approval_id"])
+
+    give_up(store, approved, recorder=StoreRecorder(store), approval_poll_interval=40, **ASK)
     assert (store.list_approvals()[0]["status"], store.list_activity(1)[0]["outcome"]) == ("approved", "waiting")
     clock.advance(50)
     assert store.list_activity(1)[0]["outcome"] is None
+
+
+def test_client_leaves_before_the_call_is_recorded():
+    """판정하는 동안 끊긴 호출은 남기지도 보내지도 않는다."""
+    store, held = Store(), Held()
+    give_up(store, held.leave_now, recorder=StoreRecorder(store), gates=(Scripted("a", held),), **ASK)
+    assert store.list_activity(10) == [] and store._read("SELECT * FROM approvals") == []
+
+
+@pytest.mark.parametrize("seconds", [0, 0.0005, 0.05])
+def test_client_timeout_too_short_to_know_how_far_the_call_got(seconds):
+    """제한 시간이 아주 짧으면 어디까지 갔는지 모른다. 남은 것이 없거나 만료된 항목 하나뿐이고, 어느 쪽이든 보내지 않는다."""
+    store = Store()
+
+    async def scenario(client):
+        with pytest.raises(Exception, match="(?i)timed? ?out"):
+            await client.call_tool(CANCEL, {"reservation_id": ECONOMY_RES}, read_timeout_seconds=seconds)
+        await anyio.sleep(0.5)
+
+    _, up, _ = run_proxy(scenario, recorder=StoreRecorder(store), **ASK)
+    items = store._read("SELECT * FROM approvals")
+    assert up.writes() == [] and [item["status"] for item in items] in ([], ["expired"])
+    assert [e["outcome"] for e in store.list_activity(10)] == ["expired"] * len(items)
+    assert_consistent(store)
 
 
 # ---------------------------------------------------------------- 기다리는 동안 다른 호출
