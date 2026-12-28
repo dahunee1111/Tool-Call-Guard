@@ -150,6 +150,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-29, 12일차) PR 4(PR #52)가 병합됐고 PR 5(프록시의 승인 대기와 재판정)를 올렸다. 프록시에서 저장소는 `GuardProxy._store()`로만 부른다 (이벤트 루프에서 SQLite를 부르지 않는다). 다음은 PR 6(항공 예제 upstream과 시연 클라이언트, `src/airline_demo/`)이다.
 
+(2026-12-29, 12일차) PR 5(PR #53)가 병합됐고 PR 6(시연용 항공 도구 서버와 시연 클라이언트, `src/airline_demo/`)을 올렸다. `airline_demo`는 가드의 코드를 import하지 않고 프록시를 프로세스로 띄운다. `tau2`는 `airline_demo.upstream`만 import하고, 그 전에 `.env` 읽기와 외부 연결을 막는 환경 변수 둘을 넣는다. 실행 방법은 `docs/design-site.md`의 "구현하며 정한 것 (PR 6)"에 있다. 다음은 PR 7(스냅숏 명령)이다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.
