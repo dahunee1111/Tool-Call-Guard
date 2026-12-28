@@ -609,9 +609,9 @@ START → call_model → guard ─┬─ 도구 호출 없음 / 차단 없음 / 
 
 | 결정 | 내용 |
 | --- | --- |
-| 구성 | 에이전트 쪽에는 MCP 서버(저수준 `Server`), upstream 쪽에는 MCP `Client`. `tools/list`는 그대로 전달, `tools/call`은 판정 후 허용만 전달한다. 막힘과 승인 필요는 `is_error` 결과로 돌려주고 upstream에 보내지 않는다. |
+| 구성 | 에이전트 쪽에는 MCP 서버(저수준 `Server`), upstream 쪽에는 MCP `Client`. `tools/list`는 그대로 전달, `tools/call`은 판정 후 허용만 전달한다. 막힘과 승인 필요는 `is_error` 결과로 돌려주고 upstream에 보내지 않는다. (2026-12-29부터 승인 필요이면 사람의 결정을 기다리고, 승인되면 다시 판정한 뒤 전달한다. `docs/design-site.md` 결정 11 보충) |
 | 동기-비동기 연결 (`src/proxy/bridge.py`) | 게이트는 동기로 둔다 (측정과 같은 코드). 판정 전체를 `anyio.to_thread.run_sync`로 작업 스레드에서 돌리고, 게이트가 상태를 읽을 때만 `anyio.from_thread.run`으로 이벤트 루프에 돌아가 upstream을 비동기로 부른다. 이벤트 루프는 막히지 않는다. 이벤트 루프 스레드에서 동기 읽기를 부르면 멈추지 않고 `RuntimeError`가 난다. |
-| 제한 시간 두 겹 | 읽기마다 `read_timeout`(기본 5초): 넘기면 `StateUnavailable` → 판정 불가. 판정 전체 `check_timeout`(기본 15초): 넘기면 `on_gate_error`(기본 막음). 작업 스레드는 `abandon_on_cancel=True`로 버린다. 판정 기록은 이벤트 루프 쪽에서 `run_check`의 반환값으로만 쓰므로, 버린 스레드가 나중에 끝나도 기록되지 않는다. |
+| 제한 시간 두 겹 | 읽기마다 `read_timeout`(기본 5초): 넘기면 `StateUnavailable` → 판정 불가. 판정 전체 `check_timeout`(기본 15초): 넘기면 `on_gate_error`(기본 막음). 작업 스레드는 `abandon_on_cancel=True`로 버린다. 판정 기록은 이벤트 루프 쪽에서 `run_check`의 반환값으로만 쓰므로, 버린 스레드가 나중에 끝나도 기록되지 않는다. (2026-12-29부터 기록 쓰기도 작업 스레드에서 한다. `run_check`의 반환값으로만 쓰는 것은 그대로다.) |
 | upstream 결과 해석 (`src/proxy/airline_upstream.py`, 항공 전용) | NotFound는 `is_error` 본문이 τ²-bench 항공 도구의 문장(`User {id} not found`, `Reservation {id} not found`, `Flight {n} not found[ on date {d}]`, 앞에 `Error: `는 있어도 됨)과 인자까지 정확히 같을 때만. 그 밖의 `is_error`, JSON이 아닌 결과, 게이트가 쓰는 항목이 빠진 결과, 알 수 없는 항공편 상태는 모두 `StateUnavailable`. 없는 항목은 게이트 판정을 바꾸므로 확실할 때만 "없음"으로 본다. |
 | 설정과 기록 | 시작할 때 JSON 설정 하나 (`src/proxy/config.py`): 판정 동작(서버와 같은 항목), 제한 시간, `run_name`, upstream 실행 명령. 기록은 가드 서버와 같은 SQLite 저장소(`server.store.Store`), 출처 `live`, 조건 `service`. |
 
