@@ -4,3 +4,4 @@ results/final/** -text
 results/curated/** -text
 results/excerpts/** -text
 results/checks/** -text
+results/snapshot.sha256 -text
