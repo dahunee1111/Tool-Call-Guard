@@ -1,0 +1,99 @@
+# 웹(web/)의 검사, 빌드, 브라우저 테스트를 PR과 main push마다 Linux에서 돌린다. 배포하지 않는다.
+# 모델 API를 부르지 않고 비밀 값을 쓰지 않는다. 외부 액션은 커밋 해시로 고정한다.
+name: web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 파이썬 의존성이 이 폴더를 가리키고, live 테스트의 가드 서버가 항공 데이터를 읽는다
+      - name: τ²-bench 고정 커밋 받기
+        working-directory: .
+        run: |
+          commit=$(sed -n 's/^TAU2_COMMIT = "\([0-9a-f]\{40\}\)"\r\{0,1\}$/\1/p' eval/tau2_version.py)
+          test -n "$commit" || { echo "eval/tau2_version.py에서 TAU2_COMMIT을 읽지 못했다"; exit 1; }
+          git init -q external/tau2-bench
+          git -C external/tau2-bench remote add origin https://github.com/sierra-research/tau2-bench
+          git -C external/tau2-bench fetch -q --depth 1 origin "$commit"
+          git -C external/tau2-bench -c advice.detachedHead=false checkout -q FETCH_HEAD
+          test "$(git -C external/tau2-bench rev-parse HEAD)" = "$commit"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 의존성 설치 (잠금 파일 그대로)
+        run: |
+          uv sync --frozen
+          npm ci
+
+      - name: API 타입이 web/openapi.json과 같은지
+        run: npm run types:check
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: 단위와 규칙 테스트
+        run: npm test
+
+      - name: 스냅숏이 커밋된 목록과 같은지 보고 만든다
+        run: |
+          npm run snapshot -- --check
+          npm run snapshot
+
+      - name: snapshot 빌드
+        run: |
+          npm run build
+          npm run test:dist
+
+      - name: snapshot과 live 비교
+        run: npm run test:compare
+
+      - name: 브라우저 설치
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: 브라우저 테스트 (snapshot과 live)
+        run: |
+          npm run build:live -- http://127.0.0.1:8791
+          npm run test:e2e
+
+      - name: 글꼴과 빌드의 크기
+        run: npm run sizes
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
