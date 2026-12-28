@@ -1,2 +1,6 @@
 # 최종 측정의 실행 기록은 원본 그대로 커밋한다. 줄바꿈을 바꾸면 요약의 source_sha256과 달라진다.
 results/final/** -text
+# 스크립트가 만든 파일은 두 운영체제에서 바이트가 같아야 한다 (LF로 쓴다).
+results/curated/** -text
+results/excerpts/** -text
+results/checks/** -text

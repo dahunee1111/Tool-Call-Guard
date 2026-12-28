@@ -1,0 +1,125 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/design-reference/screens/gates.html",
+        "sha256": "39f7fa16ba31bd1607568dc444b07cde30793f852e13b24ee8bd0425349f977a"
+      },
+      {
+        "file": "docs/design-reference/screens/ops.html",
+        "sha256": "8923840ce504c244348d54e716624e7a62a574a1e5a2ccf102d24f01769b694a"
+      },
+      {
+        "file": "src/tool_call_guard/airline/gates/baggage.py",
+        "sha256": "1967a020464bc1a15c445f11ba4e53daf8d52638f3088a99e69f52d4098fc82d"
+      },
+      {
+        "file": "src/tool_call_guard/airline/gates/booking.py",
+        "sha256": "00fa16b68e65bd5a7b5d9d56ea26ce69cd70a96d30a9673f3ea9fe2334917d47"
+      },
+      {
+        "file": "src/tool_call_guard/airline/gates/cancel.py",
+        "sha256": "1461ad6b92c9cebebea15794e8bae44a2cd0480ad299c9c8c968fb3baecf9baa"
+      },
+      {
+        "file": "src/tool_call_guard/airline/gates/common.py",
+        "sha256": "728e488f868fde60a8ea5f663c9068ef940b3bfd27520eb799d69df809d3a58c"
+      },
+      {
+        "file": "src/tool_call_guard/airline/gates/flights.py",
+        "sha256": "f636d7226347a79e7340a68b98e681425a46f58abf2c69cfbf7270d3bb20cb98"
+      }
+    ]
+  },
+  "note": "번호는 게이트 ID의 알파벳 순서다. 버전, 도구, 정책 줄은 게이트 코드에 있다.",
+  "gates": [
+    {
+      "number": "G1",
+      "gate_id": "baggage_no_removal",
+      "target": "수하물 변경",
+      "blocks_when": "새 수하물 개수가 현재보다 적다"
+    },
+    {
+      "number": "G2",
+      "gate_id": "basic_economy_no_flight_change",
+      "target": "항공편 변경",
+      "blocks_when": "basic economy 예약의 항공편을 바꾸면서 등급은 그대로다"
+    },
+    {
+      "number": "G3",
+      "gate_id": "cancel_eligibility",
+      "target": "취소",
+      "blocks_when": "예약한 지 24시간이 지났고, 결항 구간이 없고, business가 아니고, 보험이 없다"
+    },
+    {
+      "number": "G4",
+      "gate_id": "cancel_no_flown_segment",
+      "target": "취소",
+      "blocks_when": "구간 하나라도 이미 비행했다"
+    },
+    {
+      "number": "G5",
+      "gate_id": "no_cabin_change_after_flown",
+      "target": "항공편 변경",
+      "blocks_when": "등급을 바꾸는데 예약에 비행한 구간이 있다"
+    },
+    {
+      "number": "G6",
+      "gate_id": "passenger_limit",
+      "target": "예약",
+      "blocks_when": "탑승객이 6명 이상이다"
+    },
+    {
+      "number": "G7",
+      "gate_id": "payment_method_limits",
+      "target": "예약",
+      "blocks_when": "증서 2장 이상, 신용카드 2장 이상, 기프트카드 4장 이상"
+    }
+  ],
+  "undecidable_reasons": [
+    {
+      "original": "reservation has travel insurance; whether the reason is covered (policy 147) is only in the conversation",
+      "text": "예약에 여행 보험이 있다. 취소 사유가 보험에 드는지는 대화에만 있어서 게이트가 정할 수 없다."
+    },
+    {
+      "original": "basic economy reservation changes cabin and flights in one call (policy 110 vs 117)",
+      "text": "basic economy 예약의 등급과 항공편을 한 호출로 바꾼다. 정책 110줄과 117줄 가운데 어느 쪽이 적용되는지 정할 수 없다."
+    },
+    {
+      "original": "reservation not found",
+      "text": "예약을 찾을 수 없다."
+    },
+    {
+      "original": "user not found",
+      "text": "사용자를 찾을 수 없다."
+    },
+    {
+      "original": "some payment methods are not in the user profile",
+      "text": "사용자 프로필에 없는 결제 수단이 있다."
+    },
+    {
+      "original": "over the limit only when the same payment method is counted once per entry",
+      "text": "같은 결제 수단이 여러 번 적혀 있다. 적힌 횟수대로 셀 때만 한도를 넘는다."
+    },
+    {
+      "original": "over the limit only when identical passenger entries are counted separately",
+      "text": "같은 탑승객이 여러 번 적혀 있다. 따로 셀 때만 한도를 넘는다."
+    },
+    {
+      "original": "status of some flight segments not found",
+      "text": "일부 구간의 운항 상태를 찾을 수 없다."
+    },
+    {
+      "original": "status of some flight segments not found, so an airline cancellation cannot be ruled out",
+      "text": "일부 구간의 운항 상태를 찾을 수 없어서, 항공사가 결항한 구간이 있는지 정할 수 없다."
+    }
+  ],
+  "malformed_arguments": {
+    "prefix": "malformed arguments",
+    "text": "호출의 인자가 빠졌거나 형식이 맞지 않는다."
+  }
+}

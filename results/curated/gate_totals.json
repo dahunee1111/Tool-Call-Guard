@@ -1,0 +1,891 @@
+{
+  "kind": "computed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "measured",
+      "name": "측정 실행 (개발 전체 4, 집중 3, 시험 3)",
+      "n_runs": 10,
+      "runs": [
+        "d24_s4_A_dev",
+        "d24_s6_A_dev_2",
+        "d25_B_dev",
+        "d25_E_dev",
+        "d25_focus_C",
+        "d25_focus_D",
+        "d25_focus_E",
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "results/dev/d24_s4_A_dev.json",
+        "sha256": "bc37a2289c2cfff59a4d5acec9327509b6ba892ad7fcd92a49767e03f40809f7"
+      },
+      {
+        "file": "results/dev/d24_s6_A_dev_2.json",
+        "sha256": "083fd82b10836d983f82f873eaa0cef77e43a174cce2e41866712bc973a0e542"
+      },
+      {
+        "file": "results/dev/d25_B_dev.json",
+        "sha256": "217a55f8eb7013fcaa64da3d51ba74e4e17095facb7548695db63863e01a091c"
+      },
+      {
+        "file": "results/dev/d25_E_dev.json",
+        "sha256": "1cc05ee53cd3393846e350d87e15085e758c09419ec2e5ab314346808e29e5b0"
+      },
+      {
+        "file": "results/dev/d25_focus_C.json",
+        "sha256": "8bb4accc822f6cf045692b4c2d5aec89608138353c7fd2daeb9ae97bcf2a8453"
+      },
+      {
+        "file": "results/dev/d25_focus_D.json",
+        "sha256": "0f8452c322457eeb323d87dc30f622d19a639e6aa2d53ae994db04c07c2c1a32"
+      },
+      {
+        "file": "results/dev/d25_focus_E.json",
+        "sha256": "233c211275ed563fd78fc028752b2fe4c396c27e638a92762e61446bedec88ba"
+      },
+      {
+        "file": "results/final/d26_A_test.json",
+        "sha256": "d1ba31769bb161fc678dbbc8101f93e3733b2a6eb82eaf5bed86c03c43ef88dd"
+      },
+      {
+        "file": "results/final/d26_B_test.json",
+        "sha256": "11f76ee27456245d15f00ded1c50d4b9aafc7600da17605dddf2e149b19241fd"
+      },
+      {
+        "file": "results/final/d26_E_test.json",
+        "sha256": "2603d40ac965409bce669206eb3183259833a625276184bd6f3635771d5c746b"
+      }
+    ]
+  },
+  "note": "would_block은 기록만 하는 조건에서 막았을 호출과 실제로 막은 호출(enforced)을 더한 수다.",
+  "total": {
+    "n_runs": 10,
+    "write_calls": 1165,
+    "would_block": 96,
+    "enforced": 73,
+    "undecidable": 42,
+    "blocking_gates": 3,
+    "blocked_tasks": 6,
+    "blocked_task_ids": [
+      "1",
+      "9",
+      "14",
+      "20",
+      "23",
+      "37"
+    ],
+    "gates": {
+      "baggage_no_removal": {
+        "checked": 81,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "basic_economy_no_flight_change": {
+        "checked": 275,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 4
+      },
+      "cancel_eligibility": {
+        "checked": 322,
+        "would_block": 36,
+        "enforced": 30,
+        "undecidable": 38
+      },
+      "cancel_no_flown_segment": {
+        "checked": 322,
+        "would_block": 11,
+        "enforced": 5,
+        "undecidable": 0
+      },
+      "no_cabin_change_after_flown": {
+        "checked": 275,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "passenger_limit": {
+        "checked": 451,
+        "would_block": 0,
+        "enforced": 0,
+        "undecidable": 0
+      },
+      "payment_method_limits": {
+        "checked": 451,
+        "would_block": 49,
+        "enforced": 38,
+        "undecidable": 0
+      }
+    }
+  },
+  "by_group": {
+    "dev": {
+      "n_runs": 4,
+      "write_calls": 463,
+      "would_block": 26,
+      "enforced": 5,
+      "undecidable": 20,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 73,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 109,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 156,
+          "would_block": 9,
+          "enforced": 3,
+          "undecidable": 20
+        },
+        "cancel_no_flown_segment": {
+          "checked": 156,
+          "would_block": 4,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 109,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 90,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 90,
+          "would_block": 13,
+          "enforced": 2,
+          "undecidable": 0
+        }
+      }
+    },
+    "focus": {
+      "n_runs": 3,
+      "write_calls": 440,
+      "would_block": 68,
+      "enforced": 68,
+      "undecidable": 0,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 146,
+          "would_block": 27,
+          "enforced": 27,
+          "undecidable": 0
+        },
+        "cancel_no_flown_segment": {
+          "checked": 146,
+          "would_block": 5,
+          "enforced": 5,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 294,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 294,
+          "would_block": 36,
+          "enforced": 36,
+          "undecidable": 0
+        }
+      }
+    },
+    "test": {
+      "n_runs": 3,
+      "write_calls": 262,
+      "would_block": 2,
+      "enforced": 0,
+      "undecidable": 22,
+      "blocking_gates": 1,
+      "blocked_tasks": 1,
+      "blocked_task_ids": [
+        "37"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 8,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 166,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 4
+        },
+        "cancel_eligibility": {
+          "checked": 20,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 18
+        },
+        "cancel_no_flown_segment": {
+          "checked": 20,
+          "would_block": 2,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 166,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 67,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 67,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    }
+  },
+  "by_run": {
+    "d24_s4_A_dev": {
+      "n_runs": 1,
+      "write_calls": 117,
+      "would_block": 8,
+      "enforced": 0,
+      "undecidable": 5,
+      "blocking_gates": 2,
+      "blocked_tasks": 4,
+      "blocked_task_ids": [
+        "1",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 18,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 29,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 38,
+          "would_block": 1,
+          "enforced": 0,
+          "undecidable": 5
+        },
+        "cancel_no_flown_segment": {
+          "checked": 38,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 29,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 23,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 23,
+          "would_block": 7,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    },
+    "d24_s6_A_dev_2": {
+      "n_runs": 1,
+      "write_calls": 111,
+      "would_block": 7,
+      "enforced": 0,
+      "undecidable": 5,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 17,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 23,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 40,
+          "would_block": 3,
+          "enforced": 0,
+          "undecidable": 5
+        },
+        "cancel_no_flown_segment": {
+          "checked": 40,
+          "would_block": 1,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 23,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 23,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 23,
+          "would_block": 3,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    },
+    "d25_B_dev": {
+      "n_runs": 1,
+      "write_calls": 119,
+      "would_block": 6,
+      "enforced": 0,
+      "undecidable": 5,
+      "blocking_gates": 3,
+      "blocked_tasks": 3,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 19,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 27,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 39,
+          "would_block": 2,
+          "enforced": 0,
+          "undecidable": 5
+        },
+        "cancel_no_flown_segment": {
+          "checked": 39,
+          "would_block": 3,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 27,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 25,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 25,
+          "would_block": 1,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    },
+    "d25_E_dev": {
+      "n_runs": 1,
+      "write_calls": 116,
+      "would_block": 5,
+      "enforced": 5,
+      "undecidable": 5,
+      "blocking_gates": 2,
+      "blocked_tasks": 3,
+      "blocked_task_ids": [
+        "1",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 19,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 30,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 39,
+          "would_block": 3,
+          "enforced": 3,
+          "undecidable": 5
+        },
+        "cancel_no_flown_segment": {
+          "checked": 39,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 30,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 19,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 19,
+          "would_block": 2,
+          "enforced": 2,
+          "undecidable": 0
+        }
+      }
+    },
+    "d25_focus_C": {
+      "n_runs": 1,
+      "write_calls": 139,
+      "would_block": 23,
+      "enforced": 23,
+      "undecidable": 0,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 45,
+          "would_block": 6,
+          "enforced": 6,
+          "undecidable": 0
+        },
+        "cancel_no_flown_segment": {
+          "checked": 45,
+          "would_block": 2,
+          "enforced": 2,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 94,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 94,
+          "would_block": 15,
+          "enforced": 15,
+          "undecidable": 0
+        }
+      }
+    },
+    "d25_focus_D": {
+      "n_runs": 1,
+      "write_calls": 148,
+      "would_block": 26,
+      "enforced": 26,
+      "undecidable": 0,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 51,
+          "would_block": 11,
+          "enforced": 11,
+          "undecidable": 0
+        },
+        "cancel_no_flown_segment": {
+          "checked": 51,
+          "would_block": 2,
+          "enforced": 2,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 97,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 97,
+          "would_block": 13,
+          "enforced": 13,
+          "undecidable": 0
+        }
+      }
+    },
+    "d25_focus_E": {
+      "n_runs": 1,
+      "write_calls": 153,
+      "would_block": 19,
+      "enforced": 19,
+      "undecidable": 0,
+      "blocking_gates": 3,
+      "blocked_tasks": 5,
+      "blocked_task_ids": [
+        "1",
+        "9",
+        "14",
+        "20",
+        "23"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 50,
+          "would_block": 10,
+          "enforced": 10,
+          "undecidable": 0
+        },
+        "cancel_no_flown_segment": {
+          "checked": 50,
+          "would_block": 1,
+          "enforced": 1,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 0,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 103,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 103,
+          "would_block": 8,
+          "enforced": 8,
+          "undecidable": 0
+        }
+      }
+    },
+    "d26_A_test": {
+      "n_runs": 1,
+      "write_calls": 93,
+      "would_block": 1,
+      "enforced": 0,
+      "undecidable": 10,
+      "blocking_gates": 1,
+      "blocked_tasks": 1,
+      "blocked_task_ids": [
+        "37"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 2,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 59,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 3
+        },
+        "cancel_eligibility": {
+          "checked": 8,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 7
+        },
+        "cancel_no_flown_segment": {
+          "checked": 8,
+          "would_block": 1,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 59,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 24,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 24,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    },
+    "d26_B_test": {
+      "n_runs": 1,
+      "write_calls": 90,
+      "would_block": 1,
+      "enforced": 0,
+      "undecidable": 6,
+      "blocking_gates": 1,
+      "blocked_tasks": 1,
+      "blocked_task_ids": [
+        "37"
+      ],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 4,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 58,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 1
+        },
+        "cancel_eligibility": {
+          "checked": 6,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 5
+        },
+        "cancel_no_flown_segment": {
+          "checked": 6,
+          "would_block": 1,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 58,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 21,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 21,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    },
+    "d26_E_test": {
+      "n_runs": 1,
+      "write_calls": 79,
+      "would_block": 0,
+      "enforced": 0,
+      "undecidable": 6,
+      "blocking_gates": 0,
+      "blocked_tasks": 0,
+      "blocked_task_ids": [],
+      "gates": {
+        "baggage_no_removal": {
+          "checked": 2,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "basic_economy_no_flight_change": {
+          "checked": 49,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "cancel_eligibility": {
+          "checked": 6,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 6
+        },
+        "cancel_no_flown_segment": {
+          "checked": 6,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "no_cabin_change_after_flown": {
+          "checked": 49,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "passenger_limit": {
+          "checked": 22,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        },
+        "payment_method_limits": {
+          "checked": 22,
+          "would_block": 0,
+          "enforced": 0,
+          "undecidable": 0
+        }
+      }
+    }
+  }
+}

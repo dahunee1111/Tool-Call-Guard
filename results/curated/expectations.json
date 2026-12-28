@@ -1,0 +1,89 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [
+    {
+      "id": "final",
+      "name": "시험 집합 최종 측정",
+      "n_runs": 3,
+      "runs": [
+        "d26_A_test",
+        "d26_B_test",
+        "d26_E_test"
+      ]
+    }
+  ],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "docs/pre-test-freeze.md",
+        "sha256": "f5ab9fcad02edec29b24b0fda58a0facb6bb05a2d36dae6883dddad403573784"
+      },
+      {
+        "file": "results/tables/d26_test_A_E_B.json",
+        "sha256": "f4dd2f6a7b742c1b6827c8f8df66ea48b233e3b0cbc714c3555e836500c15baf"
+      },
+      {
+        "file": "results/tables/d26_test_A_E_B_recovery.json",
+        "sha256": "da0d0b64f9e01b24b8a701045f092a314ed7d84b7f9dd0e66ebe7fdd9421b1a5"
+      }
+    ]
+  },
+  "note": "expectation은 화면의 문장, original은 동결 문서의 문장이다. held는 결과 파일의 값으로 계산한다.",
+  "source": {
+    "file": "docs/pre-test-freeze.md",
+    "section": "(바) 미리 적는 예상 (사용자, 2026-12-26)"
+  },
+  "items": [
+    {
+      "id": "e_vs_a_interval",
+      "expectation": "E 대 A의 통과율 차이는 구간이 0을 포함한다",
+      "original": "E 대 A의 최종 통과율 차이는 95% 구간이 0을 포함한다.",
+      "result": {
+        "text": "시험 집합의 구간 {low}~{high}%p",
+        "numbers": {
+          "low": {
+            "value": -0.04000000000000001,
+            "unit": "pp",
+            "format": "pp_signed",
+            "source": {
+              "file": "results/tables/d26_test_A_E_B.json",
+              "pointer": "/comparisons/0/ci_low"
+            }
+          },
+          "high": {
+            "value": 0.09999999999999999,
+            "unit": "pp",
+            "format": "pp_signed",
+            "source": {
+              "file": "results/tables/d26_test_A_E_B.json",
+              "pointer": "/comparisons/0/ci_high"
+            }
+          }
+        }
+      },
+      "held": true
+    },
+    {
+      "id": "e_no_violation",
+      "expectation": "조건 E의 위반 시행은 0개다",
+      "original": "조건 E의 위반 시행은 0개다.",
+      "result": {
+        "text": "{n}개. 다만 막을 호출이 없어서 나온 값이고, 게이트가 다루는 위반만 센 값이다",
+        "numbers": {
+          "n": {
+            "value": 0,
+            "unit": "count",
+            "format": "int",
+            "source": {
+              "file": "results/tables/d26_test_A_E_B_recovery.json",
+              "pointer": "/runs/1/violation_trials"
+            }
+          }
+        }
+      },
+      "held": true
+    }
+  ]
+}
