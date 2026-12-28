@@ -103,3 +103,48 @@ def test_domain_assembly_lives_in_airline_modules():
     import proxy.proxy
 
     assert hasattr(proxy.airline, "build_airline_proxy") and not hasattr(proxy.proxy, "build_airline_proxy")
+
+
+# ---------------------------------------------------------------- 시연 (airline_demo)
+# 시연은 프록시를 프로세스로 띄운다. 가드의 코드도, 모델을 부르는 코드도 import하지 않는다.
+# τ²-bench는 upstream만, 아래 두 모듈만 쓴다 (에이전트, 사용자 시뮬레이터, 실행기를 쓰지 않는다)
+
+DEMO_FORBIDDEN = {"server", "proxy", "tool_call_guard", "agents", "eval", "litellm", "anthropic", "openai", "dotenv"}
+DEMO_TAU2 = {
+    "tau2.domains.airline.environment", "tau2.domains.airline.environment.get_environment",
+    "tau2.data_model.message", "tau2.data_model.message.ToolCall",
+}
+
+
+def demo_violations(path: Path) -> list[str]:
+    allowed = DEMO_TAU2 if path.name == "upstream.py" else set()
+    return [n for n in imported_names(path) if n.split(".")[0] in DEMO_FORBIDDEN or (n.split(".")[0] == "tau2" and n not in allowed)]
+
+
+def test_demo_imports_neither_the_guard_nor_model_clients():
+    files = sorted((SRC / "airline_demo").rglob("*.py"))
+    assert {"upstream.py", "client.py", "calls.py", "__main__.py"} <= {f.name for f in files}
+    assert {f.name: bad for f in files if (bad := demo_violations(f))} == {}
+
+
+def test_demo_rule_itself(tmp_path):
+    source = "def f():\n    import proxy.proxy\n    from tau2.data_model.message import ToolCall\n    from tau2.registry import registry\n    import mcp\n"
+    for name, expected in (("upstream.py", ["proxy.proxy", "tau2.registry", "tau2.registry.registry"]),
+                           ("client.py", ["proxy.proxy", "tau2.data_model.message", "tau2.data_model.message.ToolCall",
+                                          "tau2.registry", "tau2.registry.registry"])):
+        (tmp_path / name).write_text(source, encoding="utf-8")
+        assert demo_violations(tmp_path / name) == expected
+
+
+@pytest.mark.parametrize("modules, unwanted", [
+    # upstream도 import하는 것만으로는 tau2를 올리지 않고 환경을 바꾸지 않는다 (올리는 것은 실행할 때다)
+    (("airline_demo.upstream", "airline_demo.client", "airline_demo.__main__"), sorted(DEMO_FORBIDDEN | {"tau2"})),
+    (("proxy.airline", "proxy.__main__", "server.app", "server.airline"), ["tau2", "dotenv", "litellm"]),
+])
+def test_importing_does_not_load_tau2_or_change_the_environment(modules, unwanted):
+    code = ("import importlib, json, os, sys\nsys.path[:0] = [sys.argv[1]]\nbefore = dict(os.environ)\n"
+            "for m in json.loads(sys.argv[2]): importlib.import_module(m)\n"
+            "print(json.dumps([sorted({n.split('.')[0] for n in sys.modules} & set(json.loads(sys.argv[3]))), dict(os.environ) == before]))")
+    out = subprocess.run([sys.executable, "-c", code, str(SRC), json.dumps(modules), json.dumps(unwanted)],
+                         capture_output=True, text=True, check=True, cwd=ROOT)
+    assert json.loads(out.stdout) == [[], True]

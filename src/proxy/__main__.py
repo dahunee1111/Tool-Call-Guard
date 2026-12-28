@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 import anyio
@@ -35,13 +36,20 @@ async def serve(config_path: Path) -> None:
     try:
         # upstream을 띄우기 전에 조립한다. 설정이 틀리면 여기서 끝난다
         proxy = build_airline_proxy(client, settings.service, settings.proxy, StoreRecorder(store), our_commit=repo_commit())
-        async with client:
-            connected = True
-            server = proxy.server()
-            async with stdio_server() as (read, write):
-                await server.run(read, write, server.create_initialization_options())
+        # 제한 시간은 연결될 때까지만 건다. 넘기면 SDK가 upstream 프로세스를 끝낸 뒤 여기로 돌아온다
+        with anyio.move_on_after(settings.upstream_start_timeout) as starting:
+            async with client:
+                if not starting.cancel_called:
+                    starting.deadline = math.inf
+                    connected = True
+                    server = proxy.server()
+                    async with stdio_server() as (read, write):
+                        await server.run(read, write, server.create_initialization_options())
+        if not connected:
+            command = " ".join([settings.upstream["command"], *settings.upstream.get("args", [])])
+            raise UpstreamStartError(f"upstream이 {settings.upstream_start_timeout:g}초 안에 답하지 않았다 ({command})")
     except Exception as e:
-        if connected or isinstance(e, ServiceConfigError):
+        if connected or isinstance(e, (ServiceConfigError, UpstreamStartError)):
             raise
         raise UpstreamStartError(f"upstream을 띄우지 못했다 ({settings.upstream['command']}): {_first(e)}") from e
     finally:

@@ -375,6 +375,38 @@ snapshot (공개 사이트, GitHub Pages)
 - upstream은 시작할 때마다 새 DB를 메모리에 올린다. τ²-bench의 `get_environment()`가 만드는 환경의 `get_response()`를 쓰면 오류 문장이 `Error: User … not found` 형식이라 `src/proxy/airline_upstream.py`가 그대로 해석한다. Z7GOZK의 취소는 이 경로에서 오류 없이 실행됐다.
 - 5번 도구는 upstream의 목록에도 없다. 프록시는 upstream에 묻기 전에 막는다.
 
+**구현하며 정한 것 (PR 6, 2026-12-29)**
+
+코드는 `src/airline_demo/`다. 다섯 호출은 `calls.py`, 도구 서버는 `upstream.py`, 클라이언트는 `client.py`, 명령은 `__main__.py`에 있다. 서버의 API와 저장소는 바꾸지 않았다.
+
+*실행 방법.* 저장소의 맨 위 폴더에서 터미널 둘을 쓴다. 서버의 키는 환경 변수 `TCG_AGENT_KEY`와 `TCG_OPERATOR_KEY`로 준다. 클라이언트는 키가 필요 없다.
+
+```
+PYTHONUTF8=1 PYTHONPATH=src uv run python -m server --config examples/airline-demo/server.json
+PYTHONUTF8=1 PYTHONPATH=src uv run python -m airline_demo --db demo.sqlite3
+```
+
+- 두 명령이 같은 DB 파일을 쓴다. 운영자는 서버에서 3번을 승인하고 4번을 거절한다. `--approval-timeout`(기본 300초) 안에 정하지 않으면 만료된다.
+- 끝까지 가면 운영자가 무엇을 골랐든 코드 0이다. 시작하지 못하거나 도중에 끊기면 이유 한 줄과 코드 1, Ctrl+C면 코드 130이다.
+- 다른 코드에서는 `airline_demo.client.run_demo()`를 부른다. 단계가 끝날 때마다 `on_step`으로 알리고 결과를 값으로 돌려준다.
+
+*upstream이 감싸는 것.* τ²-bench의 `get_environment()`가 만든 환경이다. 도구 14개의 이름, 설명, 인자 스키마와 `get_response()`의 글을 고치지 않고 낸다. 상태는 메모리에만 있고 뜰 때마다 처음으로 돌아간다. 도구 실행에 `await`가 없어 호출은 한 번에 하나씩 처리된다.
+
+*두 환경 변수.* `tau2`를 import하는 것만으로 두 가지 일이 생긴다. upstream은 import하기 전에 자기 프로세스에 아래 값을 넣어 막는다. 이미 있는 값도 덮어쓴다.
+
+| 이름 | 값 | 막는 것 |
+| --- | --- | --- |
+| `PYTHON_DOTENV_DISABLED` | `1` | `tau2`가 `load_dotenv()`를 불러 위쪽 폴더의 `.env`(모델 키)를 환경에 올리는 것 |
+| `LITELLM_LOCAL_MODEL_COST_MAP` | `True` | 함께 올라오는 litellm이 모델 가격표를 받으러 밖으로 연결하는 것 |
+
+환경은 실행할 때(`main()`)만 바꾼다. 모듈을 import하는 것으로는 환경이 바뀌지 않고 `tau2`도 올라오지 않는다. 그러지 않으면 이 모듈을 import한 테스트가 다른 테스트의 환경을 바꾼다. 대신 `main()`을 거치지 않고 `AirlineTools`를 만드는 코드는 두 값을 스스로 넣어야 한다.
+
+*자식에게 넘기는 환경.* MCP SDK가 기본으로 넘기는 것(PATH 등)에 `PYTHONPATH`와 `PYTHONUTF8=1`만 더한다. 터미널에 모델 키나 가드 서버의 키가 있어도 프록시와 upstream에 가지 않는다. 테스트가 두 프로세스의 실제 환경을 읽어 확인한다.
+
+*순서와 간격.* 3번을 보내고 0.5초(`--stagger`) 뒤에 4번, 다시 0.5초 뒤에 5번을 보낸다. 최근 판정에 번호 순서로 남게 하려는 것이고, 순서를 보장하는 장치는 없다. 클라이언트는 모든 호출을 `--approval-timeout`보다 30초 길게 기다린다. 먼저 끊으면 만료의 답을 받지 못한다.
+
+*프록시의 시작 제한 시간.* 프록시 설정에 `upstream_start_timeout`(초, 기본 30, 1 이상 300 이하)을 더했다. 프로세스를 띄우고 MCP 초기화가 끝날 때까지다. 넘기면 upstream을 끝내고 이유 한 줄과 코드 1로 끝난다. 전에는 답하지 않는 upstream을 끝없이 기다렸고, 프록시를 죽이면 upstream이 남았다. SDK가 자식을 끝내는 데 약 2초가 더 걸린다. 시연 upstream이 뜨는 데는 사용자 PC(Windows)에서 3.4초, CI의 Windows에서 3.0-4.3초, Linux에서 1.9초였다. 기본값 30초는 가장 느린 값의 세 배보다 길다.
+
 ### 결정 13 보충: 컨테이너 구성
 
 - compose의 서비스는 `server` 하나다. 시연은 `docker compose exec server`로 같은 컨테이너 안에서 실행한다. 클라이언트가 프록시를, 프록시가 upstream을 자식 프로세스로 띄운다. 그러면 서버와 프록시가 같은 컨테이너의 같은 DB 파일을 쓴다.
@@ -657,7 +689,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 3 | 인증, 바인드 규칙, CORS | - | 엔드포인트마다 키 없음, 틀린 키, 다른 종류의 키. agent 키로 승인 하나는 보이고 목록은 안 보임. `/health`가 상태만 줌. 응답과 로그에 키가 없음. 키 없이 루프백 밖에 묶으면 실패. 앱의 모든 경로가 키의 표에 있음. 깨진 본문도 키가 없으면 401. CORS 출처. 보고용 응답의 바이트가 그대로 | 12/29-12/30 |
 | 4 | 저장소: WAL, 스키마 버전, 만료, 한 트랜잭션 저장, `events`와 `GET /v1/activity` | - | 만료와 승인이 겹침, 두 프로세스의 동시 쓰기, 옛 DB 파일 거부(파일이 그대로임), 섞인 기록의 순서, 처리 결과의 표, 끝난 결과를 다시 쓰지 못함 | 12/29-12/30 |
 | 5 | 프록시의 승인 대기와 재판정 | 4 | 승인, 거절, 만료, 재판정에서 막힘, 새 판정 불가, 클라이언트가 끊음(stdio). 두 호출이 기다리는 동안 다른 호출이 처리됨. 실행되면 안 되는 경우 upstream에 닿지 않음 | 12/29-1/2 |
-| 6 | `src/airline_demo/`: upstream과 시연 클라이언트 | 5 | 도구 목록 14개, 시연 순서 다섯 단계를 stdio로 끝까지(승인 대기 2건이 동시에 있음), 모델 호출 0 | 1/2 |
+| 6 | `src/airline_demo/`: upstream과 시연 클라이언트 | 5 | 도구 목록 14개, 시연 순서 다섯 단계를 stdio로 끝까지(승인 대기 2건이 동시에 있음), 아무도 정하지 않으면 만료. upstream이 `.env`를 읽지 않고 밖으로 연결하지 않음, 부모의 키가 자식에게 가지 않음, 답하지 않는 upstream을 프록시가 끝냄, `airline_demo`의 의존 방향 | 12/29-1/2 |
 | 7 | 스냅숏 명령 | 2 | Windows와 Linux에서 sha256 목록과 같음 (`tests` 워크플로), 경로와 이름과 환경 변수 검사가 실제로 잡음 | 1/2 |
 | 8 | `web/` 뼈대: 라우터, 데이터 계층, API 타입, 글꼴, `web` 워크플로, 수동 실행만 되는 `pages` 워크플로 | 7 | 타입이 OpenAPI와 같음, snapshot과 live 구현이 같은 결과, 외부 주소로 나가는 요청이 없음. 글꼴 크기를 재어 보고 | 1/3 |
 | 9 | 차트, 개요, 결과 화면 | 8 | 결정 16 (나), 차트와 표의 값이 같음, 결과에 기댄 문장, 측정 정보, 1280과 390, 접근성 | 1/4-1/5 |
