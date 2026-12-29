@@ -3,9 +3,10 @@
  * 쓰는 기호만 이름으로 가져와야 묶음에 나머지가 들어가지 않는다. 새 화면이 쓰는 기호는 그 화면을 만들 때 더한다.
  */
 import {
-  ArrowRight, Ban, Bot, ChartColumn, ChevronRight, CircleCheck, CloudOff, CodeXml, Compass, Cpu, ExternalLink, FileQuestionMark, FileText,
-  FlaskConical, Gauge, Hash, List, ListChecks, Lock, Plane, Receipt, Repeat, RotateCcw, Route, ScrollText, SearchX, ServerOff, ShieldCheck,
-  ShieldExclamationPoint, SquarePen, Target, Ticket, TriangleExclamationPoint, User, Wrench, type LucideIcon,
+  ArrowRight, Ban, Bot, ChartColumn, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
+  CornerDownLeft, Cpu, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hash, List, ListChecks, Lock,
+  MessageSquare, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
+  SquarePen, Target, Ticket, TriangleExclamationPoint, User, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS = {
@@ -45,6 +46,24 @@ export const ICONS = {
   agentModel: Cpu,
   repeats: Repeat,
   interval: ChartColumn,
+
+  // 실행 기록
+  fixed: CircleCheck,
+  lost: RouteOff,
+  ranUnguarded: Eye,
+  undecided: CircleQuestionMark,
+  choose: ChevronDown,
+  messages: MessageSquare,
+  writes: SquarePen,
+  blocked: Ban,
+  replans: RefreshCw,
+  wouldBlock: Eye,
+  duration: Clock,
+  toolResult: CornerDownLeft,
+  folded: ChevronRight,
+  unfolded: ChevronDown,
+  passed: CircleCheck,
+  failed: CircleX,
 
   // 안내 상자와 그 단추
   notLoaded: CloudOff,

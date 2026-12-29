@@ -1,19 +1,17 @@
 .content {
   display: flex;
-  flex-wrap: wrap;
-  gap: 40px 48px;
+  gap: 44px;
   align-items: flex-start;
-  padding: 40px max(var(--page-side), calc((100% - var(--page-width)) / 2)) 64px;
+  padding: 44px max(var(--page-side), calc((100% - var(--page-width)) / 2));
   line-height: normal;
 }
 
 .picker {
   display: flex;
-  flex: 1 1 280px;
+  flex: none;
   flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  max-width: 360px;
+  gap: 14px;
+  width: 300px;
 }
 
 .picker h2 {
@@ -23,12 +21,12 @@
 }
 
 .picker .second {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .picker p {
   margin: 0;
-  color: var(--body);
+  color: var(--note);
   font-size: var(--text-15);
   line-height: 1.6;
 }
@@ -36,7 +34,7 @@
 .featured {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -44,20 +42,27 @@
 
 .featured a {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
   border: var(--border);
   border-radius: var(--radius-box);
   background: var(--white);
   color: var(--body);
-  font-size: var(--text-15);
+  font-size: var(--text-14);
   text-decoration: none;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.5;
 }
 
 .featured b {
   color: var(--ink);
-  font-size: var(--text-17);
+  font-size: var(--text-16);
 }
 
 .featured a[aria-current] {
@@ -72,10 +77,22 @@
   font-weight: 700;
 }
 
+.box {
+  position: relative;
+}
+
+.box svg {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 14px;
+  pointer-events: none;
+}
+
 .select select {
   width: 100%;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 36px 0 12px;
+  appearance: none;
   border: var(--border);
   border-radius: var(--radius-field);
   background: var(--white);
@@ -86,13 +103,24 @@
 
 .record {
   display: flex;
-  flex: 999 1 560px;
+  flex: 1;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   min-width: 0;
 }
 
 @media (max-width: 760px) {
+  .content {
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .picker,
+  .record {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
   .featured {
     flex-direction: row;
     padding-bottom: 6px;
@@ -103,7 +131,7 @@
   .featured li {
     display: flex;
     flex: none;
-    width: 272px;
+    width: 268px;
   }
 
   .featured a {

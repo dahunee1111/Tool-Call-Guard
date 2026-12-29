@@ -5,6 +5,9 @@ import { argumentLine, clip, endingNote, reservationId } from "../display/messag
 import type { Input, Rule } from "../display/rules.ts";
 import { Shown, ShownCode } from "../display/Shown.tsx";
 import { entriesOf, stateOf, type Item, type WriteCall } from "../display/steps.ts";
+import { Badge } from "../parts/Badge.tsx";
+import { Icon } from "../parts/Icon.tsx";
+import type { IconName } from "../parts/icons.ts";
 import { DecisionStamp, PassedStamp } from "../parts/Stamp.tsx";
 import { CallNumber, Ticket } from "../parts/Ticket.tsx";
 import styles from "./TrialRecord.module.css";
@@ -33,7 +36,10 @@ export function TrialRecord({ trial, run, hold }: Props) {
       )}
       <Counts trial={trial} />
       {trial.value.counts.write_calls === 0 && (
-        <p className={styles.noWrites}>쓰기 호출이 없는 시행입니다. 게이트가 본 호출이 없고, 접어 둔 구간도 없습니다.</p>
+        <p className={styles.noWrites}>
+          <Icon of="writes" size={20} />
+          <span>쓰기 호출이 없는 시행입니다. 게이트가 본 호출이 없고, 접어 둔 구간도 없습니다.</span>
+        </p>
       )}
       {entriesOf(trial).map((entry) =>
         entry.kind === "fold" ? (
@@ -79,23 +85,26 @@ function Counts({ trial }: { trial: At<TrialOut> }) {
   const count = (key: "messages" | "write_calls" | "enforced" | "replans" | "would_block" | "undecidable") => <Shown at={counts.get(key)} as="count" />;
   return (
     <dl className={styles.counts}>
-      <Count name="메시지">{count("messages")}</Count>
-      <Count name="쓰기 호출">{count("write_calls")}</Count>
-      {guarded && <Count name="차단">{count("enforced")}</Count>}
-      {guarded && <Count name="다시 계획">{count("replans")}</Count>}
-      {!guarded && <Count name="막았을 호출">{count("would_block")}</Count>}
-      {counts.value.undecidable > 0 && <Count name="판정 불가">{count("undecidable")}</Count>}
-      <Count name="걸린 시간">
+      <Count icon="messages" name="메시지">{count("messages")}</Count>
+      <Count icon="writes" name="쓰기 호출">{count("write_calls")}</Count>
+      {guarded && <Count icon="blocked" name="차단">{count("enforced")}</Count>}
+      {guarded && <Count icon="replans" name="다시 계획">{count("replans")}</Count>}
+      {!guarded && <Count icon="wouldBlock" name="막았을 호출">{count("would_block")}</Count>}
+      {counts.value.undecidable > 0 && <Count icon="undecided" name="판정 불가">{count("undecidable")}</Count>}
+      <Count icon="duration" name="걸린 시간">
         <Shown at={counts.get("duration_s")} as="seconds" />
       </Count>
     </dl>
   );
 }
 
-function Count({ name, children }: { name: string; children: ReactNode }) {
+function Count({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) {
   return (
     <div>
-      <dt>{name}</dt>
+      <dt>
+        <Icon of={icon} size={22} />
+        {name}
+      </dt>
       <dd>{children}</dd>
     </div>
   );
@@ -105,6 +114,7 @@ function Verdict({ trial }: { trial: At<TrialOut> }) {
   const failure = trial.get("failure_type").some();
   return (
     <div className={styles.verdict} data-part="verdict">
+      <Icon of={trial.value.passed ? "passed" : "failed"} size={22} />
       <b>결과</b>
       <span>
         <Shown at={trial} as="verdict" />
@@ -129,8 +139,11 @@ function Folded({ fold, items, trial }: { fold: At<Fold>; items: Item[]; trial: 
   const top = useRef<HTMLButtonElement>(null);
   const label = (
     <>
-      <Shown at={fold.get("name")} as="text" /> {open ? "접기" : "펼치기"} (메시지 <Shown at={fold.get("messages")} as="count" />개, 도구 호출{" "}
-      <Shown at={fold.get("tool_calls")} as="count" />번)
+      <Icon of={open ? "unfolded" : "folded"} size={16} />
+      <span>
+        <Shown at={fold.get("name")} as="text" /> {open ? "접기" : "펼치기"} (메시지 <Shown at={fold.get("messages")} as="count" />개, 도구 호출{" "}
+        <Shown at={fold.get("tool_calls")} as="count" />번)
+      </span>
     </>
   );
   return (
@@ -180,8 +193,8 @@ function Row({ item, trial }: { item: Item; trial: At<TrialOut> }) {
       const user = at.value.kind === "user";
       const note = user && text ? endingNote(text.value) : null;
       return (
-        <Line who={user ? "사용자" : "에이전트"} at={at}>
-          {text && <Long at={text} full="text" short="clipped" long={clip(text.value) !== null} />}
+        <Line speaker={user ? "user" : "agent"} at={at}>
+          {text && <Original at={text} full="text" short="clipped" long={clip(text.value) !== null} />}
           {note !== null && (
             <div>
               <span className={styles.ending}>{note}</span>
@@ -193,7 +206,7 @@ function Row({ item, trial }: { item: Item; trial: At<TrialOut> }) {
     case "call": {
       const call = at.get("call").some();
       return (
-        <Line who="도구 호출" at={at} code>
+        <Line speaker="tool" at={at}>
           {call && (
             <>
               <ShownCode at={call.get("name")} as="text" />
@@ -206,8 +219,8 @@ function Row({ item, trial }: { item: Item; trial: At<TrialOut> }) {
     case "result": {
       const text = at.get("text").some();
       return (
-        <Line who="도구 결과" at={at} code>
-          {text && <Long at={text} full="text" short="clipped" long={clip(text.value) !== null} />}
+        <Line speaker="toolResult" at={at}>
+          {text && <Original at={text} full="text" short="clipped" long={clip(text.value) !== null} />}
         </Line>
       );
     }
@@ -215,31 +228,49 @@ function Row({ item, trial }: { item: Item; trial: At<TrialOut> }) {
 }
 
 function CallArguments({ call }: { call: At<Input<"argumentLine">> }) {
-  return <Long at={call} full="argumentLine" short="argumentLineClipped" long={clip(argumentLine(call.value)) !== null} />;
+  return <Original at={call} full="argumentLine" short="argumentLineClipped" long={clip(argumentLine(call.value)) !== null} />;
 }
 
-/** 말한 사람과 메시지 번호, 본문. */
-function Line({ who, at, code = false, children }: { who: string; at: At<Step>; code?: boolean; children: ReactNode }) {
+const SPEAKERS = { agent: "에이전트", user: "사용자", tool: "도구 호출", toolResult: "도구 결과" };
+
+/** 말하는 쪽의 표시, 이름과 메시지 번호, 본문. */
+function Line({ speaker, at, children }: { speaker: keyof typeof SPEAKERS; at: At<Step>; children: ReactNode }) {
+  const tool = speaker === "tool" || speaker === "toolResult";
   return (
     <div className={styles.line} data-part="line">
-      <span className={styles.who}>
-        {who}
-        <br />
-        <Shown at={at.get("message_index")} as="messageNumber" />
+      <span className={[styles.mark, tool ? styles.machine : styles[speaker]].join(" ")}>
+        <Icon of={speaker} size={tool ? 18 : 20} />
       </span>
-      <div className={code ? styles.code : styles.text}>{children}</div>
+      <div className={styles.said}>
+        <div className={styles.who}>
+          <b>{SPEAKERS[speaker]}</b>
+          <Shown at={at.get("message_index")} as="messageNumber" />
+        </div>
+        <div className={tool ? styles.code : styles.text}>{children}</div>
+      </div>
     </div>
   );
 }
 
-/** 영어 원문. 길면 앞부분만 보이고 "전체 보기"로 편다. */
-function Long<R extends Rule>({ at, full, short, long }: { at: At<Input<R>>; full: R; short: R; long: boolean }) {
+/** 영어 원문. */
+function Original<R extends Rule>({ at, full, short, long }: { at: At<Input<R>>; full: R; short: R; long: boolean }) {
+  return (
+    <Long long={long}>
+      {(all) => (
+        <div lang="en">
+          <Shown at={at} as={all ? full : short} />
+        </div>
+      )}
+    </Long>
+  );
+}
+
+/** 길면 앞부분만 보이고 "전체 보기"로 편다. */
+function Long({ long, children }: { long: boolean; children: (all: boolean) => ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div lang="en">
-        <Shown at={at} as={open || !long ? full : short} />
-      </div>
+      {children(open || !long)}
       {long && (
         <Toggle
           open={open}
@@ -354,9 +385,9 @@ function Gates({ decision, recorded }: { decision: At<StepDecision>; recorded: b
         {gates.map((gate) => (
           <span key={gate.path}>
             <ShownCode at={gate.get("gate_id")} as="text" />
-            <b className={gate.value.outcome === "block" ? styles.red : undefined}>
+            <Badge alarm={gate.value.outcome === "block"} dashed={gate.value.outcome === "undecidable" || (recorded && gate.value.outcome === "block")}>
               <Shown at={gate.get("outcome")} as={recorded ? "outcomeRecorded" : "outcome"} />
-            </b>
+            </Badge>
           </span>
         ))}
       </div>
@@ -404,7 +435,7 @@ function Papers({ write: { decision: judged, sent }, trial }: { write: WriteCall
     <>
       {text && (
         <div data-part="sent">
-          <Ticket notice low={told} flat={!told} stub={<GateStub name="안내" />}>
+          <Ticket notice flat stub={<GateStub name="안내" />}>
             <Sent at={text} />
             <p className={styles.foot}>
               에이전트에게 돌려준 글 그대로입니다.
@@ -419,7 +450,9 @@ function Papers({ write: { decision: judged, sent }, trial }: { write: WriteCall
             {blocking.map((gate) => (
               <Kept key={gate.path} gate={gate} />
             ))}
-            <p className={styles.foot}>에이전트에게 보내지 않았습니다. 판정 기록에만 남은 글입니다.{grounds}</p>
+            <p className={styles.foot}>
+              에이전트에게 보내지 않았습니다. 판정 기록에만 남은 글입니다.{grounds}
+            </p>
           </Ticket>
         </div>
       )}

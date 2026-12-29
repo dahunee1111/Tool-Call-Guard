@@ -10,10 +10,10 @@ export function Icon({ of, size }: { of: IconName; size: number }) {
 /** 노란 판의 크기와 그 안의 기호. 32는 로고, 36은 핵심 숫자와 예시 줄, 44는 나머지다. */
 const PLATES = { 32: 18, 36: 20, 44: 24 };
 
-/** 노란 판에 넣은 기호. 한 덩어리가 무엇에 관한 것인지 알릴 때 덩어리마다 하나만 쓴다. */
-export function IconPlate({ of, size = 44 }: { of: IconName; size?: keyof typeof PLATES }) {
+/** 노란 판에 넣은 기호. 한 덩어리가 무엇에 관한 것인지 알릴 때 덩어리마다 하나만 쓴다. 노란 바탕 위에서는 흰 판이다. */
+export function IconPlate({ of, size = 44, white = false }: { of: IconName; size?: keyof typeof PLATES; white?: boolean }) {
   return (
-    <span className={[styles.plate, styles[`plate${String(size)}`]].join(" ")}>
+    <span className={[styles.plate, styles[`plate${String(size)}`], white && styles.white].filter(Boolean).join(" ")}>
       <Icon of={of} size={PLATES[size]} />
     </span>
   );

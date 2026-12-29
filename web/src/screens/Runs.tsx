@@ -8,6 +8,8 @@ import { At } from "../display/at.ts";
 import { show } from "../display/rules.ts";
 import { Claim, Shown } from "../display/Shown.tsx";
 import { ArrowLink } from "../parts/Action.tsx";
+import { Icon, IconPlate } from "../parts/Icon.tsx";
+import type { IconName } from "../parts/icons.ts";
 import { LoadFailed, Loading } from "../shell/LoadStates.tsx";
 import { Notice } from "../shell/Notice.tsx";
 import styles from "./Runs.module.css";
@@ -25,8 +27,8 @@ export function Runs({ build, source }: { build: Build; source: Source }) {
       load={source.runs}
       lead={
         <p>
-          에이전트와 사용자의 대화, 도구 호출, 게이트의 판정을 한 시행씩 그대로 보여 줍니다. 대화는 영어 원문이고, 쓰기 호출이 없는 긴 구간만
-          접어 둡니다.
+          에이전트와 사용자의 대화, 도구 호출, 게이트의 판정을 한 시행씩 보여 줍니다. 대화는 영어로 진행됐고,{" "}
+          <Claim id="featured-translated">고른 기록 여섯 개는 한국어로 옮겨 두었습니다.</Claim>
         </p>
       }
     >
@@ -147,6 +149,16 @@ function MissingTrial({ of: { run, task, trial } }: { of: TrialRef }) {
 
 // ---------------------------------------------------------------- 고르기
 
+/** 고른 기록의 기호. 응답에 없어서 이름으로 고른다. 모르는 이름이면 글만 보인다. */
+const FEATURED_ICONS: Readonly<Record<string, IconName>> = {
+  "막히고, 고쳐서 통과": "fixed",
+  "막기만 해서 길을 잃음": "lost",
+  "가드 없이 위반이 실행됨": "ranUnguarded",
+  "게이트가 다루지 않는 위반": "uncovered",
+  "판정 불가로 넘어간 호출": "undecided",
+  "게이트가 보지 않는 실패": "failures",
+};
+
 function Picker({ runs, chosen }: { runs: At<RunsOut>; chosen: TrialRef }) {
   const all = runs.get("runs");
   return (
@@ -156,18 +168,23 @@ function Picker({ runs, chosen }: { runs: At<RunsOut>; chosen: TrialRef }) {
       </h2>
       <ul className={styles.featured}>
         {runs.get("featured").items().map((item) => {
-          const { ref } = item.value;
+          const { ref, name } = item.value;
+          const icon = Object.hasOwn(FEATURED_ICONS, name) ? FEATURED_ICONS[name] : undefined;
+          const current = hrefOf(ref) === hrefOf(chosen);
           const run = all.find(`실행 ${ref.run}`, (r) => r.run === ref.run);
           return (
             <li key={item.path}>
-              <Link to={hrefOf(ref)} aria-current={hrefOf(ref) === hrefOf(chosen) ? "true" : undefined}>
-                <b>
-                  <Claim id="featured-names">
-                    <Shown at={item.get("name")} as="text" />
-                  </Claim>
-                </b>
-                <span>
-                  <Shown at={run.get("label")} as="text" />, <Shown at={item.get("ref").get("task")} as="taskName" />
+              <Link to={hrefOf(ref)} aria-current={current ? "true" : undefined}>
+                {icon && <IconPlate of={icon} size={36} white={current} />}
+                <span className={styles.name}>
+                  <b>
+                    <Claim id="featured-names">
+                      <Shown at={item.get("name")} as="text" />
+                    </Claim>
+                  </b>
+                  <span>
+                    <Shown at={run.get("label")} as="text" />, <Shown at={item.get("ref").get("task")} as="taskName" />
+                  </span>
                 </span>
               </Link>
             </li>
@@ -247,21 +264,24 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   return (
     <div className={styles.select}>
       <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value ?? ""}
-        disabled={children.length === 0}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      >
-        {value === null && (
-          <option value="" disabled>
-            고르지 않음
-          </option>
-        )}
-        {children}
-      </select>
+      <span className={styles.box}>
+        <select
+          id={id}
+          value={value ?? ""}
+          disabled={children.length === 0}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        >
+          {value === null && (
+            <option value="" disabled>
+              고르지 않음
+            </option>
+          )}
+          {children}
+        </select>
+        <Icon of="choose" size={16} />
+      </span>
     </div>
   );
 }
