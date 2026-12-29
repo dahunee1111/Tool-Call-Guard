@@ -65,14 +65,14 @@ export async function expectNoSideScroll(page: Page) {
   expect(over).toBe(0);
 }
 
-/** 화면의 내용이 그려진 것을 아는 글. 앞의 둘은 맨 아래 구역의 제목이고, 실행 기록은 결과 줄의 이름이다. */
+/** 화면의 내용이 그려진 것을 아는 글. 맨 아래나 그 위 구역의 제목이고, 실행 기록은 결과 줄의 이름, 한계는 맨 아래 단추의 글이다. 목록에 없는 화면(운영)은 아직 내용이 없다. */
 const UNFINISHED = "이 화면의 내용은 아직 넣지 않았습니다.";
 export const SCREENS = [
   { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사합니다", data: "overview", drawn: "어떻게 쟀나요" },
   { path: "/results", tab: "결과", title: "결과", data: "results", drawn: "미리 적어 둔 예상" },
   { path: "/runs", tab: "실행 기록", title: "실행 기록", data: "runs", drawn: "결과" },
-  { path: "/gates", tab: "게이트", title: "게이트", data: "gates", drawn: UNFINISHED },
-  { path: "/limits", tab: "한계", title: "한계", data: "limits", drawn: UNFINISHED },
+  { path: "/gates", tab: "게이트", title: "게이트", data: "gates", drawn: "게이트가 보지 않는 것" },
+  { path: "/limits", tab: "한계", title: "한계", data: "limits", drawn: "한계 문서 전체 읽기 (저장소)" },
 ];
 
 /** 화면의 내용이 그려질 때까지 기다린다. */

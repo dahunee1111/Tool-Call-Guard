@@ -51,9 +51,10 @@ export function marksOf(page: Page): Promise<Mark[]> {
   ) as Promise<Mark[]>;
 }
 
+/** 보이는 그림. 게이트 표의 막대는 좁으면 숨는다. */
 export function drawingsOf(page: Page): Promise<Drawing[]> {
   return page.locator("main [data-draw]").evaluateAll((all) =>
-    all.map((e) => {
+    all.filter((e) => e.getClientRects().length > 0).map((e) => {
       const kind = e.getAttribute("data-draw") ?? "";
       const cell = e.parentElement as HTMLElement;
       const [mine, box] = [e.getBoundingClientRect(), cell.getBoundingClientRect()];

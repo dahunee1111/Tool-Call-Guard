@@ -139,7 +139,7 @@ for (const { path, title, notice, body } of [
   });
 }
 
-for (const { path, tab: name, data } of SCREENS.slice(0, 3)) {
+for (const { path, tab: name, data } of SCREENS) {
   test(`${name}: 글꼴이 실제로 적용되고, 받은 크기를 잰다`, async ({ page, viewport }) => {
     const fonts: { url: string; bytes: number }[] = [];
     page.on("response", async (response) => {
@@ -155,7 +155,10 @@ for (const { path, tab: name, data } of SCREENS.slice(0, 3)) {
     await session.send("CSS.enable");
     const { root } = await session.send("DOM.getDocument");
     for (const [selector, family] of [["h1", "Black Han Sans"], ["main p", "Noto Sans KR"], ["main code", "IBM Plex Mono"]] as const) {
-      const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      if (selector === "main code" && name === "한계") continue; // 고정폭 글자가 없는 화면이다
+      const { nodeIds } = await session.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector });
+      const shown = await page.locator(selector).evaluateAll((all) => all.findIndex((e) => e.getClientRects().length > 0)); // 폭에 따라 숨는 것이 있다
+      const nodeId = nodeIds[shown] ?? 0;
       const used = (await session.send("CSS.getPlatformFontsForNode", { nodeId })).fonts;
       expect(used.map((f) => [f.familyName, f.isCustomFont])).toEqual([[expect.stringContaining(family), true]]);
     }
@@ -239,25 +242,28 @@ test("저장소 링크는 좁아도 'GitHub 저장소'로 읽힌다", async ({ p
   else expect(width).toBeGreaterThan(30);
 });
 
-test("키보드 초점이 머리띠와 바닥글의 링크에서 보인다", async ({ page }) => {
-  await page.goto("#/gates");
-  await expectDrawn(page, "게이트");
-  const links = page.locator("header a, footer a");
-  expect(await links.count()).toBe(9); // 건너뛰기, 이름, 탭 다섯, 저장소 둘
-  await page.keyboard.press("Tab"); // 이제부터 초점은 키보드의 것이다
-  for (const link of await links.all()) {
-    await link.focus();
-    const { style, width, color, behind } = await link.evaluate((e) => {
-      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(e);
-      let on: Element | null = e; // 안쪽으로 그린 테두리는 자기 바탕, 아니면 부모의 바탕 위에 있다
-      if (!getComputedStyle(e).outlineOffset.startsWith("-")) on = e.parentElement;
-      while (on && getComputedStyle(on).backgroundColor === "rgba(0, 0, 0, 0)") on = on.parentElement;
-      return { style: outlineStyle, width: outlineWidth, color: outlineColor, behind: on ? getComputedStyle(on).backgroundColor : "" };
-    });
-    expect([style, width]).toEqual(["solid", "3px"]);
-    expect(color).not.toBe(behind);
-  }
-});
+// 본문에서 초점을 받는 것: 게이트는 옆으로 미는 표와 링크, 한계는 단추
+for (const { path, name, inside } of [{ path: "/gates", name: "게이트", inside: 2 }, { path: "/limits", name: "한계", inside: 1 }]) {
+  test(`${name}: 키보드 초점이 머리띠, 본문, 바닥글에서 보인다`, async ({ page }) => {
+    await page.goto(`#${path}`);
+    await expectDrawn(page, name);
+    const links = page.locator('header a, main :is(a, button, [tabindex="0"]), footer a');
+    expect(await links.count()).toBe(9 + inside); // 건너뛰기, 이름, 탭 다섯, 저장소 둘
+    await page.keyboard.press("Tab"); // 이제부터 초점은 키보드의 것이다
+    for (const link of await links.all()) {
+      await link.focus();
+      const { style, width, color, behind } = await link.evaluate((e) => {
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(e);
+        let on: Element | null = e; // 안쪽으로 그린 테두리는 자기 바탕, 아니면 부모의 바탕 위에 있다
+        if (!getComputedStyle(e).outlineOffset.startsWith("-")) on = e.parentElement;
+        while (on && getComputedStyle(on).backgroundColor === "rgba(0, 0, 0, 0)") on = on.parentElement;
+        return { style: outlineStyle, width: outlineWidth, color: outlineColor, behind: on ? getComputedStyle(on).backgroundColor : "" };
+      });
+      expect([style, width]).toEqual(["solid", "3px"]);
+      expect(color).not.toBe(behind);
+    }
+  });
+}
 
 for (const { path, tab: name } of [...SCREENS, { path: "/nowhere", tab: "없는 주소" }, { path: "/ops", tab: "운영" }, { path: "/runs/d26_A_test/99/0", tab: "없는 시행" }]) {
   test(`${name}: 그림 기호는 꾸밈이고 옆에 글이 있다`, async ({ page }) => {

@@ -58,6 +58,8 @@ it("정책 줄", () => {
   expect(policyLines([110, 117])).toBe("110줄, 117줄");
   expect(policyLines([110, 111, 117])).toBe("110-111줄, 117줄");
   expect(show("policyLine", 111)).toBe("111줄");
+  const lines = (...all: number[]) => show("policyNumbers", all.map((line) => ({ line })));
+  expect([lines(123), lines(110, 117), lines(143, 144, 145, 146, 147)]).toEqual(["123", "110, 117", "143-147"]);
 });
 
 it("도장", () => {

@@ -25,7 +25,7 @@ for (const { path, tab, title, data } of SCREENS) {
   });
 }
 
-for (const { path, tab } of SCREENS.slice(0, 3)) {
+for (const { path, tab } of SCREENS) {
   test(`${tab}: 본문의 글이 snapshot 빌드와 같다`, async ({ page, context }) => {
     const snapshot = await context.newPage();
     await page.goto(`#${path}`);
@@ -35,7 +35,7 @@ for (const { path, tab } of SCREENS.slice(0, 3)) {
       await expectDrawn(site, tab);
       texts.push(await site.locator("main").innerText());
     }
-    expect(texts[0]?.length).toBeGreaterThan(1000);
+    expect(texts[0]?.length).toBeGreaterThan(700);
     expect(texts[0]).toBe(texts[1]);
   });
 }

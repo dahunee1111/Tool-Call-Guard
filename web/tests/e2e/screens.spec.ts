@@ -1,5 +1,6 @@
 /** 내용을 그린 화면의 검사. 숫자와 그림이 응답과 원본에서 왔는지, 문장마다 참인지 보는 함수가 있는지 본다. */
-import type { OverviewOut, ResultsOut } from "../../src/api/types.ts";
+import type { GatesOut, LimitsOut, OverviewOut, ResultsOut } from "../../src/api/types.ts";
+import type { Page } from "@playwright/test";
 import { CLAIMS } from "../../src/claims.ts";
 import { show, type Input, type Rule } from "../../src/display/rules.ts";
 import { expect, expectAccessible, expectDrawn, expectNoSideScroll, test } from "./fixtures.ts";
@@ -11,7 +12,7 @@ import {
 interface ScreenCheck {
   tab: string;
   path: string;
-  data: "overview" | "results";
+  data: "overview" | "results" | "gates" | "limits";
   headings: string[];
   fixed: FixedText[];
   /** 이름표가 응답에서 온 행의 수. 응답에서 센다. */
@@ -19,11 +20,13 @@ interface ScreenCheck {
   /** 그 표와 그림마다 행에 나오는 값의 차례. */
   columns: Columns[];
   /** 그려진 막대, 빗금, 선, 점, 칸 그림의 수. 값이 0인 막대는 숫자판이라 세지 않는다. */
-  drawings: (response: unknown) => number;
+  drawings: (response: unknown, width: number) => number;
   /** 막대의 길이가 100%인 값. */
   fullOf: (response: unknown) => (at: string) => number;
   /** 바꾼 응답에서 그대로 두는 자리. */
   keep: RegExp;
+  /** 원본 파일까지 대조하는 글과, 숫자가 든 글의 수의 아래쪽 끝. */
+  atLeast: { sourced: number; numeric: number };
 }
 
 const value = ({ value: v }: { value: number | null }) => v ?? 0;
@@ -38,6 +41,11 @@ const COMPARISON: Columns = ({ baseline }) => ["compare_label", baseline === "A"
 /** "18 / 19"와 낭독기용 "19개 가운데 18개", 비율과 구간. */
 const RECOVERY: Columns = () => ["label", "passed", "n", "n", "passed", "rate", "interval/low", "interval/high"];
 const FAILURES: Columns = ({ name }) => ["name", "total", ...(name === "정책 위반" ? ["/failures/covered_by_gates"] : [])];
+
+const GATES: Columns = () => ["number", "gate_id", "policy", "target", "blocks_when", "gate_id", "counts/checked", "counts/would_block", "counts/undecidable"];
+/** 두 열에 놓이는 값 전부. 막대의 끝값은 이 가운데 가장 큰 값이다. */
+const gateBars = (response: unknown) => (response as GatesOut).gates.flatMap(({ counts }) => [value(counts.would_block), value(counts.undecidable)]);
+const NOTHING = /(?!)/;
 
 const CHECKS: ScreenCheck[] = [
   {
@@ -54,7 +62,8 @@ const CHECKS: ScreenCheck[] = [
     columns: [],
     drawings: () => 5, // 칸 그림: 기록만 할 때와 막을 때, 고치는 법까지와 막기만, 정답 호출
     fullOf: () => () => 1,
-    keep: /^$/,
+    keep: NOTHING,
+    atLeast: { sourced: 21, numeric: 11 },
   },
   {
     tab: "결과",
@@ -99,17 +108,45 @@ const CHECKS: ScreenCheck[] = [
     },
     // 화면이 "정책 위반"과 "누락"을 이름으로 찾고, 기준선이 "A"인지 보고 이름을 고른다
     keep: /^\/failures\/groups\/\d+\/name$|\/baseline$/,
+    atLeast: { sourced: 21, numeric: 11 },
+  },
+  {
+    tab: "게이트",
+    path: "/gates",
+    data: "gates",
+    headings: ["게이트 일곱 개", "게이트가 보지 않는 것"],
+    fixed: [],
+    rows: (response) => (response as GatesOut).gates.length,
+    columns: [GATES],
+    drawings: (response, width) => (width > 760 ? gateBars(response).filter((bar) => bar !== 0).length : 0) + 2, // 표의 막대와 칸 그림 둘
+    fullOf: (response) => () => Math.max(...gateBars(response)),
+    keep: NOTHING,
+    atLeast: { sourced: 21, numeric: 11 },
+  },
+  {
+    tab: "한계",
+    path: "/limits",
+    data: "limits",
+    headings: ["실험", "게이트", "분류와 기록"],
+    fixed: [],
+    rows: () => 0,
+    columns: [],
+    drawings: () => 0,
+    fullOf: () => () => 1,
+    keep: NOTHING,
+    atLeast: { sourced: 10, numeric: 10 }, // 숫자가 든 글은 제목 둘과 본문 여덟이다
   },
 ];
+const widthOf = (page: Page) => page.viewportSize()?.width ?? 0;
 
-for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, fullOf, keep } of CHECKS) {
+for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, fullOf, keep, atLeast } of CHECKS) {
   test(`${tab}: 표시가 붙은 글이 응답과 같고, 응답은 원본 파일과 같다`, async ({ page, viewport }) => {
     await page.goto(`#${path}`);
     await expectDrawn(page, tab);
     const [marks, response] = [await marksOf(page), snapshotOf(data)];
     expectShown(marks, response);
     const checked = expectSameAsFiles(marks, response);
-    expect(checked).toBeGreaterThan(20);
+    expect(checked).toBeGreaterThanOrEqual(atLeast.sourced);
     console.log(`${tab} ${String(viewport?.width)}: 표시 ${String(marks.length)}개, 원본 파일까지 ${String(checked)}개`);
   });
 
@@ -131,7 +168,7 @@ for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, f
     await expectDrawn(page, tab);
     const response = snapshotOf(data);
     const drawings = await drawingsOf(page);
-    expect(drawings.length).toBe(count(response));
+    expect(drawings.length).toBe(count(response, widthOf(page)));
     expectDrawings(drawings, response, fullOf(response));
   });
 
@@ -147,9 +184,10 @@ for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, f
     expectShown(marks, other);
     const before = expectedTexts(marks, response);
     expect(marks.filter((mark, i) => !keep.test(mark.at) && mark.text === before[i])).toEqual([]);
-    expect(marks.filter(isNumeric).length).toBeGreaterThan(10);
+    const filled = marks.filter(({ at, as }) => as === "sentence" && Object.keys((resolve(other, at) as { numbers: object }).numbers).length > 0);
+    expect(marks.filter(isNumeric).length + filled.length).toBeGreaterThanOrEqual(atLeast.numeric);
     const drawings = await drawingsOf(page);
-    expect(drawings.length).toBe(count(other));
+    expect(drawings.length).toBe(count(other, widthOf(page)));
     expectDrawings(drawings, other, fullOf(other));
     for (const { kind, at, values } of drawings) {
       if (kind !== "range" && kind !== "interval") expect(values[0]).not.toBe((resolve(response, at) as { value: number }).value);
@@ -164,8 +202,9 @@ for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, f
   });
 
   test(`${tab}: 제목의 차례와 초점`, async ({ page }) => {
-    await page.goto("#/gates");
-    await expectDrawn(page, "게이트");
+    const from = tab === "게이트" ? "한계" : "게이트";
+    await page.goto(from === "한계" ? "#/limits" : "#/gates");
+    await expectDrawn(page, from);
     let answer = () => Promise.resolve();
     const asked = new Promise<void>((done) => {
       void page.route(`**/data/v1/report/${data}.json`, (route) => {
@@ -196,14 +235,167 @@ for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, f
       await expectDrawn(page, tab);
       await expectNoSideScroll(page);
       await expectAccessible(page);
-      if (data === "results") {
+      if (columns.length > 0) {
         expect(await page.locator("main tbody td").last().evaluate((td) => getComputedStyle(td).paddingLeft)).toBe(width === 760 ? "8px" : "14px");
       }
       const drawings = await drawingsOf(page);
+      expect(drawings.length).toBe(count(snapshotOf(data), width));
       expectDrawings(drawings, snapshotOf(data), fullOf(snapshotOf(data)));
     }
   });
 }
+
+/** 색이 color인 글, 바탕, 테두리가 있는 보이는 요소. */
+const paintedWith = (page: Page, color: string) =>
+  page.locator("main").evaluate((main, color) => {
+    const probe = document.createElement("i");
+    probe.style.color = `var(${color})`;
+    main.append(probe);
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return [...main.querySelectorAll("*")]
+      .filter((e) => e.getClientRects().length > 0)
+      .filter((e) => {
+        const style = getComputedStyle(e);
+        return style.color === wanted || style.backgroundColor === wanted || (style.borderTopWidth !== "0px" && style.borderTopColor === wanted) || style.backgroundImage.includes(wanted);
+      })
+      .map((e) => (e.getAttribute("data-draw-at") ?? e.textContent) || "범례");
+  }, color);
+
+test("게이트 표: 행 일곱과 합계. 합계는 행의 합이고, 대상마다 기호가 있고, 정책 줄을 묶는다", async ({ page, viewport }) => {
+  await page.goto("#/gates");
+  await expectDrawn(page, "게이트");
+  const { gates } = snapshotOf("gates") as GatesOut;
+  const rows = page.locator("main table tbody tr");
+  await expect(rows).toHaveCount(7);
+  await expect(page.locator("main table tfoot tr")).toHaveCount(1);
+  const texts = await rows.evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+  const added = [5, 6].map((column) => String(texts.reduce((n, row) => n + Number(row[column]), 0)));
+  const totals = await page.locator("main table tfoot tr").evaluate((row) => [...row.children].map((cell) => cell.textContent));
+  expect(totals).toEqual(["합계", "", "", "", "", ...added]);
+  expect(texts.map((row) => row[1])).toEqual(["123", "110, 117", "143-147", "141", "116", "73", "78"]);
+  // 기호는 응답의 첫 도구로 고른다. README의 표를 다시 적어 견준다
+  const names: Record<string, string> = { 수하물: "luggage", 항공편: "plane", 취소: "undo-2", 예약: "ticket" };
+  const icons = await rows.evaluateAll((all) => all.map((row) => [...(row.children[2] as Element).querySelectorAll("svg")].map((svg) => svg.getAttribute("class") ?? "")));
+  expect(icons.map((found) => found.length)).toEqual(gates.map(() => 1));
+  expect(icons.filter(([found], i) => !found?.split(" ").includes(`lucide-${names[gates[i]?.target.split(" ")[0] ?? ""] ?? "?"}`))).toEqual([]);
+  // 0은 설명 회색의 보통 굵기, 1 이상은 먹색의 굵은 글자
+  const looks = await page.locator('main tbody :is([data-at$="/would_block"], [data-at$="/undecidable"])').evaluateAll((all) =>
+    all.map((e) => [e.textContent === "0", getComputedStyle(e).color, getComputedStyle(e).fontWeight]),
+  );
+  expect(looks.length).toBe(14);
+  expect(looks).toEqual(looks.map(([zero]) => (zero ? [true, "rgb(90, 95, 107)", "400"] : [false, "rgb(21, 23, 28)", "700"])));
+
+  // 좁으면 정책 줄, 대상, 검사, 막대, 범례가 숨고 게이트 ID가 "막는 경우" 아래로 간다
+  const narrow = (viewport?.width ?? 0) <= 760;
+  const shown = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((e) => e.getClientRects().length > 0));
+  expect(await shown("main table thead th")).toEqual([true, !narrow, !narrow, true, !narrow, true, true]);
+  for (const line of ["tbody tr:first-child", "tbody tr:last-child", "tfoot tr"]) {
+    expect(await shown(`main table ${line} > *`)).toEqual([true, !narrow, !narrow, true, !narrow, true, true]);
+  }
+  expect(await shown("main table tbody th code")).toEqual(gates.map(() => !narrow));
+  expect(await shown("main table tbody td code")).toEqual(gates.map(() => narrow));
+  await expect(page.getByText("판정 불가의 막대는 같은 눈금입니다.")).toBeVisible({ visible: !narrow });
+});
+
+test("게이트 표의 막대: 길이는 자리의 폭 × 값 ÷ 끝값이고, 0에는 막대가 없다 @once", async ({ page }) => {
+  const response = snapshotOf("gates") as GatesOut;
+  const end = Math.max(...gateBars(response));
+  for (const width of [1280, 1000]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("#/gates");
+    await expectDrawn(page, "게이트");
+    const cells = await page.locator("main tbody tr").evaluateAll((all) =>
+      all.flatMap((row) =>
+        [5, 6].map((column) => {
+          const track = (row.children[column] as Element).querySelector('[aria-hidden="true"]') as Element;
+          const bar = track.firstElementChild;
+          return { track: track.getBoundingClientRect().width, bar: bar ? bar.getBoundingClientRect().width : null };
+        }),
+      ),
+    );
+    expect(cells.length).toBe(14);
+    for (const [i, bar] of gateBars(response).entries()) {
+      const cell = cells[i];
+      expect(cell?.track).toBeGreaterThan(50);
+      if (bar === 0) expect(cell?.bar).toBeNull();
+      else expect(Math.abs((cell?.bar ?? NaN) - ((cell?.track ?? NaN) * bar) / end)).toBeLessThanOrEqual(0.5);
+    }
+  }
+});
+
+test("게이트: 빨강은 차단의 도장과 막대와 범례뿐이고, 칸 그림은 옳은 판정만 노랑이다", async ({ page, viewport }) => {
+  await page.goto("#/gates");
+  await expectDrawn(page, "게이트");
+  const { gates, precision, gold_replay: gold } = snapshotOf("gates") as GatesOut;
+  const bars = gates.flatMap(({ counts }, i) => (value(counts.would_block) > 0 ? [`/gates/${String(i)}/counts/would_block`] : []));
+  expect(await paintedWith(page, "--red")).toEqual((viewport?.width ?? 0) <= 760 ? ["차단"] : ["차단", ...bars, "범례"]);
+  const cells = await page.locator('main [data-draw="dots"]').evaluateAll((all) =>
+    all.map((dots) => {
+      const colors = [...dots.children].map((dot) => getComputedStyle(dot).backgroundColor);
+      const top = dots.firstElementChild?.getBoundingClientRect().top;
+      return { all: colors.length, yellow: colors.filter((c) => c === "rgb(255, 203, 5)").length, empty: colors.filter((c) => c === "rgba(0, 0, 0, 0)").length, row: [...dots.children].filter((dot) => dot.getBoundingClientRect().top === top).length };
+    }),
+  );
+  expect(cells.map(({ all, yellow, empty }) => [all, yellow, empty])).toEqual([
+    [value(precision.total), value(precision.total), 0],
+    [value(gold.total), 0, value(gold.total)],
+  ]);
+  if ((viewport?.width ?? 0) > 760) expect(cells.map(({ row }) => row)).toEqual([32, 32]);
+});
+
+/** 화면의 코드를 쓰지 않고 응답의 문장을 채운다. */
+function fill({ text, numbers }: LimitsOut["groups"][number]["items"][number]["title"]): string {
+  const signed = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  return Object.entries(numbers).reduce((done, [name, { value: v, format }]) => {
+    const written = format === "int" ? String(v) : format === "pp_int" ? (100 * (v ?? NaN)).toFixed(0) : format === "pp_signed" ? signed.format(100 * (v ?? NaN)) : "모르는 표기";
+    return done.replaceAll(`{${name}}`, written);
+  }, text);
+}
+
+test("한계: 묶음 셋과 항목 열둘이 응답의 차례대로 있고, 저마다 기호가 있다", async ({ page }) => {
+  await page.goto("#/limits");
+  await expectDrawn(page, "한계");
+  const { groups } = snapshotOf("limits") as LimitsOut;
+  const found = await page.locator("main > section:has(h2)").evaluateAll((all) =>
+    all.map((section) => ({
+      title: section.querySelector("h2")?.textContent,
+      icon: [...(section.firstElementChild?.querySelectorAll("svg") ?? [])].map((svg) => svg.getAttribute("class")?.split(" ").find((c) => c.startsWith("lucide-"))),
+      items: [...section.querySelectorAll("li")].map((li) => [li.querySelector("h3")?.textContent, li.querySelector("p")?.textContent]),
+      icons: [...section.querySelectorAll("li")].map((li) => [...li.querySelectorAll("svg")].map((svg) => svg.getAttribute("class")?.split(" ").find((c) => c.startsWith("lucide-")))),
+    })),
+  );
+  expect(found.map(({ title }) => title)).toEqual(groups.map((group) => group.title));
+  expect(found.map(({ items }) => items)).toEqual(groups.map((group) => group.items.map((item) => [fill(item.title), fill(item.body)])));
+  expect(found.flatMap(({ items }) => items).length).toBe(12);
+  expect(found.flatMap(({ items }) => items.flat()).filter((text) => /[{}]/.test(text ?? ""))).toEqual([]);
+  // README "그림 기호" 표의 이름
+  expect(found.map(({ icon }) => icon)).toEqual([["lucide-flask-conical"], ["lucide-shield-check"], ["lucide-file-text"]]);
+  expect(found.map(({ icons }) => icons.map((names) => names.join().replace("lucide-", "")))).toEqual([
+    ["gauge", "route", "list-checks", "plane", "bot"],
+    ["shield-check", "circle-question-mark", "shield-exclamation-point", "search-x"],
+    ["tags", "languages", "database"],
+  ]);
+});
+
+test("한계: 맨 아래 단추는 저장소의 한계 문서로 간다", async ({ page }) => {
+  await page.goto("#/limits");
+  await expectDrawn(page, "한계");
+  const button = page.locator("main").getByRole("link");
+  await expect(button).toHaveText("한계 문서 전체 읽기 (저장소)");
+  await expect(button).toHaveAttribute("href", "https://github.com/dahunee1111/Tool-Call-Guard/blob/main/docs/limitations.md");
+  await expect(button.locator("svg")).toHaveCount(1);
+  // 여는 방식이 머리띠의 저장소 링크와 같다
+  const header = page.getByRole("banner").getByRole("link", { name: "GitHub 저장소" });
+  for (const name of ["target", "rel"]) expect(await button.getAttribute(name)).toBe(await header.getAttribute(name));
+});
+
+test("게이트: 한계 읽기", async ({ page }) => {
+  await page.goto("#/gates");
+  await page.locator("main").getByRole("link", { name: "한계 읽기", exact: true }).click();
+  await expectDrawn(page, "한계");
+  expect(new URL(page.url()).hash).toBe("#/limits");
+});
 
 test("동작 그림은 가로 그림이 다 들어갈 때만 가로다", async ({ page }) => {
   await page.goto("#/");
