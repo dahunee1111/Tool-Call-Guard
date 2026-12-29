@@ -651,7 +651,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 
 *옮긴 글의 자리.* 넘겨받은 `eval/translations_ko.json`은 바이트를 바꾸지 않고 두고, `python -m eval.curated`가 원문과 견주어 `results/curated/translations.json`을 만든다. 화면은 응답의 옮긴 글만 쓴다.
 
-*꾸밈.* `web/src/display/translated.ts`가 굵게, 줄 머리의 "- ", 백틱 셋만 읽어 조각으로 나누고, `web/src/parts/Translated.tsx`가 그린다. 다른 마크다운은 글자 그대로다. HTML을 글로 넣지 않는다. 고정폭의 긴 식별자는 밑줄 뒤에서만 줄이 바뀐다.
+*꾸밈.* `web/src/display/translated.ts`가 굵게, 줄 머리의 "- ", 백틱 셋만 읽어 조각으로 나누고, `web/src/parts/Translated.tsx`가 그린다. 다른 마크다운은 글자 그대로다. HTML을 글로 넣지 않는다. 고정폭 식별자는 낱말처럼 통째로 다음 줄로 넘어가고, 한 줄보다 긴 것만 끊긴다 (PR 13에서 고쳤다. 처음에는 밑줄 뒤에서 줄이 바뀌었다).
 
 *자르기.* 지금의 규칙(300자나 6줄을 넘으면 4줄, 200자 안쪽)을 보이는 언어의 글에 건다. 꾸밈 기호도 글자로 센다. 자른 뒤에 꾸미고, 짝이 깨지면 끝에서 닫는다.
 

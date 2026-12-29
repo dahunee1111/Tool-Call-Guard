@@ -92,6 +92,29 @@ test("고른 기록 여섯이 링크로 열리고, 주소가 없으면 첫 기�
   }
 });
 
+test("고른 기록마다 그림 기호가 하나씩 있다", async ({ page }) => {
+  // 기호는 이름으로 고른다. 이름이 바뀌면 기호가 조용히 사라진다
+  await page.goto("#/runs");
+  await expectDrawn(page, "실행 기록");
+  const icons = await picker(page).getByRole("link").evaluateAll((all) => all.map((link) => link.querySelectorAll('svg[aria-hidden="true"]').length));
+  expect(icons).toEqual(runs.featured.map(() => 1));
+});
+
+test("옮긴 글 안의 고정폭 식별자는 줄 가운데에서 끊기지 않는다", async ({ page }) => {
+  let seen = 0;
+  for (const { ref } of runs.featured) {
+    await page.goto(`#/runs/${ref.run}/${ref.task}/${String(ref.trial)}`);
+    await expectHead(page, ref);
+    const closed = record(page).locator('button[aria-expanded="false"]');
+    while ((await closed.count()) > 0) await closed.first().click();
+    const codes = await record(page).locator('[data-as="korean"] code').evaluateAll((all) => all.map((code) => [code.textContent, code.getClientRects().length]));
+    expect(codes.filter(([, lines]) => lines !== 1)).toEqual([]);
+    seen += codes.length;
+    await expectNoSideScroll(page);
+  }
+  expect(seen).toBeGreaterThan(5);
+});
+
 test("선택 상자 셋으로 시행을 바꾼다. 초점이 남고 화면이 움직이지 않으며 한 줄로 알린다", async ({ page, watch }) => {
   await page.goto("#/runs");
   await expectDrawn(page, "실행 기록");

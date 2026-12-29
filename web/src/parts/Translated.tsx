@@ -31,20 +31,7 @@ function Pieces({ text }: { text: string }) {
 }
 
 function Look({ piece: { text, bold, code } }: { piece: Piece }) {
-  const written = code ? <Code text={text} /> : text;
+  // 문장 속의 식별자는 낱말이다. 통째로 다음 줄로 넘어가고, 한 줄보다 길 때만 끊긴다 (base.css의 overflow-wrap)
+  const written = code ? <code className={styles.code}>{text}</code> : text;
   return bold ? <b>{written}</b> : written;
-}
-
-/** 밑줄 뒤에서만 줄을 바꾼다. */
-function Code({ text }: { text: string }) {
-  return (
-    <code className={styles.code}>
-      {text.split(/(?<=_)/).map((part, i) => (
-        <span key={i}>
-          {i > 0 && <wbr />}
-          {part}
-        </span>
-      ))}
-    </code>
-  );
 }
