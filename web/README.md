@@ -1,6 +1,6 @@
 # 웹
 
-측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 화면의 내용은 아직 넣지 않았다 (PR 9-12).
+측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 개요와 결과 화면을 그렸다. 나머지 넷은 자리만 있다 (PR 10-12).
 
 Node.js의 버전은 `.node-version`에 있다. 스냅숏과 가드 서버에는 저장소의 파이썬 환경(`uv sync`)이 필요하다. 명령은 모두 `web/`에서 한다.
 
@@ -57,9 +57,17 @@ npm run types
 | `npm run types:check` | 타입 파일이 `openapi.json`과 같음 | |
 | `npm run lint`, `npm run typecheck` | 린트, 타입 | |
 | `npm test` | 단위 테스트, 소스 파일의 규칙 | |
+| `npm run test:claims` | 결과에 기댄 문장이 참이고, 값을 바꾸면 거짓이 됨 | `snapshot` |
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
 | `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로) | `snapshot`, `build` |
-| `npm run test:e2e` | 브라우저 (폭 1280과 390, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
+| `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
 | `npm run sizes` | 글꼴과 빌드의 크기 | `build` |
 
 `test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 키와 모델을 쓰지 않는다.
+
+## 화면에 글을 더할 때
+
+- 응답에서 온 값은 `<Shown at={...} as="...">`로 그린다. 표시 규칙은 `src/display/rules.ts`에 있고, 다른 계산은 하지 않는다.
+- 숫자가 든 고정 문구는 `tests/e2e/screens.spec.ts`의 목록에 이유와 함께 적는다.
+- 결과가 달라지면 거짓이 되는 문장은 `src/claims.ts`에 참인지 보는 함수와 함께 넣고 `<Claim id="...">`로 감싼다. 거짓으로 만드는 값은 `tests/claims/`에 적는다.
+- 새 화면은 `tests/e2e/screens.spec.ts`의 `CHECKS`에 이름과 응답 파일을 더한다.
