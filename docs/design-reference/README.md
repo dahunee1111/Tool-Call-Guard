@@ -141,7 +141,7 @@ Lucide(ISC 라이선스)의 그림 기호를 쓴다. 시안은 1.96.0의 SVG를 
 | 게이트 표의 대상: 수하물 변경, 항공편 변경, 취소, 예약 | `luggage`, `plane`, `undo-2`, `ticket` |
 | 게이트가 보지 않는 것 넷 | `hand`, `pen-line`, `list-x`, `shield-alert` |
 | 한계의 묶음: 실험, 게이트, 분류와 기록 | `flask-conical`, `shield-check`, `file-text` |
-| 한계의 항목 (응답의 `id`로 고른다) | `no_effect_on_test` `gauge`, `recovery_on_dev_only` `route`, `few_tasks` `list-checks`, `one_domain_one_model` `plane`, `builtin_agent_once` `bot`, `seven_sentences` `shield-check`, `undecided_calls` `circle-help`, `uncovered_violations` `shield-alert`, `failures_not_judged` `search-x`, `classified_after_results` `tags`, `recorded_not_live` `database`. 모르는 `id`는 `file-text` |
+| 한계의 항목 (응답의 `id`로 고른다) | `no_effect_on_test` `gauge`, `recovery_on_dev_only` `route`, `few_tasks` `list-checks`, `one_domain_one_model` `plane`, `builtin_agent_once` `bot`, `seven_sentences` `shield-check`, `undecided_calls` `circle-help`, `uncovered_violations` `shield-alert`, `failures_not_judged` `search-x`, `classified_after_results` `tags`, `translated_by_ai` `languages`, `recorded_not_live` `database`. 모르는 `id`는 `file-text` |
 | 운영: 승인 대기, 최근 판정, 승인자 이름, 승인, 거절, 남은 시간 | `inbox`, `history`, `user-pen`, `check`, `x`, `timer` |
 | 안내 상자: 불러오지 못함, 서버에 닿지 못함, 그리지 못함, 없는 시행, 없는 주소, 운영 키, 공개 사이트에 없음 | `cloud-off`, `server-off`, `triangle-alert`, `file-question`, `compass`, `key-round`, `lock` |
 | "다시 시도", "새로 고침" 단추 | `rotate-ccw` |

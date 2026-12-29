@@ -11,7 +11,7 @@
       },
       {
         "file": "docs/design-reference/screens/limits.html",
-        "sha256": "7a0f20a1fd765caf44448c078ae356520fe2f063195fb0f7202f2f8bad7126da"
+        "sha256": "bfeb59e8a6bbedf244ae23a2bf66e8260fd4e993672fa410e37e6b855fbd4332"
       },
       {
         "file": "results/tables/d26_test_A_E_B.json",
@@ -465,6 +465,23 @@
             "file": "docs/limitations.md",
             "sections": [
               "17"
+            ]
+          }
+        },
+        {
+          "id": "translated_by_ai",
+          "title": {
+            "text": "한국어 대화는 AI가 옮긴 글입니다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "실행 기록의 한국어 대화와 게이트의 글은 AI(Claude)가 옮겼고, 사람이 원문과 하나씩 대조하지 않았습니다. 채점과 판정에는 영어 원문만 쓰였습니다. 원문은 실행 기록 화면에서 볼 수 있습니다.",
+            "numbers": {}
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "19"
             ]
           }
         },
