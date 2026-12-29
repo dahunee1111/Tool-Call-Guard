@@ -1,6 +1,6 @@
 # 웹
 
-측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 운영 화면은 자리만 있다 (PR 14). 나머지 다섯은 그렸다.
+측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 화면은 여섯이고, 운영 화면은 가드 서버에 붙는 live 빌드에만 있다.
 
 Node.js의 버전은 `.node-version`에 있다. 스냅숏과 가드 서버에는 저장소의 파이썬 환경(`uv sync`)이 필요하다. 명령은 모두 `web/`에서 한다.
 
@@ -30,6 +30,25 @@ npm run dev:live -- http://localhost:8765
 ```
 
 첫 줄은 스냅숏을 읽는다. 둘째 줄은 가드 서버를 읽는다. 서버 설정의 `cors_origins`에 개발 서버의 출처(`http://localhost:5173`)를 넣어야 한다.
+
+## 운영 화면 열기
+
+게이트가 정하지 못한 호출을 승인하거나 거절하는 화면이다 (`#/ops`). 키 둘로 띄운 가드 서버가 있어야 한다. 모델을 부르지 않는다. 1번과 3번은 저장소의 맨 위 폴더에서 한다.
+
+1. `examples/airline-demo/server.json`을 복사해 `"cors_origins": ["http://localhost:5173"]`을 더한다. 복사한 파일은 커밋하지 않는다. 환경 변수 `TCG_AGENT_KEY`와 `TCG_OPERATOR_KEY`에 32자 이상의 서로 다른 값을 넣고 서버를 띄운다.
+
+   ```
+   PYTHONUTF8=1 PYTHONPATH=src uv run python -m server --config <복사한 파일>
+   ```
+
+2. 다른 터미널의 `web/`에서 `npm run dev:live -- http://127.0.0.1:8765`를 하고 `http://localhost:5173/#/ops`를 연다. 운영 키는 `TCG_OPERATOR_KEY`에 넣은 값이다.
+3. 또 다른 터미널에서 시연 명령을 돌린다. 승인 대기 2건이 나온다. 300초 안에 정하지 않으면 만료된다.
+
+   ```
+   PYTHONUTF8=1 PYTHONPATH=src uv run python -m airline_demo --db demo.sqlite3
+   ```
+
+키는 주소, 파일, 명령줄에 적지 않는다.
 
 ## 빌드
 
@@ -62,15 +81,15 @@ npm run types
 | `npm run test:claims` | 결과에 기댄 문장이 참이고, 값을 바꾸면 거짓이 됨 | `snapshot` |
 | `npm run test:trials` | 공개하는 시행 302개를 두 언어로 모두 그려 응답과 비교. 도장과 구간의 수를 보려면 `-- --reporter=default` | `snapshot` |
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
-| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음) | `snapshot`, `build` |
-| `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
+| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음, 운영 화면이 없음) | `snapshot`, `build` |
+| `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live, 운영 화면과 시연 명령) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
 | `npm run sizes` | 글꼴과 빌드의 크기 | `build` |
 
-`test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 키와 모델을 쓰지 않는다.
+`test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 모델을 쓰지 않는다. 운영 화면의 테스트가 쓰는 키는 실행할 때마다 만들고 어디에도 적지 않는다.
 
 ## 그림 기호
 
-[Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고, 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
+[Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고 (운영 화면의 것은 `OPS_ICONS`), 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
 
 응답에 없는 기호를 도구 이름이나 `id`로 고르는 표는 `src/parts/pickIcon.ts`에 있다. 응답에 새 이름이 생기면 여기에 더한다.
 
