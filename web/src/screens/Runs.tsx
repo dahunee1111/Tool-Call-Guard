@@ -46,6 +46,7 @@ function Records({ build, source, runs }: { build: Build; source: Source; runs: 
   const summary = inRun?.get("trials").items().find(({ value }) => value.task === task && String(value.trial) === trial);
 
   const path = hrefOf({ run, task, trial });
+  const [korean, setKorean] = useState(true); // 시행을 바꿔도 남는다. 주소와 저장소에는 넣지 않는다
   const [shown, setShown] = useState({ path, moved: false });
   if (shown.path !== path) setShown({ path, moved: true });
 
@@ -75,7 +76,7 @@ function Records({ build, source, runs }: { build: Build; source: Source; runs: 
             ))}
         </p>
         {inRun && summary ? (
-          <Trial key={path} build={build} source={source} of={{ run, task, trial }} run={inRun} hold={hold} />
+          <Trial key={path} build={build} source={source} of={{ run, task, trial }} run={inRun} korean={korean} onKorean={setKorean} hold={hold} />
         ) : (
           <MissingTrial of={{ run, task, trial }} />
         )}
@@ -106,10 +107,12 @@ interface TrialProps {
   source: Source;
   of: TrialRef;
   run: At<RunTrials>;
+  korean: boolean;
+  onKorean: (korean: boolean) => void;
   hold: (held: boolean) => void;
 }
 
-function Trial({ build, source, of, run, hold }: TrialProps) {
+function Trial({ build, source, of, run, korean, onKorean, hold }: TrialProps) {
   const load = useMemo(() => source.trial(of), [source, of.run, of.task, of.trial]); // eslint-disable-line react-hooks/exhaustive-deps -- of는 렌더링마다 새 객체다
   const { loaded, retry } = useLoad(load);
   const failed = loaded.status === "failed";
@@ -118,7 +121,7 @@ function Trial({ build, source, of, run, hold }: TrialProps) {
   }, [failed, hold]);
   switch (loaded.status) {
     case "ready":
-      return <TrialRecord trial={new At(loaded.data, "/trial")} run={run} hold={hold} />;
+      return <TrialRecord trial={new At(loaded.data, "/trial")} run={run} korean={korean} onKorean={onKorean} hold={hold} />;
     case "loading":
       return <Loading />;
     case "failed":

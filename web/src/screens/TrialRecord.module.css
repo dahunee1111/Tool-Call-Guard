@@ -70,6 +70,60 @@
   font-size: var(--text-28);
 }
 
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.language p {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.7;
+}
+
+.language svg {
+  margin-top: 4px;
+}
+
+.switch {
+  display: inline-flex;
+  flex: none;
+  border: var(--border);
+  border-radius: var(--radius-field);
+}
+
+.switch button {
+  padding: 6px 14px;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-15);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.switch button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.switch button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+
 .noWrites {
   display: flex;
   gap: 12px;
@@ -293,6 +347,10 @@
 
 .undecidable {
   line-height: 1.7;
+}
+
+.keptInKorean {
+  line-height: 1.75;
 }
 
 .sent,

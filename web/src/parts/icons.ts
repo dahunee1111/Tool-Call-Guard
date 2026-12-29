@@ -4,7 +4,7 @@
  */
 import {
   ArrowRight, Ban, Bot, ChartColumn, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
-  CornerDownLeft, Cpu, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hash, List, ListChecks, Lock,
+  CornerDownLeft, Cpu, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hash, Languages, List, ListChecks, Lock,
   MessageSquare, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
   SquarePen, Target, Ticket, TriangleExclamationPoint, User, Wrench, type LucideIcon,
 } from "lucide-react";
@@ -59,6 +59,7 @@ export const ICONS = {
   replans: RefreshCw,
   wouldBlock: Eye,
   duration: Clock,
+  language: Languages,
   toolResult: CornerDownLeft,
   folded: ChevronRight,
   unfolded: ChevronDown,

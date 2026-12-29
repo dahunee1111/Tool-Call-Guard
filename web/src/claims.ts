@@ -346,6 +346,11 @@ export const CLAIMS = {
     places: ["고른 기록 여섯 개는 한국어로 옮겨 두었습니다."],
     holds: ({ runs }) => runs.featured.length === 6,
   },
+  "only-featured-translated": {
+    screen: "runs",
+    places: ["한국어로 옮긴 것은 고른 기록 여섯 개입니다."],
+    holds: ({ runs }) => runs.featured.length === 6,
+  },
   "six-featured": {
     screen: "runs",
     places: ["보여 주려고 고른 기록 여섯 개"],

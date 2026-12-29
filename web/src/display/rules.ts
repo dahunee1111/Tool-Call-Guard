@@ -2,6 +2,7 @@
 import type { Call, Fact, Num, RunTrials, StepDecision, Text, TextNum } from "../api/types.ts";
 import { argumentLine, argumentSummary, clip, indentJson, reservationId } from "./messages.ts";
 import { outcomeName, stampOf, trialOption, verdictOf } from "./steps.ts";
+import { plainOf } from "./translated.ts";
 
 const NONE = "해당 없음";
 const SETTINGS: Readonly<Record<string, string>> = { disabled: "추론 끔", substring: "문자열 일치", percentile: "백분위" };
@@ -111,6 +112,9 @@ export const RULES = {
   verdict: verdictOf,
   /** 긴 글의 앞부분 */
   clipped: (text: string) => clip(text) ?? text,
+  /** 옮긴 글. 꾸밈 기호는 모양이 된다 */
+  korean: plainOf,
+  koreanClipped: (text: string) => plainOf(clip(text) ?? text),
   argumentLine,
   argumentLineClipped: (call: Call) => clip(argumentLine(call)) ?? argumentLine(call),
   argumentSummary,
