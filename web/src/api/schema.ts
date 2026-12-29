@@ -720,6 +720,10 @@ export interface components {
             reason: string | null;
             /** Hint */
             hint: string | null;
+            /** Reason Ko */
+            reason_ko: string | null;
+            /** Hint Ko */
+            hint_ko: string | null;
             /** Rule Refs */
             rule_refs: string[];
             /** Policy Lines */
@@ -1039,6 +1043,8 @@ export interface components {
             kind: "user" | "agent" | "tool_call" | "tool_result" | "gate_decision" | "blocked_call" | "block_message" | "replan";
             /** Text */
             text?: string | null;
+            /** Text Ko */
+            text_ko?: string | null;
             call?: components["schemas"]["Call"] | null;
             /** Call Id */
             call_id?: string | null;
@@ -1137,6 +1143,11 @@ export interface components {
             termination_reason: string;
             counts: components["schemas"]["TrialCounts"];
             failure_type: components["schemas"]["FailureType"] | null;
+            /**
+             * Translated
+             * @enum {string}
+             */
+            translated: "conversation" | "gate_texts" | "none";
             source: components["schemas"]["TrialSource"];
             /** Steps */
             steps: components["schemas"]["Step"][];

@@ -60,7 +60,7 @@ npm run types
 | `npm run lint`, `npm run typecheck` | 린트, 타입 | |
 | `npm test` | 단위 테스트, 소스 파일의 규칙 | |
 | `npm run test:claims` | 결과에 기댄 문장이 참이고, 값을 바꾸면 거짓이 됨 | `snapshot` |
-| `npm run test:trials` | 공개하는 시행 302개를 모두 그려 응답과 비교. 도장과 구간의 수를 보려면 `-- --reporter=default` | `snapshot` |
+| `npm run test:trials` | 공개하는 시행 302개를 두 언어로 모두 그려 응답과 비교. 도장과 구간의 수를 보려면 `-- --reporter=default` | `snapshot` |
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
 | `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음) | `snapshot`, `build` |
 | `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
@@ -76,6 +76,7 @@ npm run types
 
 - 문장은 합니다체로 쓴다. 브라우저 테스트와 `test:trials`가 본다.
 - 응답에서 온 값은 `<Shown at={...} as="...">`로 그린다. 표시 규칙은 `src/display/rules.ts`에 있고, 다른 계산은 하지 않는다.
+- 한국어로 옮긴 글은 `<Translated>`로 그린다. 굵게, 줄 머리의 "- ", 백틱만 꾸민다 (`src/display/translated.ts`). 영어 원문은 `<Shown>`으로 글자를 바꾸지 않고 그리고 `lang="en"`을 건다.
 - 숫자가 든 고정 문구는 `tests/e2e/screens.spec.ts`의 목록에 이유와 함께 적는다.
 - 결과가 달라지면 거짓이 되는 문장은 `src/claims.ts`에 참인지 보는 함수와 함께 넣고 `<Claim id="...">`로 감싼다. 거짓으로 만드는 값은 `tests/claims/`에 적는다.
 - 새 화면은 `tests/e2e/screens.spec.ts`의 `CHECKS`에 이름과 응답 파일을 더한다. 응답 둘을 쓰는 실행 기록은 `tests/e2e/runs.spec.ts`에 따로 있다.

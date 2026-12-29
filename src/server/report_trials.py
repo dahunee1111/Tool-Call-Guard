@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from server.report_files import ReportDataError
@@ -37,6 +37,9 @@ class GateNotes:
     reasons_ko: Mapping[str, str]
     malformed_prefix: str
     malformed_ko: str
+    # 게이트의 글을 옮긴 것 (translations.json). 원문 → 옮긴 글, 그리고 돌려준 글을 만들 때 쓰는 이름표
+    texts_ko: Mapping[str, str] = field(default_factory=dict)
+    labels: Mapping[str, str] = field(default_factory=dict)
 
     def korean(self, reason: str | None) -> str | None:
         if reason is None:
@@ -49,7 +52,28 @@ class GateNotes:
         if lines is None or [str(n) for n in lines] != [ref.split(":")[-1] for ref in refs]:
             raise ReportDataError(f"{gate_id}: 판정 기록의 정책 줄이 게이트 코드와 다르다: {refs}")
         return GateOutcome(**{k: result[k] for k in ("gate_id", "outcome", "reason", "hint", "rule_refs", "undecidable_reason")},
+                           reason_ko=self.texts_ko.get(result["reason"]), hint_ko=self.texts_ko.get(result["hint"]),
                            policy_lines=list(lines), undecidable_reason_ko=self.korean(result["undecidable_reason"]))
+
+    def message_ko(self, sent: str, gates: Sequence[GateOutcome]) -> str | None:
+        """에이전트에게 돌려준 글의 한국어. 첫 줄과, 막은 게이트마다 그 글에 든 이유와 고치는 법이다. 하나라도 옮긴 글이 없으면 null."""
+        parts = [self.texts_ko.get(sent.split("\n")[0])]
+        for g in gates:
+            if g.outcome != "block":
+                continue
+            for key, original, korean in (("reason", g.reason, g.reason_ko), ("hint", g.hint, g.hint_ko)):
+                if original and original in sent:
+                    parts.append(korean and f"**{self.labels[key]}** {korean}")
+        return None if None in parts else "\n\n".join(p for p in parts if p)
+
+
+def translated(steps: Sequence[Step], conversation: bool) -> str:
+    """옮긴 글이 무엇에 있는지. 게이트의 글은 이유, 고치는 법, 판정 불가의 이유, 에이전트에게 돌려준 글이다."""
+    if conversation:
+        return "conversation"
+    gates = [g for s in steps if s.decision for g in s.decision.gates]
+    told = any(s.kind == "block_message" for s in steps) or any(g.reason or g.hint or g.undecidable_reason for g in gates)
+    return "gate_texts" if told else "none"
 
 
 def check_mode(decisions: Sequence[Mapping[str, Any]], mode: str, feedback_level: str | None) -> None:
@@ -66,7 +90,9 @@ def _decision(record: Mapping[str, Any], notes: GateNotes) -> StepDecision:
     )
 
 
-def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mapping[str, Any]], notes: GateNotes) -> list[Step]:
+def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mapping[str, Any]], notes: GateNotes,
+                messages_ko: Mapping[int, str] | None = None) -> list[Step]:
+    korean = messages_ko or {}
     waiting = {d["call_id"]: d for d in decisions}
     if len(waiting) != len(decisions):
         raise ReportDataError("판정 기록의 호출 ID가 겹친다")
@@ -86,7 +112,7 @@ def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mappi
 
     for i, m in enumerate(messages):
         if m["role"] == "user":
-            add("user", i, text=m["content"])
+            add("user", i, text=m["content"], text_ko=korean.get(i))
         elif m["role"] == "tool":
             add("tool_result", i, text=m["content"], call_id=m["id"], is_error=m["error"])
         elif m["role"] == "assistant":
@@ -100,10 +126,11 @@ def build_steps(messages: Sequence[Mapping[str, Any]], decisions: Sequence[Mappi
                     message = sent[call["id"]]
                     if record is not None and record["message_sent"] not in (None, message):
                         raise ReportDataError(f"차단 문장이 판정 기록과 다르다: {call['id']}")
-                    add("block_message", i, text=message, call_id=call["id"])
+                    gates = [notes.outcome(g) for g in record["gate_results"]] if record is not None else []
+                    add("block_message", i, text=message, text_ko=notes.message_ko(message, gates), call_id=call["id"])
                 add("replan", i)
             if m["content"]:
-                add("agent", i, text=m["content"])
+                add("agent", i, text=m["content"], text_ko=korean.get(i))
             for call in m.get("tool_calls") or []:
                 add_call("tool_call", i, call)
         else:

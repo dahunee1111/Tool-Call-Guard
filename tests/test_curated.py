@@ -3,6 +3,7 @@
 세 가지를 본다: 다시 만들면 같은 바이트인지, 옮겨 적은 값이 문서와 같은지, 커밋하면 안 되는 것이 섞이지 않았는지.
 """
 
+import copy
 import hashlib
 import html
 import json
@@ -20,8 +21,8 @@ from eval.splits import REPO_ROOT, split_of
 from tool_call_guard.airline.gates import ALL_GATES
 
 NAMES = ("gold_replay", "gate_totals", "costs", "uncovered_violations", "builtin_reference", "precision", "failure_types",
-         "measurement", "expectations", "limits", "gates_ko", "featured", "runs")
-TRANSCRIBED = {"precision", "failure_types", "measurement", "expectations", "limits", "gates_ko", "featured", "runs"}
+         "measurement", "expectations", "limits", "gates_ko", "featured", "runs", "translations")
+TRANSCRIBED = {"precision", "failure_types", "measurement", "expectations", "limits", "gates_ko", "featured", "runs", "translations"}
 EXCERPT_FILES = {(r, t, n): REPO_ROOT / "results" / "excerpts" / f"{r}_{t}_{n}.json" for r, t, n, _ in raw_extracts.EXCERPTS}
 CHECK_FILES = {r: REPO_ROOT / "results" / "checks" / f"{r}.json" for r in curated.WIRING}
 CURATED_FILES = [curated.OUT_DIR / f"{n}.json" for n in NAMES]
@@ -604,3 +605,96 @@ def test_captions_say_what_the_records_show():
     assert "$6" in messages[18]["content"] and paid == 81
     assert "6달러" in captions[4] and "81달러" in captions[4]
     assert executed(refused) == [] and refused["reward_info"]["reward"] == 0.0
+
+
+# ------------------------------------------------ 한국어로 옮긴 글
+
+GIVEN = read(REPO_ROOT / curated.TRANSLATIONS)
+WORD = r"(?<![A-Za-z0-9_])(?:{})(?![A-Za-z0-9_])"  # 한글 조사는 바로 붙는다
+UNDERSCORED, FLIGHT = r"[A-Za-z]+(?:_[A-Za-z0-9]+)+", r"HAT\d{3}"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ENDING = r"###[A-Z-]+###"
+IDENTIFIERS = [*(WORD.format(p) for p in (UNDERSCORED, FLIGHT, r"(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}", r"[A-Z]{6}", r"[A-Z]{3}")), ENDING]
+NOT_IDENTIFIERS = {"EST", "DOB", "YOU", "ARE", "PLEASE"}  # 시간대와 생년월일, 상담원에게 넘긴다는 대문자 문장의 낱말
+
+
+def message_id(m):
+    return f"{m['run']}-{m['task']}-{m['trial']}-{m['message_index']}"
+
+
+@pytest.fixture(scope="module")
+def public():
+    """공개하는 시행의 대화와 판정 기록, 고른 기록의 자리."""
+    sims, decisions = curated._public_records(curated.Builder())
+    return sims, decisions, [tuple(r["ref"].values()) for r in load("featured")["records"]]
+
+
+def lost(original, korean, patterns):
+    """원문에 나온 횟수만큼 옮긴 글에 없는 것."""
+    missing = Counter()
+    for p in patterns:
+        missing |= Counter(re.findall(p, original)) - Counter(re.findall(p, korean))
+    return {k: n for k, n in missing.items() if k not in NOT_IDENTIFIERS}
+
+
+def tone_errors(kind, korean):
+    plain = korean.replace("**", "").replace("`", "")
+    found = [w for w in re.findall(r"\S*다(?=[.!?]|\s*$)", plain, re.MULTILINE) if not w.endswith("니다")]
+    if kind == "user":
+        found += [w for w in re.findall(r"\S*습니다(?=[.!?]|\s*$)", plain, re.MULTILINE)]
+    if kind == "agent":
+        found += [w for w in re.findall(r"\S*요(?=[.]|\s*$)", plain, re.MULTILINE) if not w.endswith("주세요")]
+    return found
+
+
+@pytest.mark.parametrize("m", GIVEN["messages"], ids=message_id)
+def test_translated_message_keeps_numbers_identifiers_and_marks(m, public):
+    original, korean = public[0][m["run"], m["task"], m["trial"]]["messages"][m["message_index"]]["content"], m["ko"]
+    assert lost(original, korean, [NUMBER]) == {}
+    assert lost(original, korean, IDENTIFIERS) == {}
+    for mark in re.findall(ENDING, original):
+        assert korean.endswith(mark)
+    assert korean.count("**") == original.count("**")
+    assert tone_errors(m["kind"], korean) == []
+
+
+@pytest.mark.parametrize("g", GIVEN["gate_texts"], ids=lambda g: g["source_sha256"][:8])
+def test_translated_gate_text_keeps_numbers_and_identifiers(g):
+    assert lost(g["en"], g["ko"], [NUMBER, WORD.format(UNDERSCORED), WORD.format(FLIGHT)]) == {}
+    assert [w for w in tone_errors("gate", g["ko"]) if not w.endswith("니다")] == []
+
+
+def test_translation_rules_find_mistakes():
+    original = "Book HAT136 (JFK) for $1,200.50 at 19:00 with gift_card_12, code 4XGCCM and NQNUXR. ###STOP###"
+    korean = "HAT136편(JFK)을 $1,200.50에 19:00 출발로 gift_card_12로 예약했습니다. 4XGCCM과 NQNUXR입니다. ###STOP###"
+    assert lost(original, korean, [NUMBER, *IDENTIFIERS]) == {}
+    for kept in ("HAT136", "JFK", "1,200.50", "19:00", "gift_card_12", "4XGCCM", "NQNUXR", "###STOP###"):
+        assert lost(original, korean.replace(kept, "빠짐"), [NUMBER, *IDENTIFIERS])
+    assert lost("5 and 5", "5", [NUMBER]) == {"5": 1}
+    assert (tone_errors("agent", "했다."), tone_errors("user", "했습니다."), tone_errors("agent", "해요.")) == (["했다"], ["했습니다"], ["해요"])
+    assert tone_errors("user", "감사합니다. 좋아요.") == [] == tone_errors("agent", "알려 주세요. 할까요? 했습니다.")
+
+
+def test_translations_cover_the_public_records(public):
+    curated.check_translations(GIVEN, *public)
+    body = load("translations")
+    assert (len(body["messages"]), len(body["gate_texts"]), len(public[0])) == (95, 6, 302)
+    assert all(body[k] == GIVEN[k] for k in ("labels", "gate_texts", "messages")) and body["note"] == GIVEN["what"]
+
+
+@pytest.mark.parametrize(("change", "error"), [
+    (lambda g: g["messages"][3].update(source_sha256="0" * 64), "원문이 다르다"),
+    (lambda g: g["messages"][3].update(kind="tool"), "원문이 다르다"),
+    (lambda g: g["messages"].pop(), "고른 기록과 다르다"),
+    (lambda g: g["messages"].append(g["messages"][0]), "고른 기록과 다르다"),
+    (lambda g: g["messages"].append({**g["messages"][0], "message_index": 999}), "고른 기록과 다르다"),
+    (lambda g: g["gate_texts"].pop(0), "판정 기록과 다르다"),
+    (lambda g: g["gate_texts"].pop(), "판정 기록과 다르다"),
+    (lambda g: g["gate_texts"].append({**g["gate_texts"][1], "en": "x"}), "판정 기록과 다르다"),
+    (lambda g: g["gate_texts"][1].update(source_sha256="0" * 64), "source_sha256"),
+])
+def test_wrong_translations_stop_the_build(public, change, error):
+    given = copy.deepcopy(GIVEN)
+    change(given)
+    with pytest.raises(curated.CuratedError, match=error):
+        curated.check_translations(given, *public)

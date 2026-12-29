@@ -538,7 +538,7 @@ def test_response_sizes_are_unchanged(client, trials):
     """보고용 응답의 바이트 수. 응답의 모양이나 결과 파일을 일부러 바꾼 PR만 이 값을 고친다."""
     sizes = {n: len(client.get(f"/v1/report/{n}").content) for n in SCREENS}
     assert sizes == {"meta": 1965, "overview": 8787, "results": 34860, "gates": 9043, "limits": 7741, "runs": 66610}
-    assert sum(len(client.get(TRIAL_PATH.format(run=r, task=t, trial=n)).content) for r, t, n in trials) == 5449111
+    assert sum(len(client.get(TRIAL_PATH.format(run=r, task=t, trial=n)).content) for r, t, n in trials) == 5660569
 
 
 def test_key_order_is_the_model_order(screens, trials):
@@ -659,3 +659,61 @@ def test_results_dir_is_a_setting(tmp_path):
     assert load_settings(tmp_path / "b.json").results_dir == Path("other")
     with pytest.raises(ServerConfigError):
         load_settings(tmp_path / "c.json")
+
+
+def test_translated_texts_are_the_curated_ones(trials):
+    """옮긴 글은 results/curated/translations.json에서만 온다. 돌려준 글의 한국어는 보낸 만큼만 옮긴다."""
+    data = read("results/curated/translations.json")
+    texts = {t["en"]: t["ko"] for t in data["gate_texts"]}
+    messages = {(m["run"], m["task"], m["trial"], m["message_index"]): m["ko"] for m in data["messages"]}
+    shown, notices = {}, {}
+    for key, body in trials.items():
+        for s in body["steps"]:
+            if s["kind"] in ("user", "agent"):
+                if s["text_ko"] is not None:
+                    shown[*key, s["message_index"]] = s["text_ko"]
+            elif s["kind"] == "block_message":
+                notices.setdefault(key, []).append(s["text_ko"])
+            else:
+                assert s["text_ko"] is None
+            for g in s["decision"]["gates"] if s["decision"] else []:
+                assert (g["reason_ko"], g["hint_ko"]) == tuple(texts[g[k]] if g[k] else None for k in ("reason", "hint"))
+    assert shown == messages
+    header, = (t["ko"] for t in data["gate_texts"] if t["kind"] == "header")
+    reason, hint = (next(t["ko"] for t in data["gate_texts"] if t["kind"] == k and "certificate_4856383" in t["en"] or t["kind"] == k == "hint")
+                    for k in ("reason", "hint"))
+    assert notices == {("d25_focus_C", "14", 1): [header, header],
+                       ("d25_focus_E", "20", 12): [f"{header}\n\n**이유** {reason}\n\n**고치는 법** {hint}"]}
+
+
+def test_translated_says_what_has_korean(trials, screens):
+    featured = {tuple(f["ref"].values()) for f in screens["runs"]["featured"]}
+    for key, body in trials.items():
+        gates = [g for s in body["steps"] if s["decision"] for g in s["decision"]["gates"]]
+        told = any(s["kind"] == "block_message" for s in body["steps"]) or any(g[k] for g in gates for k in ("reason", "hint", "undecidable_reason"))
+        assert body["translated"] == ("conversation" if key in featured else "gate_texts" if told else "none")
+    assert Counter(b["translated"] for b in trials.values()) == {"conversation": 6, "gate_texts": 22, "none": 274}
+
+
+def test_sent_text_in_korean_has_only_what_was_sent():
+    notes = GateNotes(policy_lines={"g": (110, 117)}, reasons_ko={}, malformed_prefix="m", malformed_ko="형식",
+                      texts_ko={"Blocked.": "막음", "Why.": "이유 글", "Fix.": "고침 글"}, labels={"reason": "R", "hint": "H"})
+
+    def gate(outcome="block", reason="Why.", hint="Fix."):
+        return notes.outcome({**gate_result(), "outcome": outcome, "reason": reason, "hint": hint})
+
+    assert notes.message_ko("Blocked.", [gate()]) == "막음"
+    assert notes.message_ko("Blocked.\n- Reason: Why.", [gate()]) == "막음\n\n**R** 이유 글"
+    assert notes.message_ko("Blocked.\n- Reason: Why.\n  How to fix: Fix.", [gate("allow"), gate()]) == "막음\n\n**R** 이유 글\n\n**H** 고침 글"
+    assert notes.message_ko("Blocked.\n- Reason: New.", [gate(reason="New.")]) is None  # 옮긴 글이 없으면 섞어 쓰지 않는다
+    assert notes.message_ko("Other.", []) is None
+
+
+def test_translation_of_another_text_is_an_error(tmp_path):
+    shutil.copytree(RESULTS, tmp_path / "results")
+    path = tmp_path / "results" / "curated" / "translations.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["messages"][0]["source_sha256"] = "0" * 64
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ReportDataError, match="다른 원문"):
+        build_report(tmp_path / "results", airline_gate_infos())

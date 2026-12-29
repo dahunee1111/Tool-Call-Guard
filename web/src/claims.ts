@@ -340,6 +340,17 @@ export const CLAIMS = {
   },
 
   // ---------------------------------------------------------------- 실행 기록
+  // 무엇을 옮겼는지(translated)는 시행의 응답에 있다. 그것이 고른 기록과 같은지는 302개를 그리는 테스트(tests/trials)가 본다
+  "featured-translated": {
+    screen: "runs",
+    places: ["고른 기록 여섯 개는 한국어로 옮겨 두었습니다."],
+    holds: ({ runs }) => runs.featured.length === 6,
+  },
+  "only-featured-translated": {
+    screen: "runs",
+    places: ["한국어로 옮긴 것은 고른 기록 여섯 개입니다."],
+    holds: ({ runs }) => runs.featured.length === 6,
+  },
   "six-featured": {
     screen: "runs",
     places: ["보여 주려고 고른 기록 여섯 개"],

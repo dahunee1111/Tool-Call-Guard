@@ -1,4 +1,4 @@
-"""results/curated/의 JSON 13개를 만든다 (docs/design-site.md 결정 4). 모델을 부르지 않는다.
+"""results/curated/의 JSON 14개를 만든다 (docs/design-site.md 결정 4). 모델을 부르지 않는다.
 
     PYTHONUTF8=1 uv run python -m eval.curated            # 만든다
     PYTHONUTF8=1 uv run python -m eval.curated --check    # 커밋된 파일과 같은지만 본다 (다르면 1)
@@ -27,6 +27,7 @@ from eval import uncovered
 from eval.splits import REPO_ROOT
 
 OUT_DIR = REPO_ROOT / "results" / "curated"
+TRANSLATIONS = "eval/translations_ko.json"
 SIMULATIONS = "external/tau2-bench/data/simulations"
 COMMAND = "PYTHONUTF8=1 uv run python -m eval.curated"
 SHA_NOTE = "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용"
@@ -513,11 +514,66 @@ def add_featured(b: Builder) -> None:
     })
 
 
+def text_sha256(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _public_records(b: Builder) -> tuple[dict[tuple[str, str, int], dict[str, Any]], list[dict[str, Any]]]:
+    """공개하는 시행 302개의 대화와 그 판정 기록 전부. 시험 집합은 results/final/, 발췌 둘은 results/excerpts/다."""
+    sims, decisions = {}, []
+    for run in FINAL:
+        for s in b.load(f"results/final/{run}/results.json")["simulations"]:
+            sims[run, str(s["task_id"]), s["trial"]] = s
+        lines = (b.root / f"results/final/{run}/tool_call_guard/decisions.jsonl").read_text(encoding="utf-8").splitlines()
+        decisions += [json.loads(line) for line in lines]
+    for run, task, trial in text.EXCERPT_TRIALS:
+        excerpt = b.load(f"results/excerpts/{run}_{task}_{trial}.json")
+        sims[run, task, trial] = excerpt["simulation"]
+        decisions += excerpt["decisions"]
+    return sims, decisions
+
+
+def check_translations(given: Mapping[str, Any], sims: Mapping[tuple[str, str, int], Mapping[str, Any]],
+                       decisions: list[dict[str, Any]], featured: list[tuple[str, str, int]]) -> None:
+    """옮긴 글이 지금의 원문에서 나온 것이고, 빠진 것도 남는 것도 없는지 본다."""
+    kinds = {"assistant": "agent", "user": "user"}
+    wanted = {(*ref, i): (kinds[m["role"]], text_sha256(m["content"])) for ref in featured
+              for i, m in enumerate(sims[ref]["messages"]) if m["role"] in kinds and m["content"]}
+    found = {(m["run"], m["task"], m["trial"], m["message_index"]): (m["kind"], m["source_sha256"]) for m in given["messages"]}
+    if len(found) != len(given["messages"]) or found.keys() != wanted.keys():
+        raise CuratedError(f"옮긴 메시지가 고른 기록과 다르다: {sorted(found.keys() ^ wanted.keys())}")
+    if changed := [key for key, value in wanted.items() if found[key] != value]:
+        raise CuratedError(f"옮긴 메시지의 원문이 다르다: {changed}")
+
+    texts = {("header", None, t.split("\n")[0]) for d in decisions if (t := d["message_sent"])}
+    texts |= {(kind, g["gate_id"], g[kind]) for d in decisions for g in d["gate_results"] for kind in ("reason", "hint") if g[kind]}
+    listed = [(g["kind"], g.get("gate_id"), g["en"]) for g in given["gate_texts"]]
+    if len(listed) != len(set(listed)) or set(listed) != texts:
+        raise CuratedError(f"옮긴 게이트의 글이 판정 기록과 다르다: {sorted(set(listed) ^ texts, key=str)}")
+    if any(g["source_sha256"] != text_sha256(g["en"]) for g in given["gate_texts"]):
+        raise CuratedError("게이트의 글의 source_sha256이 원문과 다르다")
+
+
+def add_translations(b: Builder) -> None:
+    given = b.load(TRANSLATIONS)
+    sims, decisions = _public_records(b)
+    check_translations(given, sims, decisions, [(f["run"], f["task"], f["trial"]) for f in text.FEATURED])
+    b.add("translations.json", "transcribed", [
+        TRANSLATIONS, *(f"results/final/{r}/{n}" for r in FINAL for n in ("results.json", "tool_call_guard/decisions.jsonl")),
+        *(f"results/excerpts/{r}_{t}_{n}.json" for r, t, n in text.EXCERPT_TRIALS),
+    ], [], {
+        "note": given["what"],
+        "labels": given["labels"],
+        "gate_texts": given["gate_texts"],
+        "messages": given["messages"],
+    })
+
+
 def build(root: Path = REPO_ROOT) -> dict[str, bytes]:
     """파일 이름 → 바이트. limits.json이 앞의 파일들을 가리키므로 순서가 있다."""
     b = Builder(root)
     for step in (add_gold_replay, add_gate_totals, add_costs, add_uncovered, add_builtin, add_precision, add_failure_types,
-                 add_measurement, add_expectations, add_limits, add_gates_ko, add_featured, add_runs):
+                 add_measurement, add_expectations, add_limits, add_gates_ko, add_featured, add_runs, add_translations):
         step(b)
     return {name: dumps(data) for name, data in b.built.items()}
 

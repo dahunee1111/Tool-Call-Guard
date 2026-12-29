@@ -1,0 +1,13 @@
+.paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: 600;
+}

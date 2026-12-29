@@ -14,3 +14,12 @@
 .yellow {
   background: var(--yellow);
 }
+
+.alarm {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.dashed {
+  border-style: dashed;
+}

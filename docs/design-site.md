@@ -106,6 +106,7 @@ snapshot (공개 사이트, GitHub Pages)
 | `limits.json` | 한계 항목의 문장과 숫자 | `docs/limitations.md` | transcribed | 숫자는 다른 파일을 가리키고 값이 같은지 본다. 구간의 폭(14%p)은 양 끝의 차로 다시 계산한다 |
 | `gates_ko.json` | 게이트마다 번호(G1-G7), 대상, "막는 경우" 한국어 설명, 판정 불가 이유의 한국어 | 시안과 게이트 코드, 정책 줄의 원문은 고정 커밋의 `policy.md` | transcribed | 게이트 일곱 개가 빠짐없이 있는지. 정책 줄과 원문이 게이트 코드와 `policy.md`와 같은지 |
 | `runs.json` | 보고용 API가 여는 실행 10개의 이름과 순서, 기록 파일의 위치, 접힌 구간의 이름에 쓰는 낱말 | 시안과 요약 파일 | transcribed | 측정 실행 10개와 같은지, 이름이 시안에 있는지 |
+| `translations.json` | 고른 기록 여섯 개의 대화 95개와 게이트의 글(이유, 고치는 법, 안내의 첫 줄)을 한국어로 옮긴 글 | `eval/translations_ko.json` (AI가 옮겼다)과 원본 기록 | transcribed | 메시지마다 원문의 sha256이 결과 파일과 같은지, 빠지거나 남는 것이 없는지, 원문의 수와 식별자가 옮긴 글에 있는지 |
 | `featured.json` | 고른 기록 여섯 개의 이름과 설명, 접힌 구간의 이름, 개요 예시의 한국어 문장 | 시안과 원본 기록 | transcribed | 시행이 있는지, 문장 속 금액이 기록과 같은지 |
 
 **실행의 범위 셋을 섞지 않는다**: 비용은 유료 실행 22개, 게이트 합계는 측정 실행 10개(개발 전체 4, 집중 3, 시험 3), 실패 55개는 가드를 켠 개발 실행 4개(E 개발, 집중 C, D, E)다. 응답마다 범위의 이름과 실행 수를 함께 준다.
@@ -646,6 +647,32 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 
 글꼴은 두 폭에서 같다. 글이 바뀌어 새 글자의 조각을 더 받는다.
 
+### 구현하며 정한 것 (PR 12, 2026-12-29)
+
+*옮긴 글의 자리.* 넘겨받은 `eval/translations_ko.json`은 바이트를 바꾸지 않고 두고, `python -m eval.curated`가 원문과 견주어 `results/curated/translations.json`을 만든다. 화면은 응답의 옮긴 글만 쓴다.
+
+*꾸밈.* `web/src/display/translated.ts`가 굵게, 줄 머리의 "- ", 백틱 셋만 읽어 조각으로 나누고, `web/src/parts/Translated.tsx`가 그린다. 다른 마크다운은 글자 그대로다. HTML을 글로 넣지 않는다. 고정폭의 긴 식별자는 밑줄 뒤에서만 줄이 바뀐다.
+
+*자르기.* 지금의 규칙(300자나 6줄을 넘으면 4줄, 200자 안쪽)을 보이는 언어의 글에 건다. 꾸밈 기호도 글자로 센다. 자른 뒤에 꾸미고, 짝이 깨지면 끝에서 닫는다.
+
+*언어.* 고른 언어는 `Runs.tsx`의 상태 하나다. 시행을 바꿔도 남고 화면을 떠나거나 새로 고치면 한국어다. 게이트의 이유와 고치는 법 가운데 하나라도 옮긴 글이 없으면 그 기록 전체를 원문으로 쓴다. 한 덩어리에 두 언어를 섞지 않기 위해서다. 지금의 기록에는 그런 것이 없다.
+
+*결과에 기댄 문장.* 둘을 더해 모두 39개다: `featured-translated`, `only-featured-translated`. 옮긴 시행이 고른 기록과 같은지는 302개 시행을 그리는 테스트가 본다.
+
+*시안과 다른 곳.*
+
+- 언어 줄의 한국어 문장 둘에 "AI가 옮긴 글이고"가 더 있다. 지시에 따른 것이다.
+- 줄여 보이는 메시지의 끝. 시안은 손으로 잘랐고 화면은 규칙대로 자른다.
+
+*크기.*
+
+| 무엇 | PR 11 | PR 12 |
+| --- | --- | --- |
+| 자바스크립트 | 397,452바이트 (gzip 125,122) | 404,824바이트 (gzip 127,279) |
+| CSS | 375,581바이트 (gzip 121,819) | 377,751바이트 (gzip 122,217) |
+| 처음 받는 글꼴, 실행 기록 | 37개, 361,664바이트 | 40개, 386,440바이트 (두 폭 모두) |
+| 빌드에 든 그림 기호 | 35개 | 45개 |
+
 ## 5. 화면과 데이터의 대응
 
 시안(`docs/design-reference/`)에 나오는 숫자를 하나씩 대조한 표다. 포인터의 `*`는 모든 항목이라는 뜻이다. `curated/`로 시작하는 것은 결정 4로 만들 파일이다. 시안의 숫자는 2026-12-27에 원본에서 다시 계산했고 모두 같았다. 2026-12-28에 고친 시안의 새 숫자도 다시 계산했고 모두 같았다.
@@ -763,7 +790,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 | 개요 | `example` | "집중 실험 조건 E, 과제 □의 한 시행입니다." | 그 실행이 집중 실험의 조건 E이고, 두 호출이 차단, 통과의 차례다 |
 | 결과 | `key-violations` | "개발 집합 □시행. 기록만 할 때와 막을 때입니다." | A의 첫 실행은 기록, E의 실행은 막기이고 시행 수가 같다 |
 | 결과 | `key-recovery` | "이유와 고치는 법을 돌려줄 때입니다." | 집중 실험의 조건 E이고, 막으며 고치는 법까지 준다 |
-| 결과 | `key-difference` | "시험 집합의 E 대 A. □ 구간 □에서 □." | 시험 집합에 E 대 A가 하나이고 대표 비교다 |
+| 결과 | `key-difference` | "시험 집합의 E 대 A. □ 구간 □~□." | 시험 집합에 E 대 A가 하나이고 대표 비교다 |
 | 결과 | `key-failures` | "시험 집합의 실패를 모두 읽고 나눴습니다." | 묶음의 합과, 통과율 표에서 센 실패한 시행의 수가 전체와 같다 |
 | 결과 | `five-times` | "다섯 번씩 돌려 비교했습니다. / 5번 모두 통과 (표 둘과 설명)" | 반복이 5회이고, 모든 행의 시행 수가 과제 수의 5배다 |
 | 결과 | `same-trial-count` | "조건마다 □시행 (다섯 곳)" | 표와 그림마다 모든 행의 시행 수가 같다 |
@@ -789,6 +816,8 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 | 결과 | `omissions-ambiguous` | "누락은 해야 할 쓰기를 하지 않은 것이고, □개 모두 분류표에 애매로 적었습니다." | 누락의 `ambiguous_trials`의 합이 `total`과 같다 |
 | 결과 | `two-expectations` | "예상 두 개" | 예상이 둘이다 |
 | 실행 기록 | `six-featured` | "보여 주려고 고른 기록 여섯 개" | `featured`가 여섯이다 |
+| 실행 기록 | `featured-translated` | "고른 기록 여섯 개는 한국어로 옮겨 두었습니다." | `featured`가 여섯이다. `translated`가 "conversation"인 시행이 그 여섯과 같은지는 `web/tests/trials/`가 본다 |
+| 실행 기록 | `only-featured-translated` | "한국어로 옮긴 것은 고른 기록 여섯 개입니다." | 〃 |
 | 실행 기록 | `featured-names` | 고른 기록의 이름 여섯 | 이름마다 그 시행의 통과 여부, `counts`, 실행의 `mode`와 `feedback_level`이 맞다. "게이트가 다루지 않는 위반"은 결과 응답의 그 목록에 시행이 있다. 모르는 이름이면 거짓이다 |
 | 실행 기록 | `all-test-trials` | "시험 집합 세 실행의 □시행은 모두 고를 수 있습니다. 개발 집합은 고른 기록만 있습니다." | 시험 집합 실행이 셋이고 `final`이다. 나머지는 `excerpt`이고 그 시행이 모두 `featured`에 있다. 시행 수의 합이 결과 응답과 같다 |
 | 실행 기록 | `web/tests/trials/` | 결과 줄의 글 다섯 가운데 공개하는 기록에 나오는 것은 셋이다 | 302개 시행의 (`passed`, `db`, `communicate`)가 (통과, 1, 1) 240개, (실패, 0, 1) 61개, (실패, 0, 0) 1개다 |
@@ -826,7 +855,7 @@ Scope   { id: str, name: str, n_runs: Num }          # 무엇을 센 숫자인�
 | `/v1/report/gates` | `{ gates: list[Gate], totals: { would_block: Num, undecidable: Num }, scope: { name: str, runs: Num, write_calls: Num, blocking_gates: Num, blocked_tasks: Num }, precision: { correct: Num, total: Num }, gold_replay: GoldReplay, unjudged_failures: { scope: Scope, count: Num, total: Num }, uncovered_trials: Num }` |
 | `/v1/report/limits` | `{ groups: list[{ title: str, items: list[{ id: str, title: Text, body: Text, doc_ref: DocRef }] }] }` |
 | `/v1/report/runs` | `{ featured: list[{ ref: TrialRef, name: str, caption: str }], runs: list[{ run: str, label: str, split: str, condition: str, mode: Mode, feedback_level: Level \| null, origin: "final" \| "excerpt", source: Source, trials: list[TrialSummary] }] }` |
-| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, mode: Mode, feedback_level: Level \| null, name: str \| null, caption: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, failure_type: FailureType \| null, source: { file: str, sha256: str, simulation_id: str, excerpt_file: str \| null }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
+| `/v1/report/runs/{run}/trials/{task}/{trial}` | `{ ref: TrialRef, run_label: str, mode: Mode, feedback_level: Level \| null, name: str \| null, caption: str \| null, origin: "final" \| "excerpt", excerpt_reason: str \| null, passed: bool, db: float \| null, communicate: float \| null, termination_reason: str, counts: TrialCounts, failure_type: FailureType \| null, translated: "conversation" \| "gate_texts" \| "none", source: { file: str, sha256: str, simulation_id: str, excerpt_file: str \| null }, steps: list[Step], folds: list[Fold] }`. 없으면 404 |
 
 ```
 Mode          "record" | "enforce"
@@ -867,10 +896,11 @@ TrialCounts   { messages: int, write_calls: int, would_block: int, enforced: int
                 replans: int, duration_s: float }
 Fold          { from_message: int, to_message: int, messages: int, tool_calls: int, name: str }
 Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_call" | "tool_result" |
-                "gate_decision" | "blocked_call" | "block_message" | "replan", text: str | null,
+                "gate_decision" | "blocked_call" | "block_message" | "replan", text: str | null, text_ko: str | null,
                 call: { id: str, name: str, arguments: dict } | null, call_id: str | null, is_error: bool | null,
                 decision: { would_block: bool, enforced: bool, withheld: bool,
                             gates: list[{ gate_id: str, outcome: str, reason: str | null, hint: str | null,
+                                          reason_ko: str | null, hint_ko: str | null,
                                           rule_refs: list[str], policy_lines: list[int],
                                           undecidable_reason: str | null, undecidable_reason_ko: str | null }] } | null }
 ```
@@ -897,6 +927,12 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 - `undecidable_reason_ko`는 `gates_ko.json`에서 영어 원문으로 찾는다. 인자 형식 오류는 앞부분(`malformed_arguments`의 `prefix`)으로 찾는다. 옮긴 글이 없으면 null이고 화면은 원문만 쓴다.
 - `counts.undecidable`은 판정 불가인 게이트가 하나라도 있는 쓰기 호출의 수다. 판정 불가인 게이트 결과의 수가 아니다.
 - 시행 응답의 `failure_type`과 `caption`은 목록(`/v1/report/runs`)의 값과 같다. 주소로 바로 들어온 사람도 요청 하나로 머리와 결과 줄을 그릴 수 있다.
+
+**더한 것 (PR 12, 2026-12-29)**
+
+- `text_ko`는 사용자와 에이전트의 메시지(고른 기록만), 에이전트에게 돌려준 글(`block_message`)의 옮긴 글이다. `reason_ko`와 `hint_ko`는 게이트의 이유와 고치는 법이다. 옮긴 글이 없으면 null이다. 원문 필드는 그대로다.
+- `translated`는 "conversation"(대화까지 옮긴 시행), "gate_texts"(게이트의 글만), "none"(없음)이다. 302개 가운데 6, 22, 274개다.
+- 서버는 시작할 때 옮긴 메시지의 원문 sha256을 결과 파일의 글과 견준다. 다르면 시작하지 않는다.
 
 **운영 API의 변경**
 
@@ -943,7 +979,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 9 | 차트, 개요, 결과 화면 | 8 | 결정 16 (나)의 다섯 가지 ("구현하며 정한 것 (PR 9)"), 결과에 기댄 문장 29개, 측정 정보의 줄, 1280과 390, 접근성, live와 글이 같음 | 1/4-1/5 |
 | 10 | 실행 기록 화면, 동작 그림의 폭과 그리기 오류의 안내 | 8 | 302개 시행을 모두 그려 응답에서 다시 정한 값과 비교, 302개 주소가 한 탭에서 모두 열림, 접힌 구간 밖의 메시지가 빠짐없이 나옴, 긴 메시지의 "전체 보기", 시행을 바꿔도 초점과 스크롤이 남음 ("구현하며 정한 것 (PR 10)") | 1/5-1/6 |
 | 11 | 다듬기 1: 시안 교체, 서버와 웹의 글을 합니다체로, 머리띠와 바닥글, 그림 기호, 그래프, 개요와 결과 | 9, 10 | 말투, 그림의 길이와 눈금, 핵심 숫자가 읽는 자리, 그림 기호와 라이선스, 바닥글의 빌드 정보, 키보드 초점 ("구현하며 정한 것 (PR 11)") | 12/29-12/30 |
-| 12 | 다듬기 2: 실행 기록의 새 모양과 한국어로 옮긴 대화 | 11 | 지금의 302개 시행 검사, 옮긴 글이 원문과 짝이 맞음 | 1/5-1/6 |
+| 12 | 다듬기 2: 실행 기록의 새 모양과 한국어로 옮긴 대화 | 11 | 302개 시행을 두 언어로 그려 응답과 비교, 옮긴 글의 원문 sha256과 수와 식별자, 꾸밈, 언어가 시행을 바꿔도 남고 주소와 저장소에 없음 ("구현하며 정한 것 (PR 12)") | 12/29-12/30 |
 | 13 | 게이트, 한계 화면 | 8 | 결정 16 (나), 결정 20의 문구, 결과에 기댄 문장 | 1/7 |
 | 14 | 운영 화면 (live) | 3, 4, 8 | 승인과 거절, 만료 표시, snapshot 빌드에 운영 화면이 없음 | 1/8 |
 | 15 | Docker와 compose | 6, 8 | CI에서 이미지를 만들고 띄워 보고용 API와 시연 순서를 확인 | 1/8-1/9 |
