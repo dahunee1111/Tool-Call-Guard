@@ -1,0 +1,106 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chart,
+.chart tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart caption {
+  display: block;
+  color: var(--note);
+  font-size: var(--text-16);
+  font-weight: 700;
+  text-align: left;
+}
+
+.chart tr {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.chart th {
+  flex: none;
+  width: 108px;
+  padding: 0;
+  font-size: var(--text-16);
+  font-weight: 700;
+  text-align: left;
+}
+
+.wide th {
+  width: 150px;
+}
+
+.chart td {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+
+  /* 가장 긴 막대 옆에 글이 들어갈 자리. 막대가 줄어들면 길이가 값과 맞지 않게 된다 */
+  --room: 30px;
+}
+
+.fractions td {
+  --room: 66px;
+}
+
+.bar {
+  flex: none;
+  height: 28px;
+  border-radius: 0 var(--radius-button) var(--radius-button) 0;
+}
+
+.plain {
+  background: var(--ink);
+}
+
+.alarm {
+  background: var(--red);
+}
+
+.middle {
+  background: var(--note);
+}
+
+.faint {
+  background: var(--bar-light);
+}
+
+.zero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 28px;
+  border: var(--border);
+  border-radius: var(--radius-button);
+  background: var(--yellow);
+  font-family: var(--font-title);
+  font-size: var(--text-19);
+}
+
+.text {
+  min-width: 0;
+  font-size: var(--text-16);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.note {
+  margin: 0;
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.6;
+}

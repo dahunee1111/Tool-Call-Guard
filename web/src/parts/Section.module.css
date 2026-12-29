@@ -1,0 +1,48 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: var(--section-space) max(var(--page-side), calc((100% - var(--page-width)) / 2));
+  line-height: normal;
+}
+
+.plain {
+  background: var(--white);
+}
+
+.panel {
+  background: var(--panel);
+}
+
+.wide {
+  gap: 28px;
+  padding-block: 64px;
+}
+
+.section h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--text-32);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.lead {
+  max-width: 46em;
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-17);
+  line-height: 1.8;
+}
+
+.wide .lead {
+  max-width: 44em;
+}
+
+.note {
+  max-width: 60em;
+  margin: 0;
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.7;
+}

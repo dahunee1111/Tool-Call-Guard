@@ -1,0 +1,87 @@
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 36px 64px;
+}
+
+.recovery {
+  max-width: 760px;
+}
+
+.failures,
+.expectations {
+  max-width: 860px;
+}
+
+.conditions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.conditions dt {
+  font-weight: 700;
+}
+
+.conditions dd {
+  margin: 2px 0 0;
+  color: var(--body);
+  line-height: 1.6;
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 28px 48px;
+  align-items: start;
+}
+
+.intervals {
+  margin: 12px 0 0;
+  font-size: var(--text-16);
+  font-weight: 700;
+}
+
+.intervals + div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading {
+  max-width: 60em;
+  margin: 0;
+  color: var(--body);
+  line-height: 1.7;
+}
+
+.expectations {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expectations li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  padding: 16px 20px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+}
+
+.expectations p {
+  flex: 1 1 360px;
+  margin: 0;
+  font-size: var(--text-17);
+  line-height: 1.6;
+}
+
+.outcome {
+  color: var(--body);
+}

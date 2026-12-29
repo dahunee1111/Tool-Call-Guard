@@ -4,6 +4,9 @@
 }
 
 .band {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding-block: 44px 40px;
   background: var(--yellow);
 }
@@ -17,8 +20,31 @@
   text-wrap: balance;
 }
 
+.lead {
+  max-width: 46em;
+  font-size: var(--text-18);
+  font-weight: 500;
+  line-height: 1.8;
+}
+
+.lead p {
+  margin: 0;
+}
+
 .home {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 28px 64px;
+  align-items: end;
   padding-block: 72px 64px;
+}
+
+.home .lead {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: none;
+  font-size: var(--text-19);
 }
 
 .home h1 {
