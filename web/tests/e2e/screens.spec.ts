@@ -193,18 +193,30 @@ for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, f
       await expectDrawn(page, tab);
       await expectNoSideScroll(page);
       await expectAccessible(page);
-      const narrow = width === 760;
-      if (data === "overview") {
-        const shown = await page.locator("main svg").evaluateAll((all) => all.map((svg) => svg.getBoundingClientRect().width));
-        expect(shown).toEqual(narrow ? [0, 326] : [1040, 0]);
-      } else {
-        expect(await page.locator("main tbody td").last().evaluate((td) => getComputedStyle(td).paddingLeft)).toBe(narrow ? "8px" : "14px");
+      if (data === "results") {
+        expect(await page.locator("main tbody td").last().evaluate((td) => getComputedStyle(td).paddingLeft)).toBe(width === 760 ? "8px" : "14px");
       }
       const drawings = await drawingsOf(page);
       expectDrawings(drawings, snapshotOf(data), fullOf(snapshotOf(data)));
     }
   });
 }
+
+test("동작 그림은 가로 그림이 다 들어갈 때만 가로다", async ({ page }) => {
+  await page.goto("#/");
+  await expectDrawn(page, "개요");
+  for (const width of [390, 761, 820, 1024, 1119, 1120, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const drawings = page.locator('main [role="group"]');
+    const shown = await drawings.evaluateAll((all) =>
+      all.map((box) => ({ svg: box.querySelector("svg")?.getBoundingClientRect().width, over: box.scrollWidth - box.clientWidth })),
+    );
+    expect(shown.map(({ svg }) => svg), String(width)).toEqual(width < 1120 ? [0, 326] : [1040, 0]);
+    expect(shown.map(({ over }) => over), String(width)).toEqual([0, 0]);
+  }
+  await page.setViewportSize({ width: 1119, height: 900 });
+  await expectAccessible(page);
+});
 
 test("개요의 단추와 링크가 맞는 주소로 간다", async ({ page }) => {
   const { example } = snapshotOf("overview") as OverviewOut;
@@ -218,7 +230,7 @@ test("개요의 단추와 링크가 맞는 주소로 간다", async ({ page }) =
     await page.goto("#/");
     await page.locator("main").getByRole("link", { name, exact: true }).click();
     await expect.poll(() => new URL(page.url()).hash).toBe(hash);
-    if (hash !== "#/results") await expectDrawn(page, "실행 기록"); // 아직 자리 표시다
+    await expectDrawn(page, name === "결과 보기" ? "결과" : name === "한계 읽기" ? "한계" : "실행 기록");
   }
 });
 

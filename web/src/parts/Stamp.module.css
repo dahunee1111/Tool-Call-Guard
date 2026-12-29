@@ -13,6 +13,10 @@
   font-size: var(--text-20);
 }
 
+.dashed {
+  border-style: dashed;
+}
+
 .red {
   color: var(--red);
 }

@@ -30,7 +30,7 @@ const DOWN: Plan = {
 const LABELS = ["요청", "도구 호출", "통과", "막으면 이유와 고치는 법을 돌려준다"];
 const ARROWS = "사용자에서 에이전트로 요청, 에이전트에서 가드로 도구 호출, 가드에서 도구로 통과한 호출, 가드에서 에이전트로 이유와 고치는 법";
 
-/** 동작 그림. 넓으면 가로, 좁으면 세로다. */
+/** 동작 그림. 가로 그림이 다 들어가면 가로, 아니면 세로다. */
 export function FlowDiagram({ gateCount }: { gateCount: At<number> }) {
   const boxes: [string, ReactNode][] = [
     ["사용자", "요청을 말한다"],
@@ -39,10 +39,10 @@ export function FlowDiagram({ gateCount }: { gateCount: At<number> }) {
     ["도구", "예약, 취소, 변경을 실행"],
   ];
   return (
-    <>
+    <div className={styles.diagram}>
       <Drawing plan={ACROSS} boxes={boxes} className={styles.across} />
       <Drawing plan={DOWN} boxes={boxes} className={styles.down} />
-    </>
+    </div>
   );
 }
 

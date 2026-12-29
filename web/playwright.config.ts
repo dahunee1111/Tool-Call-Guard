@@ -7,7 +7,7 @@ const serve = (site: { folder: string; url: string }) => ({
   reuseExistingServer: false,
 });
 
-/** Chromium만 본다. snapshot은 두 폭, live는 실제 가드 서버에 붙여서 돈다. 먼저 npm run snapshot, build, build:live를 한다. */
+/** Chromium만 본다. @once가 붙은 테스트는 폭과 상관없어 1280에서만 돈다. snapshot은 두 폭, live는 실제 가드 서버에 붙여서 돈다. 먼저 npm run snapshot, build, build:live를 한다. */
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -16,8 +16,8 @@ export default defineConfig({
   use: { browserName: "chromium", trace: "retain-on-failure" },
   webServer: [serve(SNAPSHOT_SITE), serve(LIVE_SITE)],
   projects: [
-    { name: "snapshot-1280", testMatch: ["snapshot.spec.ts", "screens.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 1280, height: 800 } } },
-    { name: "snapshot-390", testMatch: ["snapshot.spec.ts", "screens.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 390, height: 844 } } },
+    { name: "snapshot-1280", testMatch: ["snapshot.spec.ts", "screens.spec.ts", "runs.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 1280, height: 800 } } },
+    { name: "snapshot-390", grepInvert: /@once/, testMatch: ["snapshot.spec.ts", "screens.spec.ts", "runs.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 390, height: 844 } } },
     { name: "live", testMatch: "live.spec.ts", use: { baseURL: LIVE_SITE.url, viewport: { width: 1280, height: 800 } } },
   ],
 });

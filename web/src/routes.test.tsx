@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -40,12 +40,12 @@ it.each([
   ["/", "에이전트의 도구 호출을 실행 전에 검사한다", "개요", "overview"],
   ["/results", "결과", "결과", "results"],
   ["/runs", "실행 기록", "실행 기록", "runs"],
-  ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs/d26_A_test/trials/37/4"],
+  ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs"],
   ["/gates", "게이트", "게이트", "gates"],
   ["/limits", "한계", "한계", "limits"],
 ])("%s", async (path, title, name, data) => {
-  // 개요와 결과의 내용은 실제 응답으로 브라우저 테스트가 본다. 여기서는 답하지 않는다
-  const drawn = path === "/" || path === "/results";
+  // 내용이 있는 화면은 실제 응답으로 브라우저 테스트가 본다. 여기서는 답하지 않는다
+  const drawn = path === "/" || path.startsWith("/r");
   const fetcher = open(path, SNAPSHOT, drawn ? silent : ok);
   if (drawn) await waitFor(() => { expect(fetcher).toHaveBeenCalled(); });
   else await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");
@@ -75,4 +75,18 @@ it("불러오지 못함의 글은 빌드마다 다르다", async () => {
   cleanup();
   open("/gates", { kind: "live", server: "" }, down);
   expect(await screen.findByText(window.location.origin)).toBeTruthy();
+});
+
+it("모양이 깨진 응답이면 안내 상자를 보이고, 다른 화면으로 갈 수 있다", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  open("/results", SNAPSHOT, () => Promise.resolve(new Response('{"failures": {}}')));
+  expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("화면을 그리지 못했다");
+  expect(screen.getByText("받은 기록이 이 화면이 아는 모양과 다르다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것이다.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "새로 고침" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("결과");
+  expect(screen.getByText("만든 사람 전다훈")).toBeTruthy();
+  expect(JSON.stringify(logged.mock.calls.map((call) => call.map(String)))).toContain("응답에 없는 자리다");
+  fireEvent.click(screen.getByRole("link", { name: "게이트" }));
+  expect(await screen.findByText("이 화면의 내용은 아직 넣지 않았다.")).toBeTruthy();
+  logged.mockRestore();
 });
