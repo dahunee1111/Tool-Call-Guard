@@ -7,6 +7,7 @@ import type { Build } from "../build.ts";
 import { At } from "../display/at.ts";
 import { show } from "../display/rules.ts";
 import { Claim, Shown } from "../display/Shown.tsx";
+import { ArrowLink } from "../parts/Action.tsx";
 import { LoadFailed, Loading } from "../shell/LoadStates.tsx";
 import { Notice } from "../shell/Notice.tsx";
 import styles from "./Runs.module.css";
@@ -24,8 +25,8 @@ export function Runs({ build, source }: { build: Build; source: Source }) {
       load={source.runs}
       lead={
         <p>
-          에이전트와 사용자의 대화, 도구 호출, 게이트의 판정을 한 시행씩 그대로 보여 준다. 대화는 영어 원문이고, 쓰기 호출이 없는 긴 구간만 접어
-          둔다.
+          에이전트와 사용자의 대화, 도구 호출, 게이트의 판정을 한 시행씩 그대로 보여 줍니다. 대화는 영어 원문이고, 쓰기 호출이 없는 긴 구간만
+          접어 둡니다.
         </p>
       }
     >
@@ -68,7 +69,7 @@ function Records({ build, source, runs }: { build: Build; source: Source; runs: 
                 고른 기록: <Where run={inRun} />, <Which summary={summary} />
               </>
             ) : (
-              "이 시행은 기록에 없다"
+              "이 시행은 기록에 없습니다"
             ))}
         </p>
         {inRun && summary ? (
@@ -128,18 +129,18 @@ function Trial({ build, source, of, run, hold }: TrialProps) {
 function MissingTrial({ of: { run, task, trial } }: { of: TrialRef }) {
   // 누르면 이 링크가 사라진다. 초점을 잃지 않게 먼저 화면 제목으로 옮긴다
   const back = (
-    <Link
+    <ArrowLink
       to="/runs"
       onClick={() => {
         document.querySelector("h1")?.focus({ preventScroll: true });
       }}
     >
       고른 기록으로 가기
-    </Link>
+    </ArrowLink>
   );
   return (
-    <Notice title="이 시행은 기록에 없다" action={back}>
-      <code>{run}</code> 과제 {task} 시행 {trial}은 기록에 없다. 주소를 확인하거나 아래에서 다시 고른다.
+    <Notice icon="noTrial" title="이 시행은 기록에 없습니다" action={back}>
+      <code>{run}</code> 과제 {task} 시행 {trial}은 기록에 없습니다. 주소를 확인하거나 다른 시행을 골라 주세요.
     </Notice>
   );
 }
@@ -177,7 +178,7 @@ function Picker({ runs, chosen }: { runs: At<RunsOut>; chosen: TrialRef }) {
       <p>
         <Claim id="all-test-trials">
           시험 집합 세 실행의 <Shown at={all} as="testTrials" />
-          시행은 모두 고를 수 있다. 개발 집합은 고른 기록만 있다.
+          시행은 모두 고를 수 있습니다. 개발 집합은 고른 기록만 있습니다.
         </Claim>
       </p>
       <Selects runs={all} chosen={chosen} />

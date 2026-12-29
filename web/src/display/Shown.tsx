@@ -36,7 +36,9 @@ export function Claim({ id, children }: { id: ClaimId; children: ReactNode }) {
 export function Figure({ children, spoken }: { children: ReactNode; spoken: ReactNode }) {
   return (
     <>
-      <span aria-hidden="true">{children}</span>
+      <span aria-hidden="true" className="unbroken">
+        {children}
+      </span>
       <span className="spoken" data-spoken>
         {spoken}
       </span>
@@ -59,7 +61,7 @@ export function Fraction({ part, whole }: { part: At<Input<"count">>; whole: At<
   );
 }
 
-/** 막대, 선, 점에 적는 표시: 응답의 어디에서 온 값이고 원래 값이 얼마인지. */
-export function drawn(kind: "bar" | "range" | "point", at: At<unknown>, ...values: (number | null)[]) {
+/** 막대, 빗금, 선, 점, 칸에 적는 표시: 응답의 어디에서 온 값이고 원래 값이 얼마인지. */
+export function drawn(kind: "bar" | "part" | "interval" | "range" | "point" | "dots", at: At<unknown>, ...values: (number | null)[]) {
   return { "data-draw": kind, "data-draw-at": at.path, "data-value": values.map(String).join(" ") };
 }

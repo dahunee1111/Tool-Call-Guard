@@ -1,5 +1,19 @@
 /** 빌드의 종류. snapshot은 함께 배포한 파일을, live는 가드 서버를 읽는다. 빌드할 때 정하고 실행 중에 바뀌지 않는다. */
-export type Build = { kind: "snapshot" } | { kind: "live"; server: string };
+export type Build = { kind: "snapshot"; made?: Made } | { kind: "live"; server: string };
+
+/** 이 사이트를 만든 커밋과 시각. 함께 배포하는 data/build-info.json의 값이다. */
+export interface Made {
+  commit: string;
+  built_at: string;
+}
+
+/** build-info.json의 글을 읽는다. 모양이 다르면 던져서 빌드가 실패한다. */
+export function readMade(text: string): Made {
+  const { commit, built_at } = JSON.parse(text) as Partial<Record<keyof Made, unknown>>;
+  if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) throw new Error("build-info.json의 commit이 커밋 해시가 아니다");
+  if (typeof built_at !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(built_at)) throw new Error("build-info.json의 built_at이 UTC 시각이 아니다");
+  return { commit, built_at };
+}
 
 /**
  * 환경 변수 WEB_BUILD(snapshot, live)와 WEB_SERVER(live의 서버 주소)를 읽는다. 모르는 값이면 던져서 빌드가 실패한다.

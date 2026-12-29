@@ -31,10 +31,16 @@ export interface Drawing {
   kind: string;
   at: string;
   values: number[];
-  /** 놓인 칸 안에서의 왼쪽과 폭, 칸의 폭 (px). 막대는 --room을 뺀 폭이다. 점은 가운데가 left다. */
+  /** 놓인 칸 안에서의 왼쪽과 폭, 칸의 폭 (px). 칸의 폭은 --room을 뺀 것이다. 점은 가운데가 left다. */
   left: number;
   width: number;
   track: number;
+  /** 노랑으로 칠했는지. */
+  yellow: boolean;
+  /** 칸 그림: 전체 수가 있는 자리, 칸의 수, 채운 칸의 수. */
+  of: string;
+  cells: number;
+  filled: number;
   /** 같은 행의 글에 적힌 자리들. */
   shown: string[];
 }
@@ -51,7 +57,8 @@ export function drawingsOf(page: Page): Promise<Drawing[]> {
       const kind = e.getAttribute("data-draw") ?? "";
       const cell = e.parentElement as HTMLElement;
       const [mine, box] = [e.getBoundingClientRect(), cell.getBoundingClientRect()];
-      const room = kind === "bar" ? parseFloat(getComputedStyle(cell).getPropertyValue("--room")) : 0;
+      const room = kind === "part" ? 0 : parseFloat(getComputedStyle(cell).getPropertyValue("--room") || "0");
+      const paint = (of: Element) => getComputedStyle(of).backgroundColor;
       return {
         kind,
         at: e.getAttribute("data-draw-at") ?? "",
@@ -59,6 +66,10 @@ export function drawingsOf(page: Page): Promise<Drawing[]> {
         left: mine.left - box.left + (kind === "point" ? mine.width / 2 : 0),
         width: mine.width,
         track: box.width - room,
+        yellow: paint(e) === "rgb(255, 203, 5)",
+        of: e.getAttribute("data-draw-of") ?? "",
+        cells: kind === "dots" ? e.children.length : 0,
+        filled: kind === "dots" ? [...e.children].filter((dot) => paint(dot) !== "rgba(0, 0, 0, 0)").length : 0,
         shown: [...(e.closest("tr")?.querySelectorAll("[data-at]") ?? [])].map((s) => s.getAttribute("data-at") ?? ""),
       };
     }),
@@ -142,7 +153,7 @@ export async function expectNoLooseNumbers(page: Page, allowed: FixedText[]) {
   expect(allowed.filter((entry) => !used.has(entry))).toEqual([]);
 }
 
-/** 표나 그림 하나의 행에 차례로 나와야 하는 값 (항목 아래의 자리). 이름표가 먼저다. */
+/** 표나 그림 하나의 행에 차례로 나와야 하는 값 (항목 아래의 자리, /로 시작하면 응답 전체의 자리). 이름표가 먼저다. */
 export type Columns = (item: Record<string, unknown>) => string[];
 
 /**
@@ -165,9 +176,9 @@ export async function expectRowsMatch(page: Page, response: unknown, columns: Co
   for (const [i, table] of named.entries()) {
     const items = table.map(({ name, cells, drawn }) => {
       const item = (name[0] ?? "").replace(/\/[^/]+$/, "");
-      expect(drawn.filter((at) => !at.startsWith(`${item}/`))).toEqual([]);
-      const expected = columns[i]?.(resolve(response, item) as Record<string, unknown>) ?? [];
-      expect([...name, ...cells]).toEqual(expected.map((column) => `${item}/${column}`));
+      const expected = (columns[i]?.(resolve(response, item) as Record<string, unknown>) ?? []).map((column) => (column.startsWith("/") ? column : `${item}/${column}`));
+      expect(drawn.filter((at) => !at.startsWith(`${item}/`) && !expected.includes(at))).toEqual([]);
+      expect([...name, ...cells]).toEqual(expected);
       return item;
     });
     const list = (items[0] ?? "").replace(/\/[^/]+$/, "");
@@ -180,34 +191,37 @@ export async function expectRowsMatch(page: Page, response: unknown, columns: Co
 const close = (a: number, b: number) => Math.abs(a - b) <= 0.5;
 const num = (response: unknown, at: string) => (resolve(response, at) as { value: number }).value;
 
-/** changed()가 만든 응답. 비율과 그 분자, 분모가 따로 바뀌어 서로 맞지 않는다. */
-const changedResponses = new WeakSet<object>();
-
-/** 막대의 값이 같은 행의 글에 있다. 비율의 막대는 옆의 글이 "18 / 19"이므로 나눠서 비교한다. */
-function writtenBeside(response: unknown, at: string, shown: string[]): boolean {
-  if (shown.includes(at)) return true;
-  const row = at.replace(/\/[^/]+$/, "");
-  const [part, whole] = [`${row}/passed`, `${row}/n`];
-  return shown.includes(part) && shown.includes(whole) && (changedResponses.has(response as object) || Math.abs(num(response, part) / num(response, whole) - num(response, at)) < 1e-9);
-}
-
-/** 막대의 길이가 값 / full, 선과 점의 자리가 축(-10에서 +12, %p)의 자리와 0.5px 안에서 같다. 적은 값은 응답과 같고 같은 행의 글에 있다. */
+/**
+ * 그림이 응답의 값과 0.5px 안에서 같다. 적은 값은 응답과 같고 같은 행의 글에 있다.
+ * 막대는 값 / full, 빗금은 막대의 폭 × 몫, 비율의 구간은 0에서 1까지, 구간 그림의 선과 점은 축(-10에서 +12, %p)의 자리다.
+ */
 export function expectDrawings(drawings: Drawing[], response: unknown, fullOf: (at: string) => number) {
   const place = (value: number) => (value * 100 + 10) / 22;
-  const wrong = drawings.filter(({ kind, at, values, left, width, track, shown }) => {
-    if (kind === "bar") {
-      const value = num(response, at);
-      return values[0] !== value || !writtenBeside(response, at, shown) || track < 50 || !close(left, 0) || !close(width, (value / fullOf(at)) * track);
-    }
-    if (kind === "point") return values[0] !== num(response, at) || !shown.includes(at) || !close(left, place(values[0]) * track);
+  const line = ({ at, values, left, width, track, shown }: Drawing, where: (value: number) => number) => {
     const [low, high] = [num(response, `${at}/low`), num(response, `${at}/high`)];
     const written = shown.includes(`${at}/low`) && shown.includes(`${at}/high`);
-    return values[0] !== low || values[1] !== high || !written || !close(left, place(low) * track) || !close(width, (place(high) - place(low)) * track);
-  });
-  expect(wrong).toEqual([]);
+    return values[0] === low && values[1] === high && written && close(left, where(low) * track) && close(width, (where(high) - where(low)) * track);
+  };
+  const right = (drawing: Drawing): boolean => {
+    const { kind, at, values, left, width, track, shown, of, cells, filled } = drawing;
+    if (kind === "range") return line(drawing, place);
+    if (kind === "interval") return line(drawing, (value) => value);
+    const value = num(response, at);
+    if (values[0] !== value) return false;
+    if (kind === "dots") return cells === num(response, of) && filled === value;
+    if (!shown.includes(at)) return false;
+    if (kind === "point") return close(left, place(value) * track);
+    if (kind === "bar") return track >= 50 && close(left, 0) && close(width, (value / fullOf(at)) * track);
+    if (kind === "part") {
+      const bar = drawings.find((d) => d.kind === "bar" && d.shown.includes(at));
+      return bar !== undefined && close(left, 0) && close(width, (bar.width * value) / num(response, bar.at));
+    }
+    return false;
+  };
+  expect(drawings.filter((drawing) => !right(drawing))).toEqual([]);
 }
 
-const NUMERIC: ReadonlySet<string> = new Set<Rule>(["count", "percent", "points", "confidence", "dollars", "policyLine"]);
+const NUMERIC: ReadonlySet<string> = new Set<Rule>(["count", "percent", "tenths", "points", "confidence", "dollars", "policyLine"]);
 export const isNumeric = ({ as }: Mark) => NUMERIC.has(as);
 
 /**
@@ -226,8 +240,7 @@ export function changed(response: unknown, marks: Mark[], keep: RegExp): unknown
     }
     return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, change(inner)]));
   };
-  const result = change(response) as object;
-  changedResponses.add(result);
+  const result = change(response);
   for (const at of new Set(marks.map((mark) => mark.at))) {
     if (keep.test(at)) continue;
     const parent = resolve(result, at.replace(/\/[^/]+$/, "")) as Record<string, unknown>;

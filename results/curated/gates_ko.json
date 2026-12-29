@@ -7,11 +7,11 @@
     "files": [
       {
         "file": "docs/design-reference/screens/gates.html",
-        "sha256": "39f7fa16ba31bd1607568dc444b07cde30793f852e13b24ee8bd0425349f977a"
+        "sha256": "0b44d5cb85163d3d7024a537d2828996a0f3e7f42606a1deb4bb0f401fdc5967"
       },
       {
         "file": "docs/design-reference/screens/ops.html",
-        "sha256": "8923840ce504c244348d54e716624e7a62a574a1e5a2ccf102d24f01769b694a"
+        "sha256": "45afef65084661fde93c895fdd7c0ae3424e83eaa28aef4cef64df53c4955404"
       },
       {
         "file": "src/tool_call_guard/airline/gates/baggage.py",
@@ -45,7 +45,7 @@
       "number": "G1",
       "gate_id": "baggage_no_removal",
       "target": "수하물 변경",
-      "blocks_when": "새 수하물 개수가 현재보다 적다",
+      "blocks_when": "새 수하물 개수가 현재보다 적을 때",
       "policy": [
         {
           "line": 123,
@@ -57,7 +57,7 @@
       "number": "G2",
       "gate_id": "basic_economy_no_flight_change",
       "target": "항공편 변경",
-      "blocks_when": "basic economy 예약의 항공편을 바꾸면서 등급은 그대로다",
+      "blocks_when": "basic economy 예약의 항공편을 바꾸면서 등급은 그대로일 때",
       "policy": [
         {
           "line": 110,
@@ -73,7 +73,7 @@
       "number": "G3",
       "gate_id": "cancel_eligibility",
       "target": "취소",
-      "blocks_when": "예약한 지 24시간이 지났고, 결항 구간이 없고, business가 아니고, 보험이 없다",
+      "blocks_when": "예약한 지 24시간이 지났고, 결항 구간이 없고, business가 아니고, 보험이 없을 때",
       "policy": [
         {
           "line": 143,
@@ -101,7 +101,7 @@
       "number": "G4",
       "gate_id": "cancel_no_flown_segment",
       "target": "취소",
-      "blocks_when": "구간 하나라도 이미 비행했다",
+      "blocks_when": "구간 하나라도 이미 비행했을 때",
       "policy": [
         {
           "line": 141,
@@ -113,7 +113,7 @@
       "number": "G5",
       "gate_id": "no_cabin_change_after_flown",
       "target": "항공편 변경",
-      "blocks_when": "등급을 바꾸는데 예약에 비행한 구간이 있다",
+      "blocks_when": "등급을 바꾸는데 예약에 비행한 구간이 있을 때",
       "policy": [
         {
           "line": 116,
@@ -125,7 +125,7 @@
       "number": "G6",
       "gate_id": "passenger_limit",
       "target": "예약",
-      "blocks_when": "탑승객이 6명 이상이다",
+      "blocks_when": "탑승객이 6명 이상일 때",
       "policy": [
         {
           "line": 73,
@@ -137,7 +137,7 @@
       "number": "G7",
       "gate_id": "payment_method_limits",
       "target": "예약",
-      "blocks_when": "증서 2장 이상, 신용카드 2장 이상, 기프트카드 4장 이상",
+      "blocks_when": "증서 2장 이상, 신용카드 2장 이상, 기프트카드 4장 이상일 때",
       "policy": [
         {
           "line": 78,
@@ -149,43 +149,43 @@
   "undecidable_reasons": [
     {
       "original": "reservation has travel insurance; whether the reason is covered (policy 147) is only in the conversation",
-      "text": "예약에 여행 보험이 있다. 취소 사유가 보험에 드는지는 대화에만 있어서 게이트가 정할 수 없다."
+      "text": "예약에 여행 보험이 있습니다. 취소 사유가 보험에 드는지는 대화에만 있어서 게이트가 정할 수 없습니다."
     },
     {
       "original": "basic economy reservation changes cabin and flights in one call (policy 110 vs 117)",
-      "text": "basic economy 예약의 등급과 항공편을 한 호출로 바꾼다. 정책 110줄과 117줄 가운데 어느 쪽이 적용되는지 정할 수 없다."
+      "text": "basic economy 예약의 등급과 항공편을 한 호출로 바꿉니다. 정책 110줄과 117줄 가운데 어느 쪽이 적용되는지 정할 수 없습니다."
     },
     {
       "original": "reservation not found",
-      "text": "예약을 찾을 수 없다."
+      "text": "예약을 찾을 수 없습니다."
     },
     {
       "original": "user not found",
-      "text": "사용자를 찾을 수 없다."
+      "text": "사용자를 찾을 수 없습니다."
     },
     {
       "original": "some payment methods are not in the user profile",
-      "text": "사용자 프로필에 없는 결제 수단이 있다."
+      "text": "사용자 프로필에 없는 결제 수단이 있습니다."
     },
     {
       "original": "over the limit only when the same payment method is counted once per entry",
-      "text": "같은 결제 수단이 여러 번 적혀 있다. 적힌 횟수대로 셀 때만 한도를 넘는다."
+      "text": "같은 결제 수단이 여러 번 적혀 있습니다. 적힌 횟수대로 셀 때만 한도를 넘습니다."
     },
     {
       "original": "over the limit only when identical passenger entries are counted separately",
-      "text": "같은 탑승객이 여러 번 적혀 있다. 따로 셀 때만 한도를 넘는다."
+      "text": "같은 탑승객이 여러 번 적혀 있습니다. 따로 셀 때만 한도를 넘습니다."
     },
     {
       "original": "status of some flight segments not found",
-      "text": "일부 구간의 운항 상태를 찾을 수 없다."
+      "text": "일부 구간의 운항 상태를 찾을 수 없습니다."
     },
     {
       "original": "status of some flight segments not found, so an airline cancellation cannot be ruled out",
-      "text": "일부 구간의 운항 상태를 찾을 수 없어서, 항공사가 결항한 구간이 있는지 정할 수 없다."
+      "text": "일부 구간의 운항 상태를 찾을 수 없어서, 항공사가 결항한 구간이 있는지 정할 수 없습니다."
     }
   ],
   "malformed_arguments": {
     "prefix": "malformed arguments",
-    "text": "호출의 인자가 빠졌거나 형식이 맞지 않는다."
+    "text": "호출의 인자가 빠졌거나 형식이 맞지 않습니다."
   }
 }

@@ -1,59 +1,87 @@
+/* 제목 띠에 26px 걸친다 */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 16px;
+  margin-top: -26px;
+  padding-inline: max(var(--page-side), calc((100% - var(--page-width)) / 2));
+  line-height: normal;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+}
+
+.key p {
+  margin: 0;
+}
+
+.keyName {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--body);
+  font-size: var(--text-15);
+  font-weight: 700;
+}
+
+.keyValue {
+  font-family: var(--font-title);
+  font-size: var(--text-40);
+  line-height: 1.15;
+}
+
+.keyNote {
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.6;
+}
+
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 36px 64px;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 20px;
 }
 
-.recovery {
-  max-width: 760px;
+.ran {
+  margin: 0 4px 0 8px;
+  color: var(--red);
 }
 
-.failures,
+.ran svg {
+  vertical-align: -3px;
+}
+
+.narrow,
 .expectations {
-  max-width: 860px;
+  max-width: 900px;
 }
 
 .conditions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 12px 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px 28px;
   margin: 0;
 }
 
-.conditions dt {
-  font-weight: 700;
-}
-
 .conditions dd {
-  margin: 2px 0 0;
+  margin: 6px 0 0;
   color: var(--body);
+  font-size: var(--text-15);
   line-height: 1.6;
 }
 
 .tables {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 28px 48px;
+  gap: 20px;
   align-items: start;
-}
-
-.intervals {
-  margin: 12px 0 0;
-  font-size: var(--text-16);
-  font-weight: 700;
-}
-
-.intervals + div {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.reading {
-  max-width: 60em;
-  margin: 0;
-  color: var(--body);
-  line-height: 1.7;
 }
 
 .expectations {
@@ -68,20 +96,32 @@
 .expectations li {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: 10px 16px;
   align-items: center;
-  padding: 16px 20px;
+  padding: 18px 22px;
   border: var(--border);
   border-radius: var(--radius-box);
 }
 
-.expectations p {
-  flex: 1 1 360px;
-  margin: 0;
-  font-size: var(--text-17);
-  line-height: 1.6;
+.expectations li > div {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.outcome {
+.expectations p {
+  margin: 0;
+  font-size: var(--text-17);
+}
+
+.expectations .outcome {
   color: var(--body);
+  font-size: var(--text-16);
+}
+
+@media (max-width: 760px) {
+  .wide {
+    display: none;
+  }
 }

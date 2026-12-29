@@ -20,6 +20,8 @@ for (const { path, tab, title, data } of SCREENS) {
     expect((await answer).status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expectDrawn(page, tab);
+    await expect(page.getByRole("contentinfo")).toContainText("개발자 전다훈");
+    await expect(page.getByRole("contentinfo")).not.toContainText("커밋"); // snapshot 빌드에만 있다
   });
 }
 
@@ -54,8 +56,8 @@ test("서버를 끄면 설정한 주소를 알린다", async ({ page, watch }) =
   watch.failedRequestsExpected = true;
   await server.stop();
   await page.goto("#/gates");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("가드 서버에 닿지 못했다");
-  await expect(page.getByText("에서 답이 없다. docker compose로 띄운 서버가 켜져 있는지 확인한다.")).toContainText(GUARD_URL);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("가드 서버에 닿지 못했습니다");
+  await expect(page.getByText("에서 답이 없습니다. docker compose로 띄운 서버가 켜져 있는지 확인해 주세요.")).toContainText(GUARD_URL);
   await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
   await expectAccessible(page);
 });

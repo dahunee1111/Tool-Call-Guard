@@ -232,6 +232,11 @@
   color: var(--red);
 }
 
+.unseen {
+  font-size: var(--text-15);
+  line-height: 1.7;
+}
+
 .undecidable {
   line-height: 1.7;
 }

@@ -25,11 +25,11 @@
     "files": [
       {
         "file": "docs/design-reference/screens/results.html",
-        "sha256": "34ccef1b418ffc6eb9548ed2d05fa0ead61dfa44efb79c0840e0d2f8fb0ed84f"
+        "sha256": "2ffccd187a4bac84f19e5ae2a3d8e23e63aee17baa7f3c7d92efa92087032d13"
       },
       {
         "file": "docs/design-reference/screens/runs.html",
-        "sha256": "3c295b748d91e672ebc4cf31877fc792908aba4e5ff48d93908d4fdf854817b7"
+        "sha256": "80aa73539269a19c57298d8b5485e16dd1bef047d6bcdb20f085933d7c9e1ef1"
       },
       {
         "file": "results/dev/d24_s4_A_dev.json",

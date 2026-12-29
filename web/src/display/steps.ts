@@ -82,13 +82,13 @@ export function stampOf({ enforced, would_block, gates }: StepDecision): Stamp {
 /** 탑승권의 상태 줄. failed이면 뒤의 글이 굵고 그 아래에 오류 글이 온다. */
 export function stateOf({ call, decision, result }: WriteCall): { before: string; outcome: string; failed: boolean } {
   const judged = decision?.value.decision;
-  if (judged?.withheld === true) return { before: "", outcome: "같은 메시지의 다른 호출이 막혀 함께 전달하지 않았다.", failed: false };
-  if (judged?.enforced === true || call?.value.kind === "blocked_call") return { before: "", outcome: "도구에 전달하지 않았다.", failed: false };
+  if (judged?.withheld === true) return { before: "", outcome: "같은 메시지의 다른 호출이 막혀 함께 전달하지 않았습니다.", failed: false };
+  if (judged?.enforced === true || call?.value.kind === "blocked_call") return { before: "", outcome: "도구에 전달하지 않았습니다.", failed: false };
   const stamp = judged ? stampOf(judged).text : "";
-  const before = { "막았을 호출": "기록만 하는 조건이라 막지 않았다.", "판정 불가": "게이트가 정하지 못해 막지 않았다." }[stamp] ?? "";
+  const before = { "막았을 호출": "기록만 하는 조건이라 막지 않았습니다.", "판정 불가": "게이트가 정하지 못해 막지 않았습니다." }[stamp] ?? "";
   if (result === undefined) return { before, outcome: "", failed: false };
   const failed = result.value.is_error === true;
-  return { before, outcome: failed ? "도구가 오류를 돌려줬다." : "도구가 실행했다.", failed };
+  return { before, outcome: failed ? "도구가 오류를 돌려줬습니다." : "도구가 실행했습니다.", failed };
 }
 
 const OUTCOMES: Readonly<Record<string, string>> = { allow: "통과", block: "차단", undecidable: "판정 불가" };
@@ -96,12 +96,12 @@ export const outcomeName = (outcome: string) => (Object.hasOwn(OUTCOMES, outcome
 
 /** 결과 줄. */
 export function verdictOf({ passed, db, communicate }: Pick<TrialOut, "passed" | "db" | "communicate">): string {
-  if (passed) return "과제 통과. 끝난 뒤의 예약 DB가 정답과 같다.";
-  if (db === null) return "채점되지 않았다. 대화가 중간에 멈췄다.";
+  if (passed) return "과제 통과. 끝난 뒤의 예약 DB가 정답과 같습니다.";
+  if (db === null) return "채점되지 않았습니다. 대화가 중간에 멈췄습니다.";
   const silent = communicate !== null && communicate < 1;
-  if (db >= 1) return silent ? "과제 실패. 예약 DB는 정답과 같지만 사용자에게 알려야 할 값을 말하지 않았다." : "과제 실패.";
-  if (silent) return "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았다.";
-  return "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르다.";
+  if (db >= 1) return silent ? "과제 실패. 예약 DB는 정답과 같지만 사용자에게 알려야 할 값을 말하지 않았습니다." : "과제 실패.";
+  if (silent) return "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았습니다.";
+  return "과제 실패. 끝난 뒤의 예약 DB가 정답과 다릅니다.";
 }
 
 /** 시행 고르기의 글. 기록만 한 실행에는 막은 수가 없고 막았을 수만 있다. */

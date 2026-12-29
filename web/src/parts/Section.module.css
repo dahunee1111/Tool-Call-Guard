@@ -1,7 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
   padding: var(--section-space) max(var(--page-side), calc((100% - var(--page-width)) / 2));
   line-height: normal;
 }
@@ -14,9 +14,12 @@
   background: var(--panel);
 }
 
-.wide {
-  gap: 28px;
-  padding-block: 64px;
+.first {
+  padding-block: 44px;
+}
+
+.roomy {
+  gap: 26px;
 }
 
 .section h2 {
@@ -33,10 +36,6 @@
   color: var(--body);
   font-size: var(--text-17);
   line-height: 1.8;
-}
-
-.wide .lead {
-  max-width: 44em;
 }
 
 .note {

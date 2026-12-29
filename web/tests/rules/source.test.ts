@@ -73,3 +73,22 @@ it("패키지의 버전은 모두 정확한 값이다", () => {
   expect(versions.length).toBeGreaterThan(20);
   expect(versions.filter((v) => !/^\d+\.\d+\.\d+$/.test(v))).toEqual([]);
 });
+
+describe("그림 기호", () => {
+  const sources = written.filter((name) => /\.tsx?$/.test(name));
+
+  it("lucide-react의 버전이 고정돼 있고, 한 파일에서만 가져온다", () => {
+    const { dependencies } = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
+    expect(dependencies["lucide-react"]).toBe("1.96.0");
+    expect(sources.filter((name) => read(name).includes("lucide-react"))).toEqual(["src/parts/icons.ts"]);
+    expect(sources.filter((name) => /\bICONS\b/.test(read(name)))).toEqual(expect.arrayContaining(["src/parts/icons.ts", "src/parts/Icon.tsx"]));
+    expect(sources.filter((name) => /\bICONS\b/.test(read(name))).length).toBe(2); // 그리는 부품은 하나다
+  });
+
+  it("표의 이름은 모두 화면이 쓴다", () => {
+    const names = [...read("src/parts/icons.ts").matchAll(/^ {2}(\w+): \w+,$/gm)].map(([, name]) => name ?? "");
+    expect(names.length).toBeGreaterThan(30);
+    const used = sources.filter((name) => name !== "src/parts/icons.ts").map(read).join("\n");
+    expect(names.filter((name) => !used.includes(`"${name}"`))).toEqual([]);
+  });
+});

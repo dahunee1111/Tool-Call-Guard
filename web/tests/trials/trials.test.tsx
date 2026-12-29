@@ -5,6 +5,7 @@ import { afterAll, afterEach, expect, it } from "vitest";
 import type { RunsOut, Step, TrialOut } from "../../src/api/types.ts";
 import { At } from "../../src/display/at.ts";
 import { show, type Input, type Rule } from "../../src/display/rules.ts";
+import { plainEndings } from "../support/tone.ts";
 import { TrialRecord } from "../../src/screens/TrialRecord.tsx";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(`public/data/v1/report/${name}.json`, "utf8"));
@@ -28,18 +29,18 @@ function expectedWrite(group: Step[]) {
   const result = group.find((s) => s.kind === "tool_result");
   const undecided = decision?.gates.some((g) => g.outcome === "undecidable") ?? false;
   const stamp = decision?.enforced ? "차단" : decision?.would_block ? "막았을 호출" : undecided ? "판정 불가" : "통과";
-  const before = { 차단: "", "막았을 호출": "기록만 하는 조건이라 막지 않았다. ", "판정 불가": "게이트가 정하지 못해 막지 않았다. ", 통과: "" }[stamp];
-  if (stamp === "차단") return { stamp, state: "도구에 전달하지 않았다." };
-  if (result?.is_error) return { stamp, state: `${before}도구가 오류를 돌려줬다.${result.text ?? ""}` };
+  const before = { 차단: "", "막았을 호출": "기록만 하는 조건이라 막지 않았습니다. ", "판정 불가": "게이트가 정하지 못해 막지 않았습니다. ", 통과: "" }[stamp];
+  if (stamp === "차단") return { stamp, state: "도구에 전달하지 않았습니다." };
+  if (result?.is_error) return { stamp, state: `${before}도구가 오류를 돌려줬습니다.${result.text ?? ""}` };
   const name = group.find((s) => s.kind === "tool_call")?.call?.name;
   const booked = name === "book_reservation" ? ` 예약 번호 ${(JSON.parse(result?.text ?? "") as { reservation_id: string }).reservation_id}.` : "";
-  return { stamp, state: `${before}도구가 실행했다.${booked}` };
+  return { stamp, state: `${before}도구가 실행했습니다.${booked}` };
 }
 
 const VERDICTS = {
-  passed: "과제 통과. 끝난 뒤의 예약 DB가 정답과 같다.",
-  wrong: "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르다.",
-  wrongAndSilent: "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았다.",
+  passed: "과제 통과. 끝난 뒤의 예약 DB가 정답과 같습니다.",
+  wrong: "과제 실패. 끝난 뒤의 예약 DB가 정답과 다릅니다.",
+  wrongAndSilent: "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았습니다.",
 };
 
 it("시행이 있다", () => {
@@ -74,7 +75,7 @@ it.each(all)("$name", ({ run, i, summary }) => {
   const messages = Array.from({ length: counts.messages }, (_, n) => n).filter((n) => !folds.some((f) => f.from_message <= n && n <= f.to_message));
   expect([...covered]).toEqual(messages);
   if (counts.write_calls === 0) expect(folds).toEqual([]);
-  expect(container.textContent.includes("접어 둔 구간도 없다")).toBe(counts.write_calls === 0);
+  expect(container.textContent.includes("접어 둔 구간도 없습니다")).toBe(counts.write_calls === 0);
   count("줄여 보인 글 (접힌 채로)", texts(container, "button").filter((t) => t === "전체 보기").length);
 
   const buttons = [...container.querySelectorAll("button")].filter((b) => b.textContent.includes("펼치기"));
@@ -120,7 +121,7 @@ it.each(all)("$name", ({ run, i, summary }) => {
     `걸린 시간 ${counts.duration_s.toFixed(1)}초`,
   ]);
   const verdict = trial.passed ? VERDICTS.passed : trial.communicate === 0 ? VERDICTS.wrongAndSilent : VERDICTS.wrong;
-  const failure = trial.failure_type ? `실패 유형: ${trial.failure_type.label}. 결과를 본 뒤에 대화를 읽어 나눈 것이다.` : "";
+  const failure = trial.failure_type ? `실패 유형: ${trial.failure_type.label}. 결과를 본 뒤에 대화를 읽어 나눈 것입니다.` : "";
   expect(texts(container, '[data-part="verdict"]')).toEqual([`결과${verdict}${failure}`]);
   expect([trial.db, trial.failure_type === null]).toEqual(trial.passed ? [1, true] : [0, false]);
   count(`결과 줄: ${verdict}`);
@@ -143,6 +144,7 @@ it.each(all)("$name", ({ run, i, summary }) => {
     const args = JSON.stringify(group.find((s) => s.call)?.call?.arguments);
     for (const value of (summaries[n] ?? "").split(/[\s,()$]+|\w+: /).filter(Boolean)) expect(args).toContain(value);
   });
+  expect(plainEndings(container.textContent)).toEqual([]); // 합니다체
   expect(container.textContent).not.toMatch(/undefined|\[object Object\]/);
   // 원문의 null(결과의 "status": null 등)은 응답의 글자다. 표시가 없는 글에는 없어야 한다
   container.querySelectorAll("[data-at]").forEach((e) => {

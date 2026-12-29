@@ -3,9 +3,14 @@ import type { Comparison, Num } from "../api/types.ts";
 import type { At } from "../display/at.ts";
 import { drawn, Shown } from "../display/Shown.tsx";
 import { AXIS, place } from "./axis.ts";
+import { Badge } from "./Badge.tsx";
+import { along, GridLines, TickNumbers } from "./Grid.tsx";
 import styles from "./IntervalChart.module.css";
 
-const percent = (value: number) => `${String(value)}%`;
+const TICKS = AXIS.ticks.map((tick) => ({ at: place(tick / 100), text: tick > 0 ? `+${String(tick)}` : String(tick) }));
+/** 미리 정한 대표 비교의 역할 이름. */
+export const MAIN = "대표";
+
 const number = ({ value }: At<Num>) => {
   if (value.value === null) throw new Error("그릴 값이 없다");
   return value.value;
@@ -21,7 +26,7 @@ export function DiffText({ at }: { at: At<Comparison> }) {
   );
 }
 
-/** 구간 그림의 한 묶음. 가로선이 구간, 점이 차이, 빨간 세로선이 0이다. 값은 옆의 글로 읽힌다. */
+/** 구간 그림의 한 묶음. 가로선이 구간, 점이 차이, 빨간 점선이 0이다. 값은 옆의 글로 읽힌다. */
 export function IntervalChart({ caption, comparisons }: { caption: ReactNode; comparisons: At<Comparison>[] }) {
   return (
     <table role="table" className={styles.chart}>
@@ -30,22 +35,32 @@ export function IntervalChart({ caption, comparisons }: { caption: ReactNode; co
         {comparisons.map((at) => {
           const interval = at.get("interval");
           const [low, high, diff] = [number(interval.get("low")), number(interval.get("high")), number(at.get("diff"))];
+          const main = at.value.role === MAIN;
           return (
             <tr role="row" key={at.path}>
               <th role="rowheader" scope="row">
-                <Shown at={at.get("compare_label")} as="text" /> -{" "}
-                {/* 기준선이 조건 A면 이름표 대신 "A"만 쓴다 */}
-                <Shown at={at.value.baseline === "A" ? at.get("baseline") : at.get("baseline_label")} as="text" />
+                <span>
+                  <Shown at={at.get("compare_label")} as="text" /> -{" "}
+                  {/* 기준선이 조건 A면 이름표 대신 "A"만 쓴다 */}
+                  <Shown at={at.value.baseline === "A" ? at.get("baseline") : at.get("baseline_label")} as="text" />
+                </span>{" "}
+                <Badge yellow={main}>
+                  <Shown at={at.get("role")} as="text" />
+                </Badge>
               </th>
               <td role="cell">
                 <span aria-hidden="true" className={styles.plot}>
-                  <span className={styles.zero} style={{ left: percent(place(0)) }} />
+                  <GridLines ticks={TICKS} zero="dashed" />
                   <span
                     className={styles.range}
-                    style={{ left: percent(place(low)), width: percent(place(high) - place(low)) }}
+                    style={{ left: along(place(low)), width: along(place(high) - place(low)) }}
                     {...drawn("range", interval, low, high)}
                   />
-                  <span className={styles.point} style={{ left: percent(place(diff)) }} {...drawn("point", at.get("diff"), diff)} />
+                  <span
+                    className={[styles.point, main && styles.main].filter(Boolean).join(" ")}
+                    style={{ left: along(place(diff)) }}
+                    {...drawn("point", at.get("diff"), diff)}
+                  />
                 </span>
                 <span className={styles.value}>
                   <DiffText at={at} />
@@ -63,12 +78,8 @@ export function IntervalChart({ caption, comparisons }: { caption: ReactNode; co
 export function IntervalAxis() {
   return (
     <div aria-hidden="true" className={styles.axis}>
-      <span className={styles.ticks}>
-        {AXIS.ticks.map((tick) => (
-          <span key={tick} data-fixed="tick" style={{ left: percent(place(tick / 100)) }}>
-            {tick > 0 ? `+${String(tick)}` : tick}
-          </span>
-        ))}
+      <span className={styles.numbers}>
+        <TickNumbers ticks={TICKS} />
       </span>
       <span className={styles.unit}>단위 %p</span>
     </div>

@@ -1,8 +1,8 @@
 .band {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 44px max(var(--page-side), calc((100% - var(--page-width)) / 2)) 48px;
+  gap: 34px;
+  padding: 52px max(var(--page-side), calc((100% - var(--page-width)) / 2));
   background: var(--ink);
   color: var(--white);
   line-height: normal;
@@ -18,21 +18,46 @@
 
 .numbers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 28px 48px;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 40px 56px;
 }
 
 .item {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.dots {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--band-note);
+  font-size: var(--text-14);
+}
+
+.row > :first-child {
+  flex: none;
+  width: 84px;
 }
 
 .value {
   color: var(--yellow);
   font-family: var(--font-title);
-  font-size: var(--text-60);
-  line-height: 1.1;
+  font-size: var(--text-56);
+  line-height: 1;
 }
 
 .title {
@@ -49,17 +74,22 @@
 .foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  align-items: baseline;
-  padding-top: 20px;
+  gap: 6px 14px;
+  align-items: flex-start;
+  padding-top: 22px;
   border-top: 1px solid var(--body);
   color: var(--band-body);
   font-size: var(--text-16);
-  line-height: 1.7;
+  line-height: 1.75;
+}
+
+.foot > svg {
+  margin-top: 3px;
+  color: var(--yellow);
 }
 
 .foot p {
-  flex: 1 1 520px;
+  flex: 1 1 260px;
 }
 
 .foot b {
@@ -67,7 +97,5 @@
 }
 
 .foot a {
-  padding: 12px 0;
   color: var(--yellow);
-  font-weight: 700;
 }

@@ -38,7 +38,7 @@
   "items": [
     {
       "id": "e_vs_a_interval",
-      "expectation": "E 대 A의 통과율 차이는 구간이 0을 포함한다",
+      "expectation": "E 대 A의 통과율 차이는 구간이 0을 포함합니다",
       "original": "E 대 A의 최종 통과율 차이는 95% 구간이 0을 포함한다.",
       "result": {
         "text": "시험 집합의 구간 {low}~{high}%p",
@@ -67,10 +67,10 @@
     },
     {
       "id": "e_no_violation",
-      "expectation": "조건 E의 위반 시행은 0개다",
+      "expectation": "조건 E의 위반 시행은 0개입니다",
       "original": "조건 E의 위반 시행은 0개다.",
       "result": {
-        "text": "{n}개. 다만 막을 호출이 없어서 나온 값이고, 게이트가 다루는 위반만 센 값이다",
+        "text": "{n}개. 다만 막을 호출이 없어서 나온 값이고, 게이트가 다루는 위반만 센 값입니다",
         "numbers": {
           "n": {
             "value": 0,

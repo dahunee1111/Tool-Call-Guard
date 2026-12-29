@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, expectDrawn, expectNoSideScroll, SCREENS, test } from "./fixtures.ts";
 
-const LOADING = "기록을 불러오는 중이다.";
+const LOADING = "기록을 불러오는 중입니다.";
 const DATA = "**/data/**";
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -93,8 +93,8 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
   watch.failedRequestsExpected = true;
   await page.route(DATA, (route) => route.abort());
   await page.goto("#/results");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("기록을 불러오지 못했다");
-  await expect(page.getByText("사이트의 파일을 받지 못했다. 연결을 확인하고 다시 시도한다.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("기록을 불러오지 못했습니다");
+  await expect(page.getByText("사이트의 파일을 받지 못했습니다. 연결을 확인하고 다시 시도해 주세요.")).toBeVisible();
   await expectNoSideScroll(page);
   await expectAccessible(page);
   await page.unroute(DATA);
@@ -105,7 +105,7 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
 test("그리다가 예외가 나면 안내 상자를 보인다", async ({ page, watch }) => {
   await page.route("**/report/results.json", (route) => route.fulfill({ json: {} }));
   await page.goto("#/results");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("화면을 그리지 못했다");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("화면을 그리지 못했습니다");
   await expect(h1(page)).toHaveText("결과");
   await expectNoSideScroll(page);
   await expectAccessible(page);
@@ -117,12 +117,12 @@ test("그리다가 예외가 나면 안내 상자를 보인다", async ({ page, 
 });
 
 for (const { path, title, notice, body } of [
-  { path: "/nowhere", title: "없는 주소", notice: "없는 주소다", body: "주소가 바뀌었거나 잘못 들어왔다." },
+  { path: "/nowhere", title: "없는 주소", notice: "없는 주소입니다", body: "주소가 바뀌었거나 잘못 들어왔습니다." },
   {
     path: "/ops",
     title: "운영",
-    notice: "이 화면은 공개 사이트에 없다",
-    body: "운영 화면은 docker compose로 띄운 가드 서버에 붙었을 때만 열린다. 여는 방법은 저장소의 README에 있다.",
+    notice: "이 화면은 공개 사이트에 없습니다",
+    body: "운영 화면은 docker compose로 띄운 가드 서버에 붙었을 때만 열립니다. 여는 방법은 저장소의 README에 있습니다.",
   },
 ]) {
   test(`${path}: 안내와 개요로 가기`, async ({ page }) => {
@@ -213,3 +213,67 @@ test("브라우저 저장소에 아무것도 남기지 않는다", async ({ page
   expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length])).toEqual([0, 0, 0]);
   expect(await context.cookies()).toEqual([]);
 });
+
+test("바닥글에 개발자와, 어느 커밋으로 만들었는지가 있다", async ({ page }) => {
+  const info = (await (await page.request.get("data/build-info.json")).json()) as { commit: string; built_at: string };
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date(info.built_at));
+  await page.goto("#/gates");
+  await expectDrawn(page, "게이트");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("개발자 전다훈");
+  await expect(footer).toContainText(`커밋 ${info.commit.slice(0, 7)}에서 만든 사이트입니다 (${day})`);
+  await expect(page.locator("body")).not.toContainText("만든 사람");
+  expect(await footer.locator("[data-at]").evaluateAll((all) => all.map((e) => [e.getAttribute("data-at"), e.getAttribute("data-as")]))).toEqual([
+    ["/commit", "commit"],
+    ["/built_at", "koreanDate"],
+  ]);
+});
+
+test("저장소 링크는 좁아도 'GitHub 저장소'로 읽힌다", async ({ page, viewport }) => {
+  await page.goto("#/gates");
+  await expectDrawn(page, "게이트");
+  const link = page.getByRole("banner").getByRole("link", { name: "GitHub 저장소", exact: true });
+  await expect(link).toBeVisible();
+  const width = await link.getByText("저장소").last().evaluate((e) => e.getBoundingClientRect().width);
+  if ((viewport?.width ?? 0) <= 760) expect(width).toBeLessThanOrEqual(1);
+  else expect(width).toBeGreaterThan(30);
+});
+
+test("키보드 초점이 머리띠와 바닥글의 링크에서 보인다", async ({ page }) => {
+  await page.goto("#/gates");
+  await expectDrawn(page, "게이트");
+  const links = page.locator("header a, footer a");
+  expect(await links.count()).toBe(9); // 건너뛰기, 이름, 탭 다섯, 저장소 둘
+  await page.keyboard.press("Tab"); // 이제부터 초점은 키보드의 것이다
+  for (const link of await links.all()) {
+    await link.focus();
+    const { style, width, color, behind } = await link.evaluate((e) => {
+      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(e);
+      let on: Element | null = e; // 안쪽으로 그린 테두리는 자기 바탕, 아니면 부모의 바탕 위에 있다
+      if (!getComputedStyle(e).outlineOffset.startsWith("-")) on = e.parentElement;
+      while (on && getComputedStyle(on).backgroundColor === "rgba(0, 0, 0, 0)") on = on.parentElement;
+      return { style: outlineStyle, width: outlineWidth, color: outlineColor, behind: on ? getComputedStyle(on).backgroundColor : "" };
+    });
+    expect([style, width]).toEqual(["solid", "3px"]);
+    expect(color).not.toBe(behind);
+  }
+});
+
+for (const { path, tab: name } of [...SCREENS, { path: "/nowhere", tab: "없는 주소" }, { path: "/ops", tab: "운영" }, { path: "/runs/d26_A_test/99/0", tab: "없는 시행" }]) {
+  test(`${name}: 그림 기호는 꾸밈이고 옆에 글이 있다`, async ({ page }) => {
+    await page.goto(`#${path}`);
+    if (SCREENS.some((screen) => screen.path === path)) await expectDrawn(page, name);
+    else await expect(page.getByRole("heading", { level: 2 }).last()).toBeVisible();
+    const icons = await page.locator("svg.lucide").evaluateAll((all) =>
+      all.map((e) => {
+        let near: Element | null = e.parentElement;
+        for (let up = 0; up < 3 && near && near.textContent.trim() === ""; up += 1) near = near.parentElement;
+        return [e.getAttribute("aria-hidden"), e.getAttribute("stroke-width"), e.getAttribute("stroke"), near?.textContent.trim() !== ""];
+      }),
+    );
+    expect(icons.length).toBeGreaterThan(3);
+    expect(icons.filter((icon) => icon.join() !== "true,2,currentColor,true")).toEqual([]);
+    // 그 밖의 SVG는 이름이 있는 그림(동작 그림의 화살표)뿐이다
+    expect(await page.locator('svg:not(.lucide):not([role="img"][aria-label])').count()).toBe(0);
+  });
+}

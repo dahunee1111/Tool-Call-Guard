@@ -1,0 +1,16 @@
+.badge {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-button);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.yellow {
+  background: var(--yellow);
+}

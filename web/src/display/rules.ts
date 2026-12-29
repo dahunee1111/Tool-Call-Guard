@@ -65,11 +65,21 @@ export function policyLines(lines: readonly number[]): string {
   return runs.map(([from, to]) => (from === to ? `${String(from)}줄` : `${String(from)}-${String(to)}줄`)).join(", ");
 }
 
+const KST_AHEAD = 9 * 60 * 60 * 1000;
+
 export const RULES = {
+  // 빌드의 정보 (결과가 아니다). 함께 배포한 data/build-info.json의 값이다
+  /** 35dd4e3 */
+  commit: (commit: string) => commit.slice(0, 7),
+  /** UTC 시각의 한국 날짜: 2026-12-29 */
+  koreanDate: (at: string) => new Date(Date.parse(at) + KST_AHEAD).toISOString().slice(0, 10),
+
   /** 20,335 */
   count: numeric(whole),
   /** 84.7% */
   percent: numeric((value) => `${(value * 100).toFixed(1)}%`),
+  /** 64.7. 구간의 양끝처럼 옆에 단위가 있을 때 */
+  tenths: numeric((value) => (value * 100).toFixed(1)),
   /** +1.3 */
   points: numeric(signedPoints),
   /** 95% */

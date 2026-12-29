@@ -1,6 +1,6 @@
 # 웹
 
-측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 개요, 결과, 실행 기록 화면을 그렸다. 나머지 셋은 자리만 있다 (PR 11-12).
+측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 개요, 결과, 실행 기록 화면을 그렸다. 나머지 셋은 자리만 있다 (PR 13-14).
 
 Node.js의 버전은 `.node-version`에 있다. 스냅숏과 가드 서버에는 저장소의 파이썬 환경(`uv sync`)이 필요하다. 명령은 모두 `web/`에서 한다.
 
@@ -41,6 +41,8 @@ npm run dev:live -- http://localhost:8765
 
 환경 변수로는 `WEB_BUILD`(`snapshot`, `live`)와 `WEB_SERVER`다. 모르는 값이면 빌드가 실패한다.
 
+snapshot 빌드는 바닥글에 어느 커밋으로 언제 만들었는지를 적는다. `npm run snapshot`이 만든 `public/data/build-info.json`에서 빌드할 때 읽으므로 스냅숏을 먼저 만들어야 한다. live 빌드에는 이 줄이 없다.
+
 ## API 타입
 
 `src/api/schema.ts`는 `openapi.json`에서 만든다. 손으로 고치지 않는다. 서버의 응답 모양을 바꿨으면 저장소의 맨 위 폴더에서 첫 줄을, `web/`에서 둘째 줄을 한다.
@@ -60,14 +62,19 @@ npm run types
 | `npm run test:claims` | 결과에 기댄 문장이 참이고, 값을 바꾸면 거짓이 됨 | `snapshot` |
 | `npm run test:trials` | 공개하는 시행 302개를 모두 그려 응답과 비교. 도장과 구간의 수를 보려면 `-- --reporter=default` | `snapshot` |
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
-| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로) | `snapshot`, `build` |
-| `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
+| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음) | `snapshot`, `build` |
+| `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
 | `npm run sizes` | 글꼴과 빌드의 크기 | `build` |
 
 `test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 키와 모델을 쓰지 않는다.
 
+## 그림 기호
+
+[Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고, 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
+
 ## 화면에 글을 더할 때
 
+- 문장은 합니다체로 쓴다. 브라우저 테스트와 `test:trials`가 본다.
 - 응답에서 온 값은 `<Shown at={...} as="...">`로 그린다. 표시 규칙은 `src/display/rules.ts`에 있고, 다른 계산은 하지 않는다.
 - 숫자가 든 고정 문구는 `tests/e2e/screens.spec.ts`의 목록에 이유와 함께 적는다.
 - 결과가 달라지면 거짓이 되는 문장은 `src/claims.ts`에 참인지 보는 함수와 함께 넣고 `<Claim id="...">`로 감싼다. 거짓으로 만드는 값은 `tests/claims/`에 적는다.

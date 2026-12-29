@@ -25,6 +25,8 @@ const featured = (r: Responses, index: number) => {
   return the(r.runs.runs.find((x) => x.run === run)?.trials.find((t) => t.task === task && t.trial === trial));
 };
 
+const runOf = (r: Responses, name: string) => the(r.meta.runs.find((run) => run.run === name));
+
 const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   "dev-violations": {
     "A와 E의 순서가 바뀜": (r) => r.overview.covered_violations.reverse(),
@@ -32,6 +34,9 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
     "E가 막은 것이 0": (r) => (the(r.overview.covered_violations[1]).blocked_trials.value = 0),
     "시행 수가 다름": (r) => add(the(r.overview.covered_violations[1]).n_trials),
     "시험 집합 실행임": (r) => (the(r.overview.covered_violations[0]).run = "d26_A_test"),
+    "A의 실행이 막음": (r) => (runOf(r, "d24_s4_A_dev").mode = "enforce"),
+    "E의 실행이 기록만 함": (r) => (runOf(r, "d25_E_dev").mode = "record"),
+    "막을 때가 더 많음": (r) => (the(r.overview.covered_violations[1]).violation_trials.value = 7),
   },
   "recovery-c-e": { "D와 E": (r) => (the(r.overview.recovery[0]).condition = "D") },
   "gold-split": { "합이 다름": (r) => add(r.overview.gold_replay.total) },
@@ -51,6 +56,31 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
     "첫 호출이 통과함": (r) => (the(r.overview.example.calls[0]).blocked = false),
     "호출이 하나": (r) => r.overview.example.calls.pop(),
     "다른 실행": (r) => (r.overview.example.ref.run = "d25_focus_C"),
+  },
+  "key-violations": {
+    "A의 실행이 막음": (r) => (runOf(r, "d24_s4_A_dev").mode = "enforce"),
+    "E의 실행이 기록만 함": (r) => (runOf(r, "d25_E_dev").mode = "record"),
+    "시행 수가 다름": (r) => add(the(dev(r).covered_violations[3]).n_trials),
+    "A가 없음": (r) => dev(r).covered_violations.splice(0, 2),
+  },
+  "key-recovery": {
+    "이유만 돌려줌": (r) => (runOf(r, "d25_focus_E").feedback_level = "with_reason"),
+    "막지 않음": (r) => (runOf(r, "d25_focus_E").mode = "record"),
+    "집중 실험이 아님": (r) => (the(r.results.recovery[2]).run = "d25_E_dev"),
+  },
+  "key-difference": {
+    "대표 비교가 아님": (r) => (the(test(r).comparisons[0]).role = "보조"),
+    "비교가 없음": (r) => test(r).comparisons.shift(),
+  },
+  "key-failures": {
+    "묶음의 합이 다름": (r) => add(group(r, "인자 오류").total),
+    "실패한 시행 수가 다름": (r) => (the(test(r).rows[0]).final.value = 0.8),
+    "실행이 둘": (r) => test(r).rows.pop(),
+  },
+  "recovery-chart": {
+    "한 구간만 90%": (r) => (the(r.results.recovery[1]).interval.confidence.value = 0.9),
+    "측정 정보가 90%": (r) => (r.results.measurement.bootstrap.confidence.value = 0.9),
+    "마지막이 E가 아님": (r) => r.results.recovery.reverse(),
   },
   "five-times": {
     "반복이 4": (r) => (r.results.measurement.num_trials.value = 4),
@@ -116,6 +146,8 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   "comparison-roles": {
     "대표가 보조로": (r) => (the(test(r).comparisons[0]).role = "보조"),
     "보조가 빠짐": (r) => test(r).comparisons.pop(),
+    "잡음 바닥의 두 쪽이 다른 조건": (r) => (the(dev(r).rows[1]).condition = "B"),
+    "두 쪽이 같은 조건인데 보조": (r) => (the(dev(r).rows[2]).condition = "A"),
   },
   "other-failures": { "모두 게이트가 다룸": (r) => (r.results.failures.covered_by_gates.value = r.results.failures.total.value) },
   "failure-groups": {

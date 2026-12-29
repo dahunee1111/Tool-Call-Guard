@@ -1,0 +1,30 @@
+.icon {
+  flex: none;
+}
+
+.plate {
+  display: inline-flex;
+  flex: none;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: var(--border);
+  border-radius: var(--radius-field);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.plate32 {
+  width: 32px;
+  height: 32px;
+}
+
+.plate36 {
+  width: 36px;
+  height: 36px;
+}
+
+.plate44 {
+  width: 44px;
+  height: 44px;
+}

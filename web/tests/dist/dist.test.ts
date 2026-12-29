@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { ICONS } from "../../src/parts/icons.ts";
 
 const DIST = fileURLToPath(new URL("../../dist/", import.meta.url));
 const files = new Map(
@@ -46,8 +47,11 @@ it("밖의 주소는 요청하지 않는 것으로 아는 것뿐이다", () => {
   expect(found.filter((url) => !URLS.some((known) => url.startsWith(known)))).toEqual([]);
 });
 
-it("글꼴의 라이선스와 스냅숏이 들어 있다", () => {
+it("글꼴과 그림 기호의 라이선스와 스냅숏이 들어 있다", () => {
   for (const font of ["noto-sans-kr", "black-han-sans", "ibm-plex-mono"]) expect(text(`licenses/${font}.txt`)).toContain("SIL Open Font License");
+  const lucide = text("licenses/lucide-react.txt");
+  expect(lucide).toContain("ISC License");
+  expect(lucide).toContain("The MIT License (MIT)"); // Feather에서 온 기호
   const listed = readFileSync(new URL("../../../results/snapshot.sha256", import.meta.url), "utf8").trimEnd().split("\n");
   expect(names.filter((name) => name.startsWith("data/")).sort()).toEqual(
     ["data/build-info.json", ...listed.map((line) => `data/${line.slice(66)}`)].sort(),
@@ -66,4 +70,14 @@ it("빌드한 컴퓨터의 경로와 사용자 이름이 없다", () => {
   });
   expect(places.every((place) => place.length > 3)).toBe(true);
   expect(found).toEqual([]);
+});
+
+it("쓰는 그림 기호만 들어 있다", () => {
+  // 기호의 자료는 name, size, node의 차례다. 이름을 모두 찾아 표의 기호와 견준다
+  const pascal = (name: string) => name.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase());
+  const found = code.filter((name) => name.endsWith(".js")).flatMap((name) => [...text(name).matchAll(/name:[`"']([\w-]+)[`"'],size:24,node:/g)].map(([, icon]) => pascal(icon ?? "")));
+  const used = new Set(Object.values(ICONS).map((icon) => icon.displayName));
+  expect(used.size).toBeGreaterThan(25);
+  expect(found.sort()).toEqual([...used].sort());
+  console.log(`그림 기호 ${String(found.length)}개`);
 });
