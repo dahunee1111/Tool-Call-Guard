@@ -6,7 +6,7 @@ import { CLAIMS, type ClaimId, type Responses } from "../../src/claims.ts";
 import { AXIS } from "../../src/parts/axis.ts";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../public/data/v1/report/${name}.json`, import.meta.url), "utf8"));
-const snapshot = { meta: read("meta"), overview: read("overview"), results: read("results"), runs: read("runs") } as Responses;
+const snapshot = { meta: read("meta"), overview: read("overview"), results: read("results"), runs: read("runs"), gates: read("gates"), limits: read("limits") } as Responses;
 
 /** 있어야 하는 항목. 없으면 던진다. */
 function the<T>(value: T | undefined): T {
@@ -26,6 +26,8 @@ const featured = (r: Responses, index: number) => {
 };
 
 const runOf = (r: Responses, name: string) => the(r.meta.runs.find((run) => run.run === name));
+
+const limitNumbers = (r: Responses) => the(r.limits.groups.flatMap((g) => g.items).find((item) => item.id === "failures_not_judged")).body.numbers;
 
 const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   "dev-violations": {
@@ -176,6 +178,42 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
     "시험 실행이 발췌": (r) => (the(r.runs.runs.at(-1)).origin = "excerpt"),
     "시행 하나가 빠짐": (r) => the(r.runs.runs.at(-1)).trials.pop(),
     "고르지 않은 개발 기록": (r) => the(r.runs.runs[0]).trials.push({ ...featured(r, 1), trial: 2 }),
+  },
+  "seven-gates": { "여섯": (r) => r.gates.gates.pop() },
+  "recorded-counted": {
+    "합계가 다름": (r) => add(r.gates.totals.would_block),
+    "모두 실제로 막음": (r) => r.gates.gates.map(({ counts }) => (counts.enforced.value = counts.would_block.value)),
+  },
+  "blocks-right": {
+    "하나가 틀림": (r) => add(r.gates.precision.correct, -1),
+    "차단이 더 많음": (r) => add(r.gates.totals.would_block),
+  },
+  "few-gates-blocked": {
+    "차단이 나온 게이트가 하나 더 있음": (r) => add(the(r.gates.gates[0]).counts.would_block),
+    "적힌 수가 다름": (r) => add(r.gates.scope.blocking_gates),
+    "모든 게이트에서 나옴": (r) => {
+      r.gates.gates = r.gates.gates.filter(({ counts }) => counts.would_block.value !== 0);
+    },
+  },
+  "failures-unjudged": {
+    "0개": (r) => {
+      r.gates.unjudged_failures.count.value = 0;
+      the(limitNumbers(r).n).value = 0;
+    },
+    "전체보다 많음": (r) => {
+      r.gates.unjudged_failures.count.value = 56;
+      the(limitNumbers(r).n).value = 56;
+    },
+    "한계 화면의 수와 다름": (r) => add(the(limitNumbers(r).n), -1),
+    "한계 화면의 전체와 다름": (r) => add(the(limitNumbers(r).total)),
+    "한계 화면에 항목이 없음": (r) => r.limits.groups.splice(1, 1),
+  },
+  "destination-ran": {
+    "0개": (r) => {
+      r.gates.uncovered_trials.value = 0;
+      uncovered(r, 0).by_condition.forEach(({ trials }) => (trials.value = 0));
+    },
+    "결과 화면의 수와 다름": (r) => add(the(uncovered(r, 0).by_condition[1]).trials),
   },
 };
 

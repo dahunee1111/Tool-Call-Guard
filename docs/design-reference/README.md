@@ -141,7 +141,7 @@ Lucide(ISC 라이선스)의 그림 기호를 쓴다. 시안은 1.96.0의 SVG를 
 | 게이트 표의 대상: 수하물 변경, 항공편 변경, 취소, 예약 | `luggage`, `plane`, `undo-2`, `ticket` |
 | 게이트가 보지 않는 것 넷 | `hand`, `pen-line`, `list-x`, `shield-alert` |
 | 한계의 묶음: 실험, 게이트, 분류와 기록 | `flask-conical`, `shield-check`, `file-text` |
-| 한계의 항목 (응답의 `id`로 고른다) | `no_effect_on_test` `gauge`, `recovery_on_dev_only` `route`, `few_tasks` `list-checks`, `one_domain_one_model` `plane`, `builtin_agent_once` `bot`, `seven_sentences` `shield-check`, `undecided_calls` `circle-help`, `uncovered_violations` `shield-alert`, `failures_not_judged` `search-x`, `classified_after_results` `tags`, `recorded_not_live` `database`. 모르는 `id`는 `file-text` |
+| 한계의 항목 (응답의 `id`로 고른다) | `no_effect_on_test` `gauge`, `recovery_on_dev_only` `route`, `few_tasks` `list-checks`, `one_domain_one_model` `plane`, `builtin_agent_once` `bot`, `seven_sentences` `shield-check`, `undecided_calls` `circle-help`, `uncovered_violations` `shield-alert`, `failures_not_judged` `search-x`, `classified_after_results` `tags`, `translated_by_ai` `languages`, `recorded_not_live` `database`. 모르는 `id`는 `file-text` |
 | 운영: 승인 대기, 최근 판정, 승인자 이름, 승인, 거절, 남은 시간 | `inbox`, `history`, `user-pen`, `check`, `x`, `timer` |
 | 안내 상자: 불러오지 못함, 서버에 닿지 못함, 그리지 못함, 없는 시행, 없는 주소, 운영 키, 공개 사이트에 없음 | `cloud-off`, `server-off`, `triangle-alert`, `file-question`, `compass`, `key-round`, `lock` |
 | "다시 시도", "새로 고침" 단추 | `rotate-ccw` |
@@ -238,7 +238,7 @@ Lucide(ISC 라이선스)의 그림 기호를 쓴다. 시안은 1.96.0의 SVG를 
 - 표는 열을 줄인다. 게이트의 표는 정책 줄, 대상, 검사, 막대를 숨기고 게이트 ID가 "막는 경우" 아래로 내려간다. 운영의 표는 대상과 게이트를 숨기고 대상이 호출 아래로 내려간다. 측정 정보의 표는 기호를 숨긴다.
 - 그래프는 "그래프" 절의 휴대폰 규칙을 따른다.
 - 실행 기록은 고르는 칸이 위, 시행이 아래다. 고른 기록 목록이 가로로 밀어 보는 줄이 된다.
-- 도구 이름과 게이트 ID는 밑줄 뒤에서만 줄을 바꾼다.
+- 도구 이름과 게이트 ID는 밑줄 뒤에서만 줄을 바꾼다. 옮긴 글 안의 고정폭 식별자는 낱말처럼 통째로 다음 줄로 넘기고, 한 줄보다 긴 것만 끊는다.
 - 운영 화면은 데스크톱에서 쓰는 화면이다. 휴대폰 배치는 390px에서 깨지지 않는 것만 확인했다.
 
 **동작 그림**
@@ -489,7 +489,7 @@ API 명세(`docs/design-site.md` 6절)가 아래를 모두 주는지 대조할 �
 - 승인 필요인데 판정 불가인 게이트가 없으면 (승인을 받도록 정해 둔 도구인 경우) 판정 칸과 도장에 "승인 필요"라고 쓴다. 시연 설정에서는 나오지 않는다.
 - 시연 순서(결정 12 보충)의 다섯 호출이 끝나면 처리 칸은 차례로 "도구가 실행했습니다", "실행하지 않았습니다. 이유와 고치는 법을 돌려줬습니다", "승인 뒤 도구가 실행했습니다", "거절해 실행하지 않았습니다", "모르는 도구라서 전달하지 않았습니다"가 된다. 상태 파일의 표가 이 모양이다.
 
-## 구현하며 정한 것 (PR 9-12)
+## 구현하며 정한 것 (PR 9-13)
 
 다듬은 안에서도 그대로다. 글은 합니다체로 바꾼다.
 
@@ -511,6 +511,10 @@ API 명세(`docs/design-site.md` 6절)가 아래를 모두 주는지 대조할 �
 | 자른 자리에서 짝이 깨진 꾸밈 기호 | 그 글의 끝에서 닫힌 것으로 본다. 기호도 글자 수에 넣는다 (PR 12) |
 | 고른 기록의 그림 기호 | 응답에 없어서 이름으로 고른다. 모르는 이름이면 기호 없이 글만 보인다 (PR 12) |
 | 기록만 하는 실행의 "차단 (기록만)" 딱지 | 빨간 점선. 막지 않은 것은 점선이다 (PR 12) |
+| 그림 기호의 이름 | 이 문서의 `circle-help`, `triangle-alert`, `shield-alert`, `file-question`은 lucide-react 1.96.0에서 `circle-question-mark`, `triangle-exclamation-point`, `shield-exclamation-point`, `file-question-mark`의 다른 이름이고 그림은 같다. 코드는 뒤의 이름으로 가져온다 (PR 13) |
+| 게이트의 판정 카드 구역과 한계의 묶음의 여백 | 위아래 56px. 시안의 HTML은 48px과 52px이다. "토큰" 절의 규칙을 따랐다 (PR 13) |
+| 게이트의 표가 놓인 틀 | 표의 최소 폭(920px)보다 화면이 좁으면 틀 안에서 옆으로 민다. 틀은 키보드 초점을 받는다 (PR 13) |
+| 한계의 마지막 항목 | 아래에도 선이 있다. 시안대로다 (PR 13) |
 
 ## 앞선 기록
 

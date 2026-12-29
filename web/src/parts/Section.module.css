@@ -22,6 +22,10 @@
   gap: 26px;
 }
 
+.tight {
+  gap: 20px;
+}
+
 .section h2 {
   margin: 0;
   font-family: var(--font-title);

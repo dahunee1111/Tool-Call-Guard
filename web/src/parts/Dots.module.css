@@ -1,9 +1,13 @@
-/* 한 줄에 25칸까지 */
+/* 한 줄에 25칸까지. wide는 32칸까지 */
 .dots {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
   max-width: 350px;
+}
+
+.wide {
+  max-width: 448px;
 }
 
 .dots > span {

@@ -1,6 +1,6 @@
 # 웹
 
-측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 개요, 결과, 실행 기록 화면을 그렸다. 나머지 셋은 자리만 있다 (PR 13-14).
+측정 결과와 실행 기록을 보여 주는 화면이다. 모양과 문구는 `docs/design-reference/`, 설계는 `docs/design-site.md`를 따른다. 운영 화면은 자리만 있다 (PR 14). 나머지 다섯은 그렸다.
 
 Node.js의 버전은 `.node-version`에 있다. 스냅숏과 가드 서버에는 저장소의 파이썬 환경(`uv sync`)이 필요하다. 명령은 모두 `web/`에서 한다.
 
@@ -71,6 +71,8 @@ npm run types
 ## 그림 기호
 
 [Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고, 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
+
+응답에 없는 기호를 도구 이름이나 `id`로 고르는 표는 `src/parts/pickIcon.ts`에 있다. 응답에 새 이름이 생기면 여기에 더한다.
 
 ## 화면에 글을 더할 때
 

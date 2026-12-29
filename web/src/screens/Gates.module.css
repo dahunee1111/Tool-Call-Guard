@@ -1,0 +1,73 @@
+.verdicts,
+.unseen {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verdicts {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.verdicts > li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.verdicts b {
+  font-size: var(--text-18);
+}
+
+.verdicts p,
+.unseen p {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-16);
+  line-height: 1.7;
+}
+
+.unseen {
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 20px 32px;
+  align-items: start;
+}
+
+.unseen > li {
+  display: flex;
+  gap: 14px;
+}
+
+.unseen > li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.unseen h3 {
+  margin: 0;
+  font-size: var(--text-17);
+  font-weight: 700;
+}
+
+.numbers {
+  max-width: 46em;
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-17);
+  line-height: 1.8;
+}

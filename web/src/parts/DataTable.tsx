@@ -6,7 +6,7 @@ import type { IconName } from "./icons.ts";
 /** 표: 먹색 머리행, 가로줄, 강조할 행은 노랑. 그래프 판 안에 넣고, 이름은 판의 제목이다. */
 export function DataTable({ labelledBy, head, children }: { labelledBy: string; head: ReactNode[]; children: ReactNode }) {
   return (
-    <table className={styles.table} aria-labelledby={labelledBy}>
+    <table className={`${styles.table ?? ""} ${styles.numbers ?? ""}`} aria-labelledby={labelledBy}>
       <thead>
         <tr>
           {head.map((name, i) => (

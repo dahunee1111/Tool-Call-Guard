@@ -24,12 +24,12 @@
   border-bottom: 0;
 }
 
-.table:not(.facts) :is(td, th + th) {
+.numbers :is(td, th + th) {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.table:not(.facts) tbody th {
+.numbers tbody th {
   white-space: nowrap;
 }
 

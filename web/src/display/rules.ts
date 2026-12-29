@@ -1,5 +1,5 @@
 /** 응답의 값을 화면의 글자로 바꾸는 규칙 (docs/design-site.md "화면에서 계산하는 것"). 이 밖의 계산은 화면에서 하지 않는다. */
-import type { Call, Fact, Num, RunTrials, StepDecision, Text, TextNum } from "../api/types.ts";
+import type { Call, Fact, GatesOut, Num, RunTrials, StepDecision, Text, TextNum } from "../api/types.ts";
 import { argumentLine, argumentSummary, clip, indentJson, reservationId } from "./messages.ts";
 import { outcomeName, stampOf, trialOption, verdictOf } from "./steps.ts";
 import { plainOf } from "./translated.ts";
@@ -55,16 +55,19 @@ function sentence({ text, numbers }: Text): string {
   return filled;
 }
 
-/** 하나면 "78줄", 이어지면 "143-147줄", 떨어지면 "110줄, 117줄". */
-export function policyLines(lines: readonly number[]): string {
+/** 이어진 줄을 묶는다: 하나면 "78", 이어지면 "143-147", 떨어지면 "110"과 "117". */
+function lineRanges(lines: readonly number[]): string[] {
   const runs: [number, number][] = [];
   for (const line of lines) {
     const last = runs.at(-1);
     if (last?.[1] === line - 1) last[1] = line;
     else runs.push([line, line]);
   }
-  return runs.map(([from, to]) => (from === to ? `${String(from)}줄` : `${String(from)}-${String(to)}줄`)).join(", ");
+  return runs.map(([from, to]) => (from === to ? String(from) : `${String(from)}-${String(to)}`));
 }
+
+/** 하나면 "78줄", 이어지면 "143-147줄", 떨어지면 "110줄, 117줄". */
+export const policyLines = (lines: readonly number[]) => lineRanges(lines).map((range) => `${range}줄`).join(", ");
 
 const KST_AHEAD = 9 * 60 * 60 * 1000;
 
@@ -122,6 +125,10 @@ export const RULES = {
   resultJson: indentJson,
   reservationId: (result: string) => reservationId(result) ?? "",
   policyLines,
+  /** 게이트 표의 "정책 줄" 칸. 머리행이 "줄"을 말하므로 번호만 쓴다: 110, 117 */
+  policyNumbers: (policy: { line: number }[]) => lineRanges(policy.map(({ line }) => line)).join(", "),
+  /** 차단이 한 번도 나오지 않은 게이트의 수. 응답의 한 자리가 아니라 게이트의 수에서 차단이 나온 게이트의 수를 뺀다. */
+  gatesWithoutBlocks: ({ gates, scope }: GatesOut) => numeric((blocking) => whole(gates.length - blocking))(scope.blocking_gates),
   stamp: (decision: StepDecision) => stampOf(decision).text,
   outcome: outcomeName,
   /** 기록만 한 실행의 차단 */

@@ -4,9 +4,9 @@
  */
 import {
   ArrowRight, Ban, Bot, ChartColumn, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
-  CornerDownLeft, Cpu, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hash, Languages, List, ListChecks, Lock,
-  MessageSquare, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
-  SquarePen, Target, Ticket, TriangleExclamationPoint, User, Wrench, type LucideIcon,
+  CornerDownLeft, Cpu, Database, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, Languages, List, ListChecks, ListX, Lock,
+  Luggage, MessageSquare, PenLine, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
+  SquarePen, Tags, Target, Ticket, TriangleExclamationPoint, Undo2, User, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS = {
@@ -65,6 +65,23 @@ export const ICONS = {
   unfolded: ChevronDown,
   passed: CircleCheck,
   failed: CircleX,
+
+  // 게이트. 판정 카드는 passed, blocked, undecided를 쓴다
+  blocksRight: CircleCheck,
+  baggageChange: Luggage,
+  flightChange: Plane,
+  cancellation: Undo2,
+  booking: Ticket,
+  wrongRefusal: Hand,
+  wrongArgument: PenLine,
+  omission: ListX,
+
+  // 한계
+  experiment: FlaskConical,
+  document: FileText,
+  fewTasks: ListChecks,
+  classified: Tags,
+  stored: Database,
 
   // 안내 상자와 그 단추
   notLoaded: CloudOff,
