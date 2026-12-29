@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import styles from "./Action.module.css";
 import { Icon } from "./Icon.tsx";
-import type { IconName } from "./icons.ts";
+import type { Drawable } from "./icons.ts";
 
 /** 글자 링크: 밑줄 친 굵은 글자와 끝의 화살표. 색과 글자 크기는 놓인 자리를 따른다. */
 export function ArrowLink({ to, small = false, onClick, children }: { to: string; small?: boolean; onClick?: () => void; children: ReactNode }) {
@@ -16,9 +16,9 @@ export function ArrowLink({ to, small = false, onClick, children }: { to: string
 
 interface ButtonProps {
   /** 글 앞의 기호. */
-  before?: IconName;
+  before?: Drawable;
   /** 글 끝의 기호. */
-  after?: IconName;
+  after?: Drawable;
   children: ReactNode;
 }
 
@@ -43,9 +43,24 @@ export function OutsideButton({ href, children }: { href: string; children: Reac
   );
 }
 
-export function Button({ onClick, before, after, children }: ButtonProps & { onClick: () => void }) {
+interface PressProps extends ButtonProps {
+  /** 없으면 양식을 보내는 단추다. */
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+  plain?: boolean;
+  disabled?: boolean;
+  /** 무엇을 누르는 것인지 알리는 요소들의 id. */
+  describedBy?: string;
+}
+
+export function Button({ onClick, plain = false, disabled = false, describedBy, before, after, children }: PressProps) {
   return (
-    <button type="button" className={styles.button} onClick={onClick}>
+    <button
+      type={onClick ? "button" : "submit"}
+      className={[styles.button, plain && styles.plain].filter(Boolean).join(" ")}
+      disabled={disabled}
+      aria-describedby={describedBy}
+      onClick={onClick}
+    >
       {before && <Icon of={before} size={18} />}
       {children}
       {after && <Icon of={after} size={18} />}
