@@ -51,11 +51,18 @@ export async function expectNoSideScroll(page: Page) {
   expect(over).toBe(0);
 }
 
-export const UNFINISHED = "이 화면의 내용은 아직 넣지 않았다.";
+/** 화면의 내용이 그려진 것을 아는 글. 앞의 둘은 맨 아래 구역의 제목이다. */
+const UNFINISHED = "이 화면의 내용은 아직 넣지 않았다.";
 export const SCREENS = [
-  { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사한다", data: "overview" },
-  { path: "/results", tab: "결과", title: "결과", data: "results" },
-  { path: "/runs", tab: "실행 기록", title: "실행 기록", data: "runs" },
-  { path: "/gates", tab: "게이트", title: "게이트", data: "gates" },
-  { path: "/limits", tab: "한계", title: "한계", data: "limits" },
+  { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사한다", data: "overview", drawn: "어떻게 쟀나" },
+  { path: "/results", tab: "결과", title: "결과", data: "results", drawn: "미리 적어 둔 예상" },
+  { path: "/runs", tab: "실행 기록", title: "실행 기록", data: "runs", drawn: UNFINISHED },
+  { path: "/gates", tab: "게이트", title: "게이트", data: "gates", drawn: UNFINISHED },
+  { path: "/limits", tab: "한계", title: "한계", data: "limits", drawn: UNFINISHED },
 ];
+
+/** 화면의 내용이 그려질 때까지 기다린다. */
+export async function expectDrawn(page: Page, tab: string) {
+  const text = SCREENS.find((screen) => screen.tab === tab)?.drawn ?? UNFINISHED;
+  await expect(page.locator("main").getByText(text, { exact: true })).toBeVisible();
+}

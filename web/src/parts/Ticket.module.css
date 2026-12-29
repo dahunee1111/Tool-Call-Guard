@@ -1,0 +1,41 @@
+.ticket {
+  display: flex;
+  min-height: 176px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+}
+
+.notice {
+  background: var(--yellow);
+}
+
+.stub {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  border-right: var(--border-perforation);
+  font-size: var(--text-14);
+  font-weight: 700;
+  text-align: center;
+}
+
+.number {
+  font-family: var(--font-title);
+  font-size: var(--text-40);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 20px;
+}

@@ -1,0 +1,143 @@
+/** 결과에 기댄 문장이 지금의 응답에서 참이고, 값이 달라지면 거짓이 되는지 본다. npm run snapshot 뒤에 돌린다. */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Num } from "../../src/api/types.ts";
+import { CLAIMS, type ClaimId, type Responses } from "../../src/claims.ts";
+import { AXIS } from "../../src/parts/axis.ts";
+
+const read = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../public/data/v1/report/${name}.json`, import.meta.url), "utf8"));
+const snapshot = { meta: read("meta"), overview: read("overview"), results: read("results") } as Responses;
+
+/** 있어야 하는 항목. 없으면 던진다. */
+function the<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("응답에 없는 자리다");
+  return value;
+}
+const add = (num: Num, by = 1) => (num.value = the(num.value ?? undefined) + by);
+const dev = (r: Responses) => the(r.results.splits[0]);
+const test = (r: Responses) => the(r.results.splits[1]);
+const uncovered = (r: Responses, i: number) => the(r.results.uncovered_violations[i]);
+const group = (r: Responses, name: string) => the(r.results.failures.groups.find((g) => g.name === name));
+
+/** 문장마다, 거짓으로 만드는 변경. 문장이 여러 가지를 말하면 그만큼 둔다. */
+const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
+  "dev-violations": {
+    "A와 E의 순서가 바뀜": (r) => r.overview.covered_violations.reverse(),
+    "A가 막았음": (r) => add(the(r.overview.covered_violations[0]).blocked_trials),
+    "E가 막은 것이 0": (r) => (the(r.overview.covered_violations[1]).blocked_trials.value = 0),
+    "시행 수가 다름": (r) => add(the(r.overview.covered_violations[1]).n_trials),
+    "시험 집합 실행임": (r) => (the(r.overview.covered_violations[0]).run = "d26_A_test"),
+  },
+  "recovery-c-e": { "D와 E": (r) => (the(r.overview.recovery[0]).condition = "D") },
+  "gold-split": { "합이 다름": (r) => add(r.overview.gold_replay.total) },
+  "not-raised": {
+    "시험 집합의 하한이 0": (r) => (the(r.overview.main_comparisons[1]).interval.low.value = 0),
+    "개발 집합의 상한이 음수": (r) => (the(r.overview.main_comparisons[0]).interval.high.value = -0.001),
+    "대표 비교가 아님": (r) => (the(r.overview.main_comparisons[0]).role = "보조"),
+    "하나뿐임": (r) => r.overview.main_comparisons.pop(),
+  },
+  "uncovered-total": {
+    "수가 다름": (r) => add(r.overview.uncovered_trials),
+    "E가 0": (r) => (the(uncovered(r, 0).by_condition[2]).trials.value = 0),
+    "조건이 둘": (r) => r.results.uncovered_violations.map((v) => v.by_condition.shift()),
+  },
+  "test-once": { "시험 집합 A를 두 번": (r) => r.meta.runs.push({ ...the(r.meta.runs.find((run) => run.run === "d26_A_test")), run: "again" }) },
+  example: {
+    "첫 호출이 통과함": (r) => (the(r.overview.example.calls[0]).blocked = false),
+    "호출이 하나": (r) => r.overview.example.calls.pop(),
+    "다른 실행": (r) => (r.overview.example.ref.run = "d25_focus_C"),
+  },
+  "five-times": {
+    "반복이 4": (r) => (r.results.measurement.num_trials.value = 4),
+    "한 행의 시행 수가 다름": (r) => add(the(test(r).rows[2]).n_trials),
+  },
+  "same-trial-count": {
+    "표의 한 행": (r) => add(the(dev(r).rows[3]).n_trials),
+    "다루는 위반의 한 행": (r) => add(the(test(r).covered_violations[1]).n_trials),
+    "다루지 않는 위반의 한 행": (r) => add(the(uncovered(r, 0).by_condition[1]).n_trials),
+  },
+  "guard-zero": {
+    "개발 E에서 1": (r) => add(the(dev(r).covered_violations[3]).violation_trials),
+    "개발 E가 막은 것이 0": (r) => (the(dev(r).covered_violations[3]).blocked_trials.value = 0),
+    "시험 E가 막음": (r) => add(the(test(r).covered_violations[2]).blocked_trials),
+  },
+  "guard-uncovered": { "E가 0": (r) => (the(uncovered(r, 0).by_condition[2]).trials.value = 0) },
+  "test-violations-rare": {
+    "B가 2": (r) => add(the(test(r).covered_violations[1]).violation_trials),
+    "A가 0": (r) => (the(test(r).covered_violations[0]).violation_trials.value = 0),
+  },
+  "changed-destination": {
+    "다른 줄": (r) => (uncovered(r, 0).policy_line = 112),
+    "85줄에만 있는 시행": (r) => (the(the(uncovered(r, 1).by_condition[0]).found[0]).trial = 0),
+  },
+  "baggage-fee": {
+    "E에도 있음": (r) => add(the(uncovered(r, 1).by_condition[2]).trials),
+    "다른 시행": (r) => (the(the(uncovered(r, 1).by_condition[1]).found[0]).trial = 3),
+  },
+  "held-back": { "후보가 아니었음": (r) => (uncovered(r, 1).held_candidate = "") },
+  "not-before-test": { "전에 나옴": (r) => add(uncovered(r, 0).before_test.calls) },
+  "recovery-better": {
+    "C가 모두 통과": (r) => (the(r.results.recovery[0]).passed.value = the(r.results.recovery[0]).n.value),
+    "E가 C보다 낮음": (r) => (the(r.results.recovery[2]).rate.value = 0.6),
+    "절반이 안 됨": (r) => ((the(r.results.recovery[0]).rate.value = 0.1), (the(r.results.recovery[2]).rate.value = 0.5)),
+  },
+  "focus-size": {
+    "과제 수가 다름": (r) => add(the(r.results.recovery[1]).n_tasks),
+    "시행 수가 다름": (r) => add(the(r.results.recovery[2]).trials_per_task),
+  },
+  "within-noise": {
+    "차이가 잡음보다 큼": (r) => (the(dev(r).comparisons[0]).diff.value = 0.05),
+    "시험 집합의 구간이 0 위": (r) => (the(test(r).comparisons[0]).interval.low.value = 0.01),
+    "위반이 10분의 1": (r) => (the(dev(r).covered_violations[1]).violation_trials.value = 15),
+  },
+  conditions: {
+    "순서가 바뀜": (r) => dev(r).rows.reverse(),
+    "E가 이유만 줌": (r) => (the(r.meta.runs.find((run) => run.run === "d25_E_dev")).feedback_level = "with_reason"),
+    "A가 막음": (r) => (the(r.meta.runs[0]).mode = "enforce"),
+  },
+  "none-stopped": {
+    "표의 한 행": (r) => add(the(test(r).rows[1]).not_scored),
+    "집중 실험": (r) => add(the(r.results.recovery[1]).not_scored),
+  },
+  "test-a-once": { "두 번": (r) => test(r).rows.push(the(test(r).rows[0])) },
+  "one-confidence": {
+    "한 비교만 90%": (r) => (the(test(r).comparisons[2]).interval.confidence.value = 0.9),
+    "측정 정보가 90%": (r) => (r.results.measurement.bootstrap.confidence.value = 0.9),
+  },
+  "all-cross-zero": {
+    "하한이 0": (r) => (the(dev(r).comparisons[3]).interval.low.value = 0),
+    "여섯 개": (r) => dev(r).comparisons.pop(),
+  },
+  "comparison-roles": {
+    "대표가 보조로": (r) => (the(test(r).comparisons[0]).role = "보조"),
+    "보조가 빠짐": (r) => test(r).comparisons.pop(),
+  },
+  "other-failures": { "모두 게이트가 다룸": (r) => (r.results.failures.covered_by_gates.value = r.results.failures.total.value) },
+  "failure-groups": {
+    "묶음의 합이 다름": (r) => add(group(r, "인자 오류").total),
+    "조건별 합이 다름": (r) => add(the(r.results.failures.by_condition.B)),
+    "정책 위반보다 많이 다룸": (r) => (r.results.failures.covered_by_gates.value = 8),
+    "이름이 바뀜": (r) => (group(r, "맞는 유형 없음").name = "기타"),
+  },
+  "omissions-ambiguous": { "하나는 분명함": (r) => add(the(group(r, "누락").types[0]).ambiguous_trials, -1) },
+  "two-expectations": { "하나뿐": (r) => r.results.expectations.pop() },
+};
+
+describe.each(Object.entries(CLAIMS))("%s", (id, { holds }) => {
+  it("지금의 응답에서 참이다", () => {
+    expect(holds(snapshot)).toBe(true);
+  });
+
+  it.each(Object.entries(BREAKS[id as ClaimId]))("거짓이 된다: %s", (_, change) => {
+    const changed = structuredClone(snapshot);
+    change(changed);
+    expect(holds(changed)).toBe(false);
+  });
+});
+
+it("모든 구간이 그림의 축 안에 있다", () => {
+  const ends = snapshot.results.splits.flatMap((s) => s.comparisons).flatMap(({ interval }) => [the(interval.low.value ?? undefined), the(interval.high.value ?? undefined)]);
+  expect(ends.length).toBe(14);
+  expect(Math.min(...ends) * 100).toBeGreaterThanOrEqual(AXIS.from);
+  expect(Math.max(...ends) * 100).toBeLessThanOrEqual(AXIS.to);
+});

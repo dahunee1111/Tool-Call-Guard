@@ -1,0 +1,73 @@
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 44px max(var(--page-side), calc((100% - var(--page-width)) / 2)) 48px;
+  background: var(--ink);
+  color: var(--white);
+  line-height: normal;
+}
+
+.band :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.band p {
+  margin: 0;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 28px 48px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.value {
+  color: var(--yellow);
+  font-family: var(--font-title);
+  font-size: var(--text-60);
+  line-height: 1.1;
+}
+
+.title {
+  font-size: var(--text-18);
+  font-weight: 700;
+}
+
+.note {
+  color: var(--band-note);
+  font-size: var(--text-15);
+  line-height: 1.6;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: baseline;
+  padding-top: 20px;
+  border-top: 1px solid var(--body);
+  color: var(--band-body);
+  font-size: var(--text-16);
+  line-height: 1.7;
+}
+
+.foot p {
+  flex: 1 1 520px;
+}
+
+.foot b {
+  color: var(--white);
+}
+
+.foot a {
+  padding: 12px 0;
+  color: var(--yellow);
+  font-weight: 700;
+}

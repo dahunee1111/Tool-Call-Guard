@@ -1,0 +1,142 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  line-height: normal;
+}
+
+.buttons a {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 26px;
+  border-radius: var(--radius-button);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-17);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.buttons a + a {
+  border: var(--border);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.example h2 {
+  font-family: inherit;
+  font-size: var(--text-16);
+  font-weight: 700;
+  line-height: normal;
+}
+
+.example p {
+  margin: 0;
+}
+
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 20px;
+}
+
+.tickets p {
+  font-size: var(--text-16);
+  line-height: 1.6;
+}
+
+.tickets code {
+  font-family: var(--font-mono);
+  font-size: var(--text-16);
+  font-weight: 600;
+}
+
+.lines {
+  color: var(--body);
+}
+
+.lines > span {
+  display: block;
+}
+
+.stamp {
+  align-self: flex-end;
+  margin-top: auto;
+}
+
+.tickets .gate {
+  margin-top: auto;
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: normal;
+}
+
+.gate code {
+  font-size: var(--text-14);
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: baseline;
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.6;
+}
+
+.about a {
+  padding: 12px 0;
+  font-weight: 700;
+}
+
+.points,
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 24px 48px;
+}
+
+.points {
+  padding-top: 8px;
+}
+
+.steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 32px 40px;
+}
+
+.item,
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step {
+  gap: 10px;
+}
+
+.item h3,
+.step h3 {
+  margin: 0;
+  font-size: var(--text-18);
+  font-weight: 700;
+}
+
+.item p,
+.step p,
+.spend {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-16);
+  line-height: 1.7;
+}

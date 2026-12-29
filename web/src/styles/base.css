@@ -21,3 +21,13 @@ a:hover {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+
+/* 낭독기만 읽는 글 */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

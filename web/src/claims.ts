@@ -1,0 +1,281 @@
+/**
+ * 결과에 기댄 문장. 화면에 글로 적은 문장 가운데 응답이 달라지면 거짓이 되는 것이다 (docs/design-site.md "결과에 기댄 문장").
+ * 화면은 이름만 쓴다 (<Claim id>). 함수는 테스트가 부른다. places는 그 문장이 화면에 나오는 모양이고, □는 응답에서 온 글자의 자리다.
+ */
+import type { MetaOut, Num, OverviewOut, ResultsOut } from "./api/types.ts";
+
+export interface Responses {
+  meta: MetaOut;
+  overview: OverviewOut;
+  results: ResultsOut;
+}
+interface ClaimEntry {
+  screen: "overview" | "results";
+  places: string[];
+  holds: (responses: Responses) => boolean;
+}
+
+const n = ({ value }: Num): number => {
+  if (value === null) throw new Error("값이 없다");
+  return value;
+};
+const same = (values: unknown[]) => new Set(values).size === 1;
+const list = (values: unknown[]) => values.join(" ");
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+const split = ({ results }: Responses, name: "dev" | "test") => {
+  const found = results.splits.find((s) => s.split === name);
+  if (found === undefined) throw new Error(`${name} 집합이 없다`);
+  return found;
+};
+/** 조건이 condition인 단 하나의 행. 없거나 여럿이면 던진다. */
+function only<T extends { condition: string }>(rows: T[], condition: string): T {
+  const [found, ...more] = rows.filter((row) => row.condition === condition);
+  if (found === undefined || more.length > 0) throw new Error(`조건 ${condition}이 하나가 아니다`);
+  return found;
+}
+const crossesZero = ({ interval }: { interval: { low: Num; high: Num } }) => n(interval.low) < 0 && n(interval.high) > 0;
+const comparisons = (r: Responses) => r.results.splits.flatMap((s) => s.comparisons);
+const violation = ({ results }: Responses, line: number) => {
+  const found = results.uncovered_violations.find((v) => v.policy_line === line);
+  if (found === undefined) throw new Error(`정책 ${String(line)}줄 항목이 없다`);
+  return found;
+};
+/** 찾은 호출이 나온 시행. 같은 시행은 한 번만 센다. */
+const trialsOf = (found: { run: string; task: string; trial: number }[]) => new Set(found.map((c) => `${c.run} ${c.task} ${String(c.trial)}`));
+const isMain = (c: { compare: string; baseline: string; role: string }) => c.compare === "E" && c.baseline === "A" && c.role === "대표";
+
+export const CLAIMS = {
+  // ---------------------------------------------------------------- 개요
+  "dev-violations": {
+    screen: "overview",
+    places: ["개발 집합 □시행. 기록만 할 때 □개, 막을 때 □개."],
+    holds: ({ overview, meta }) => {
+      const rows = overview.covered_violations;
+      const [a, e] = rows;
+      if (a === undefined || e === undefined) return false;
+      const dev = rows.every((row) => meta.runs.find((run) => run.run === row.run)?.split === "dev");
+      return list(rows.map((r) => r.condition)) === "A E" && dev && n(a.blocked_trials) === 0 && n(e.blocked_trials) >= 1 && same(rows.map((r) => n(r.n_trials)));
+    },
+  },
+  "recovery-c-e": {
+    screen: "overview",
+    places: ["이유와 고치는 법을 줄 때. 막기만 하면 □ / □."],
+    holds: ({ overview }) => list(overview.recovery.map((r) => r.condition)) === "C E",
+  },
+  "gold-split": {
+    screen: "overview",
+    places: ["개발 □개, 시험 □개의 정답 쓰기 호출."],
+    holds: ({ overview: { gold_replay: g } }) => n(g.dev_total) + n(g.test_total) === n(g.total),
+  },
+  "not-raised": {
+    screen: "overview",
+    places: ["최종 통과율은 올리지 못했다. 개발 집합 □%p (□~□), 시험 집합 □%p (□~□)로 두 구간 모두 0을 포함한다."],
+    holds: ({ overview: { main_comparisons: main } }) => list(main.map((c) => c.split)) === "dev test" && main.every((c) => isMain(c) && crossesZero(c)),
+  },
+  "uncovered-total": {
+    screen: "overview",
+    places: ["게이트가 다루지 않는 위반은 가드를 켠 조건에서도 실행됐다. 시험 집합의 세 조건을 합쳐 □개 시행이다."],
+    holds: ({ overview, results }) => {
+      const rows = results.uncovered_violations.flatMap((v) => v.by_condition);
+      const guarded = rows.filter((r) => r.condition === "E").some((r) => n(r.trials) >= 1);
+      return guarded && new Set(rows.map((r) => r.condition)).size === 3 && trialsOf(rows.flatMap((r) => r.found)).size === n(overview.uncovered_trials);
+    },
+  },
+  "test-once": {
+    screen: "overview",
+    places: ["시험 과제는 한 번만 열었다", "시험 □과제는 마지막에 한 번 돌렸다."],
+    holds: ({ meta }) => {
+      const conditions = meta.runs.filter((run) => run.split === "test").map((run) => run.condition);
+      return conditions.length > 0 && new Set(conditions).size === conditions.length;
+    },
+  },
+  example: {
+    screen: "overview",
+    places: ["집중 실험 조건 E, 과제 □의 한 시행이다."],
+    holds: ({ overview: { example }, meta }) => {
+      const run = meta.runs.find((r) => r.run === example.ref.run);
+      return list(example.calls.map((c) => c.blocked)) === "true false" && run?.split === "focus" && run.condition === "E";
+    },
+  },
+
+  // ---------------------------------------------------------------- 결과
+  "five-times": {
+    screen: "results",
+    places: [
+      "가드를 켠 조건과 끈 조건을 같은 과제에서 다섯 번씩 돌려 비교했다.",
+      "5번 모두 통과",
+      "5번 모두 통과",
+      "5번 모두 통과는 다섯 시행을 전부 통과한 과제의 비율이다.",
+    ],
+    holds: ({ results }) =>
+      n(results.measurement.num_trials) === 5 && results.splits.every((s) => s.rows.every((row) => n(row.n_trials) === 5 * n(s.n_tasks))),
+  },
+  "same-trial-count": {
+    screen: "results",
+    places: Array<string>(5).fill("조건마다 □시행"),
+    holds: ({ results }) =>
+      [...results.splits.flatMap((s) => [s.rows, s.covered_violations]), ...results.uncovered_violations.map((v) => v.by_condition)].every((rows) =>
+        same(rows.map((row) => n(row.n_trials))),
+      ),
+  },
+  "guard-zero": {
+    screen: "results",
+    places: ["막아서 실행되지 않음", "막을 호출이 없었음"],
+    holds: (r) => {
+      const [dev, test] = [only(split(r, "dev").covered_violations, "E"), only(split(r, "test").covered_violations, "E")];
+      return n(dev.violation_trials) === 0 && n(test.violation_trials) === 0 && n(dev.blocked_trials) >= 1 && n(test.blocked_trials) === 0;
+    },
+  },
+  "guard-uncovered": {
+    screen: "results",
+    places: ["게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행된다.", ", 가드를 켰지만 실행됨"],
+    holds: (r) => n(only(violation(r, 111).by_condition, "E").trials) >= 1,
+  },
+  "test-violations-rare": {
+    screen: "results",
+    places: ["시험 집합에는 게이트가 다루는 위반이 드물었다. □개와 □개는 구별할 수 없다."],
+    holds: (r) => {
+      const rows = split(r, "test").covered_violations;
+      return rows.length === 3 && rows.every((row) => n(row.violation_trials) <= 1) && n(only(rows, "A").violation_trials) === 1 && n(only(rows, "E").violation_trials) === 0;
+    },
+  },
+  "changed-destination": {
+    screen: "results",
+    places: ["예약의 목적지를 바꾼 항공편 변경이다 (정책 □)."],
+    holds: ({ results: { uncovered_violations: all } }) =>
+      all[0]?.policy_line === 111 &&
+      all[0].by_condition.every(
+        (row) => n(row.trials) === trialsOf(all.flatMap((v) => v.by_condition.filter((c) => c.condition === row.condition).flatMap((c) => c.found))).size,
+      ),
+  },
+  "baggage-fee": {
+    screen: "results",
+    places: ["이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐다 (정책 □)."],
+    holds: (r) => {
+      const [rows, others] = [violation(r, 85).by_condition, violation(r, 111).by_condition];
+      const destination = trialsOf(others.flatMap((c) => c.found));
+      const inside = [...trialsOf(rows.flatMap((c) => c.found))].every((trial) => destination.has(trial));
+      return list(rows.map((c) => `${c.condition}${String(n(c.trials))}`)) === "A1 B1 E0" && inside;
+    },
+  },
+  "held-back": {
+    screen: "results",
+    places: ["둘 다 게이트 후보였다가 보류한 규칙이다."],
+    holds: ({ results: { uncovered_violations: all } }) => all.length === 2 && all.every((v) => v.held_candidate !== ""),
+  },
+  "not-before-test": {
+    screen: "results",
+    places: ["□ 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았다."],
+    holds: (r) => n(violation(r, 111).before_test.calls) === 0,
+  },
+  "recovery-better": {
+    screen: "results",
+    places: ["막기만 하면 에이전트가 길을 잃는 일이 있다. 이유와 고치는 법을 함께 돌려주면 대부분 고쳐서 과제를 끝냈다."],
+    holds: ({ results: { recovery } }) => {
+      const [c, e] = [only(recovery, "C"), only(recovery, "E")];
+      return n(c.passed) < n(c.n) && n(e.rate) > n(c.rate) && n(e.rate) > 0.5;
+    },
+  },
+  "focus-size": {
+    screen: "results",
+    places: ["과제 □개를 □번씩"],
+    holds: ({ results: { recovery } }) => same(recovery.map((r) => n(r.n_tasks))) && same(recovery.map((r) => n(r.trials_per_task))),
+  },
+  "within-noise": {
+    screen: "results",
+    places: ["통과율은 달라지지 않았다", "가드를 켜도 꺼도 잡음 범위 안이었다. 위반 자체가 드물어서 통과율로는 차이가 드러나지 않는다."],
+    holds: (r) => {
+      const dev = split(r, "dev").comparisons;
+      const [noise, main] = [dev.find((c) => c.role === "잡음 바닥"), dev.find(isMain)];
+      if (noise === undefined || main === undefined) return false;
+      const inside = n(noise.interval.low) <= n(main.diff) && n(main.diff) <= n(noise.interval.high);
+      const mains = comparisons(r).filter(isMain);
+      const rare = r.results.splits.every((s) => s.covered_violations.every((v) => n(v.violation_trials) * 10 < n(v.n_trials)));
+      return inside && mains.length === 2 && mains.every(crossesZero) && rare;
+    },
+  },
+  conditions: {
+    screen: "results",
+    places: ["게이트가 기록만 한다", "같은 조건을 다시 돌려 잡음의 크기를 본다", "정책 문구를 프롬프트에 덧붙인다", "막고, 이유와 고치는 법을 준다"],
+    holds: (r) => {
+      const modes = split(r, "dev").rows.map((row) => {
+        const run = r.meta.runs.find((m) => m.run === row.run);
+        return `${row.condition}:${run?.mode ?? "없음"}:${run?.feedback_level ?? "-"}`;
+      });
+      return list(modes) === "A:record:- A:record:- B:record:- E:enforce:with_hint";
+    },
+  },
+  "none-stopped": {
+    screen: "results",
+    places: ["중간에 멈춘 시행은 모든 조건에서 □개다."],
+    holds: ({ results }) => {
+      const rows = [...results.splits.flatMap((s) => s.rows), ...results.recovery];
+      return rows.length === 10 && rows.every((row) => n(row.not_scored) === 0);
+    },
+  },
+  "test-a-once": {
+    screen: "results",
+    places: ["시험 집합에서는 A를 한 번만 돌렸다."],
+    holds: (r) => split(r, "test").rows.filter((row) => row.condition === "A").length === 1,
+  },
+  "one-confidence": {
+    screen: "results",
+    places: ["□ 구간"],
+    holds: (r) => same([...comparisons(r).map((c) => n(c.interval.confidence)), n(r.results.measurement.bootstrap.confidence)]),
+  },
+  "all-cross-zero": {
+    screen: "results",
+    places: ["일곱 구간 모두 선을 지난다."],
+    holds: (r) => comparisons(r).length === 7 && comparisons(r).every(crossesZero),
+  },
+  "comparison-roles": {
+    screen: "results",
+    places: ["E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기다."],
+    holds: (r) =>
+      comparisons(r).every((c) => {
+        const names = [c.compare, c.baseline];
+        return c.role === (names.includes("B") ? "보조" : names.includes("A2") ? "잡음 바닥" : isMain(c) ? "대표" : "모르는 비교");
+      }) && r.results.splits.every((s) => s.comparisons.filter((c) => c.role === "보조").length === 2),
+  },
+  "other-failures": {
+    screen: "results",
+    places: ["나머지는 호출을 막아서는 고칠 수 없는 실패이거나 게이트가 다루지 않는 위반이다."],
+    holds: ({ results: { failures: f } }) => n(f.covered_by_gates) < n(f.total),
+  },
+  "failure-groups": {
+    screen: "results",
+    places: [
+      "시험 집합의 실패 □개 (A □, B □, E □)",
+      "정책 위반 □개 가운데 게이트가 다루는 것은 □개다.",
+      "잘못된 거절은 정책이 허용하는 요청을 거절한 것이다.",
+      "맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우다.",
+    ],
+    holds: ({ results: { failures: f } }) => {
+      const total = new Map(f.groups.map((g) => [g.name, n(g.total)]));
+      const conditions = Object.entries(f.by_condition);
+      return (
+        ["정책 위반", "잘못된 거절", "누락", "맞는 유형 없음"].every((name) => total.has(name)) &&
+        n(f.covered_by_gates) <= (total.get("정책 위반") ?? 0) &&
+        list(conditions.map(([name]) => name).sort()) === "A B E" &&
+        sum([...total.values()]) === n(f.total) &&
+        sum(conditions.map(([, count]) => n(count))) === n(f.total)
+      );
+    },
+  },
+  "omissions-ambiguous": {
+    screen: "results",
+    places: ["누락은 해야 할 쓰기를 하지 않은 것이고, □개 모두 분류표에 애매로 적었다."],
+    holds: ({ results: { failures } }) => {
+      const group = failures.groups.find((g) => g.name === "누락");
+      return group !== undefined && sum(group.types.map((t) => n(t.ambiguous_trials))) === n(group.total);
+    },
+  },
+  "two-expectations": {
+    screen: "results",
+    places: ["예상 두 개"],
+    holds: ({ results }) => results.expectations.length === 2,
+  },
+} satisfies Record<string, ClaimEntry>;
+
+export type ClaimId = keyof typeof CLAIMS;

@@ -1,0 +1,75 @@
+.across,
+.down {
+  overflow-x: auto;
+}
+
+.down {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .across {
+    display: none;
+  }
+
+  .down {
+    display: block;
+  }
+}
+
+.plane {
+  position: relative;
+}
+
+.plane svg {
+  position: absolute;
+  inset: 0;
+}
+
+.plane polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.plane polygon {
+  fill: var(--ink);
+}
+
+.box {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  font-size: var(--text-16);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.guard {
+  background: var(--yellow);
+}
+
+.label {
+  position: absolute;
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.down .box {
+  line-height: 1.45;
+}
+
+.down .label {
+  line-height: 18px;
+  text-align: left;
+}

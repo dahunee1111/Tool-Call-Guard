@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ const SNAPSHOT: Build = { kind: "snapshot" };
 const LIVE: Build = { kind: "live", server: "http://localhost:8000" };
 const ok: Fetcher = () => Promise.resolve(new Response("{}"));
 const down: Fetcher = () => Promise.reject(new TypeError("Failed to fetch"));
+const silent: Fetcher = () => new Promise(() => undefined);
 
 function open(path: string, build: Build = SNAPSHOT, fetcher: Fetcher = ok) {
   const spy = vi.fn(fetcher);
@@ -28,10 +29,10 @@ afterEach(() => {
 
 it("운영 탭은 live 빌드에만 있다", () => {
   const five = ["개요", "결과", "실행 기록", "게이트", "한계"];
-  open("/");
+  open("/gates");
   expect(tabs()).toEqual(five);
   cleanup();
-  open("/", LIVE);
+  open("/gates", LIVE);
   expect(tabs()).toEqual([...five, "운영"]);
 });
 
@@ -43,8 +44,11 @@ it.each([
   ["/gates", "게이트", "게이트", "gates"],
   ["/limits", "한계", "한계", "limits"],
 ])("%s", async (path, title, name, data) => {
-  const fetcher = open(path);
-  await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");
+  // 개요와 결과의 내용은 실제 응답으로 브라우저 테스트가 본다. 여기서는 답하지 않는다
+  const drawn = path === "/" || path === "/results";
+  const fetcher = open(path, SNAPSHOT, drawn ? silent : ok);
+  if (drawn) await waitFor(() => { expect(fetcher).toHaveBeenCalled(); });
+  else await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
   expect(document.title).toBe(`${name} | Tool Call Guard`);
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe(name);

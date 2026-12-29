@@ -10,3 +10,12 @@ export type GatesOut = Schemas["GatesOut"];
 export type LimitsOut = Schemas["LimitsOut"];
 export type RunsOut = Schemas["RunsOut"];
 export type TrialOut = Schemas["TrialOut"];
+
+export type Num = Schemas["Num"];
+export type Fact = Schemas["Fact"];
+export type Text = Schemas["Text"];
+export type TextNum = Schemas["TextNum"];
+export type Comparison = Schemas["Comparison"];
+export type RecoveryRow = Schemas["RecoveryRow"];
+export type Split = Schemas["Split"];
+export type ExampleCall = Schemas["ExampleCall"];
