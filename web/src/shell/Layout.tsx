@@ -2,17 +2,9 @@ import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router";
 import type { Build } from "../build.ts";
 import styles from "./Layout.module.css";
+import { OPS_TAB, screenOf, TABS } from "./tabs.ts";
 
 const REPOSITORY = "https://github.com/dahunee1111/Tool-Call-Guard";
-
-const TABS = [
-  { to: "/", name: "개요" },
-  { to: "/results", name: "결과" },
-  { to: "/runs", name: "실행 기록" },
-  { to: "/gates", name: "게이트" },
-  { to: "/limits", name: "한계" },
-];
-const OPS_TAB = { to: "/ops", name: "운영" };
 
 export function Layout({ build }: { build: Build }) {
   const { pathname } = useLocation();
@@ -62,15 +54,15 @@ export function Layout({ build }: { build: Build }) {
   );
 }
 
-/** 화면이 바뀌면 화면 제목으로 초점을 옮긴다. 처음 열 때는 옮기지 않는다. 뒤로 가기의 스크롤은 브라우저에 맡긴다. */
+/** 화면이 바뀌면 화면 제목으로 초점을 옮긴다. 처음 열 때와 한 화면 안에서 시행만 바꿀 때는 옮기지 않는다. 뒤로 가기의 스크롤은 브라우저에 맡긴다. */
 function useFocusOnNewScreen(main: React.RefObject<HTMLElement | null>) {
-  const { pathname } = useLocation();
+  const screen = screenOf(useLocation().pathname);
   const type: string = useNavigationType();
-  const shown = useRef(pathname);
+  const shown = useRef(screen);
   useEffect(() => {
-    if (shown.current === pathname) return;
-    shown.current = pathname;
+    if (shown.current === screen) return;
+    shown.current = screen;
     if (type !== "POP") window.scrollTo(0, 0);
     main.current?.querySelector("h1")?.focus({ preventScroll: true });
-  }, [pathname, type, main]);
+  }, [screen, type, main]);
 }

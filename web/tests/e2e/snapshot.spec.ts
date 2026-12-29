@@ -102,6 +102,20 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
   await expectDrawn(page, "결과");
 });
 
+test("그리다가 예외가 나면 안내 상자를 보인다", async ({ page, watch }) => {
+  await page.route("**/report/results.json", (route) => route.fulfill({ json: {} }));
+  await page.goto("#/results");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("화면을 그리지 못했다");
+  await expect(h1(page)).toHaveText("결과");
+  await expectNoSideScroll(page);
+  await expectAccessible(page);
+  expect(watch.problems.length).toBeGreaterThan(0); // 예외가 콘솔에 남는다
+  watch.problems.length = 0;
+  await page.unroute("**/report/results.json");
+  await page.getByRole("button", { name: "새로 고침" }).click();
+  await expectDrawn(page, "결과");
+});
+
 for (const { path, title, notice, body } of [
   { path: "/nowhere", title: "없는 주소", notice: "없는 주소다", body: "주소가 바뀌었거나 잘못 들어왔다." },
   {
