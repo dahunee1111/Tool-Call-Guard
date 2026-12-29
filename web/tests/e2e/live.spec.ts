@@ -20,6 +20,8 @@ for (const { path, tab, title, data } of SCREENS) {
     expect((await answer).status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expectDrawn(page, tab);
+    await expect(page.getByRole("contentinfo")).toContainText("개발자 전다훈");
+    await expect(page.getByRole("contentinfo")).not.toContainText("커밋"); // snapshot 빌드에만 있다
   });
 }
 

@@ -153,6 +153,7 @@ function violationBar({ condition, name, trials, blocked }: ViolationBar): Bar {
           {bar.text}
           <span className={styles.ran}>
             <Icon of="ranAnyway" size={16} />
+            <span className="spoken">, </span>
           </span>
           <Claim id="guard-uncovered">가드를 켰지만 실행됨</Claim>
         </>

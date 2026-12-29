@@ -5,6 +5,7 @@ import { afterAll, afterEach, expect, it } from "vitest";
 import type { RunsOut, Step, TrialOut } from "../../src/api/types.ts";
 import { At } from "../../src/display/at.ts";
 import { show, type Input, type Rule } from "../../src/display/rules.ts";
+import { plainEndings } from "../support/tone.ts";
 import { TrialRecord } from "../../src/screens/TrialRecord.tsx";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(`public/data/v1/report/${name}.json`, "utf8"));
@@ -143,6 +144,7 @@ it.each(all)("$name", ({ run, i, summary }) => {
     const args = JSON.stringify(group.find((s) => s.call)?.call?.arguments);
     for (const value of (summaries[n] ?? "").split(/[\s,()$]+|\w+: /).filter(Boolean)) expect(args).toContain(value);
   });
+  expect(plainEndings(container.textContent)).toEqual([]); // 합니다체
   expect(container.textContent).not.toMatch(/undefined|\[object Object\]/);
   // 원문의 null(결과의 "status": null 등)은 응답의 글자다. 표시가 없는 글에는 없어야 한다
   container.querySelectorAll("[data-at]").forEach((e) => {

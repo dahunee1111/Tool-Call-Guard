@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, readBuild } from "./build.ts";
+import { contentSecurityPolicy, readBuild, readMade } from "./build.ts";
 
 describe("readBuild", () => {
   it("기본은 snapshot이다", () => {
@@ -37,4 +37,16 @@ it("CSP의 연결은 자기 출처와 설정한 서버뿐이다", () => {
   expect(connect({ kind: "live", server: "" })).toBe("connect-src 'self'");
   expect(connect({ kind: "live", server: "http://localhost:8000" })).toBe("connect-src 'self' http://localhost:8000");
   expect(contentSecurityPolicy({ kind: "snapshot" })).toMatch(/^default-src 'none'; /);
+});
+
+describe("readMade", () => {
+  const info = { commit: "35dd4e3f00000000000000000000000000000000", built_at: "2026-12-29T03:04:05Z" };
+
+  it("커밋과 시각만 꺼낸다", () => {
+    expect(readMade(JSON.stringify({ ...info, other: 1 }))).toEqual(info);
+  });
+
+  it.each([{ commit: "35dd4e3" }, { commit: undefined }, { built_at: "2026-12-29" }, { built_at: "2026-12-29T03:04:05+09:00" }])("모양이 다르면 실패한다: %j", (change) => {
+    expect(() => readMade(JSON.stringify({ ...info, ...change }))).toThrow("build-info.json");
+  });
 });

@@ -92,3 +92,12 @@ it("자리는 값과 포인터를 함께 준다", () => {
   expect(() => root.get("rows").find("셋", () => false)).toThrow("셋");
   expect(() => root.get("gone")).toThrow("/gone");
 });
+
+it("구간의 양끝은 % 없이 소수 첫째 자리까지다", () => {
+  expect([0.3833, 0.9987, 1, 0].map((value) => show("tenths", num(value, "ratio")))).toEqual(["38.3", "99.9", "100.0", "0.0"]);
+});
+
+it("빌드의 커밋은 앞 7자이고, 날짜는 한국 시간이다", () => {
+  expect(show("commit", "35dd4e3f00000000000000000000000000000000")).toBe("35dd4e3");
+  expect(["2026-12-29T14:59:59Z", "2026-12-29T15:00:00Z", "2026-12-31T15:00:00Z"].map((at) => show("koreanDate", at))).toEqual(["2026-12-29", "2026-12-30", "2027-01-01"]);
+});

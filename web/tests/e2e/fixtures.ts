@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { plainEndings } from "../support/tone.ts";
 import { test as base, expect, type Page } from "@playwright/test";
 
 export { expect };
@@ -40,7 +41,20 @@ export const test = base.extend<{ watch: Watch }>({
   ],
 });
 
+/** 화면의 문장은 합니다체다. 보이는 글과 낭독기가 읽는 글에서 "다"로 끝나는 문장은 모두 "니다"로 끝난다. */
+export async function expectPolite(page: Page) {
+  const texts = await page.locator("body").evaluate((body) => [
+    (body as HTMLElement).innerText,
+    ...[...body.querySelectorAll("[aria-label], [title], [alt]")].flatMap((e) => ["aria-label", "title", "alt"].map((name) => e.getAttribute(name) ?? "")),
+    document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+  ]);
+  expect(texts.join("\n").length).toBeGreaterThan(50);
+  expect(texts.flatMap(plainEndings)).toEqual([]);
+}
+
+/** 접근성과 말투. 모든 화면과 상태에서 부른다. */
 export async function expectAccessible(page: Page) {
+  await expectPolite(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
 }
