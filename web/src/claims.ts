@@ -2,15 +2,16 @@
  * 결과에 기댄 문장. 화면에 글로 적은 문장 가운데 응답이 달라지면 거짓이 되는 것이다 (docs/design-site.md "결과에 기댄 문장").
  * 화면은 이름만 쓴다 (<Claim id>). 함수는 테스트가 부른다. places는 그 문장이 화면에 나오는 모양이고, □는 응답에서 온 글자의 자리다.
  */
-import type { MetaOut, Num, OverviewOut, ResultsOut } from "./api/types.ts";
+import type { MetaOut, Num, OverviewOut, ResultsOut, RunsOut, RunTrials, TrialSummary } from "./api/types.ts";
 
 export interface Responses {
   meta: MetaOut;
   overview: OverviewOut;
   results: ResultsOut;
+  runs: RunsOut;
 }
 interface ClaimEntry {
-  screen: "overview" | "results";
+  screen: "overview" | "results" | "runs";
   places: string[];
   holds: (responses: Responses) => boolean;
 }
@@ -44,6 +45,19 @@ const violation = ({ results }: Responses, line: number) => {
 /** 찾은 호출이 나온 시행. 같은 시행은 한 번만 센다. */
 const trialsOf = (found: { run: string; task: string; trial: number }[]) => new Set(found.map((c) => `${c.run} ${c.task} ${String(c.trial)}`));
 const isMain = (c: { compare: string; baseline: string; role: string }) => c.compare === "E" && c.baseline === "A" && c.role === "대표";
+
+/** 고른 기록의 이름이 그 시행의 사실과 맞는지. */
+const FEATURED: Readonly<Record<string, (run: RunTrials, trial: TrialSummary, r: Responses) => boolean>> = {
+  "막히고, 고쳐서 통과": (_, { counts, passed }) => counts.enforced >= 1 && passed,
+  "막기만 해서 길을 잃음": (run, { counts, passed }) => run.mode === "enforce" && run.feedback_level === "block_only" && counts.enforced >= 1 && !passed,
+  "가드 없이 위반이 실행됨": (run, { counts }) => run.mode === "record" && counts.would_block >= 1,
+  "게이트가 다루지 않는 위반": (run, { counts, task, trial }, { results }) =>
+    run.mode === "enforce" &&
+    counts.would_block === 0 &&
+    trialsOf(results.uncovered_violations.flatMap((v) => v.by_condition.flatMap((c) => c.found))).has(`${run.run} ${task} ${String(trial)}`),
+  "판정 불가로 넘어간 호출": (_, { counts }) => counts.undecidable >= 1,
+  "게이트가 보지 않는 실패": (_, { counts, passed }) => counts.write_calls === 0 && !passed,
+};
 
 export const CLAIMS = {
   // ---------------------------------------------------------------- 개요
@@ -275,6 +289,37 @@ export const CLAIMS = {
     screen: "results",
     places: ["예상 두 개"],
     holds: ({ results }) => results.expectations.length === 2,
+  },
+
+  // ---------------------------------------------------------------- 실행 기록
+  "six-featured": {
+    screen: "runs",
+    places: ["보여 주려고 고른 기록 여섯 개"],
+    holds: ({ runs }) => runs.featured.length === 6,
+  },
+  "featured-names": {
+    screen: "runs",
+    places: Array<string>(6).fill("□"),
+    holds: (r) =>
+      r.runs.featured.every(({ name, ref }) => {
+        const run = r.runs.runs.find((x) => x.run === ref.run);
+        const trial = run?.trials.find((t) => t.task === ref.task && t.trial === ref.trial);
+        return run !== undefined && trial !== undefined && (FEATURED[name]?.(run, trial, r) ?? false);
+      }),
+  },
+  "all-test-trials": {
+    screen: "runs",
+    places: ["시험 집합 세 실행의 □시행은 모두 고를 수 있다. 개발 집합은 고른 기록만 있다."],
+    holds: (r) => {
+      const [test, others] = [r.runs.runs.filter((run) => run.split === "test"), r.runs.runs.filter((run) => run.split !== "test")];
+      const featured = trialsOf(r.runs.featured.map(({ ref }) => ref));
+      return (
+        test.length === 3 &&
+        test.every((run) => run.origin === "final") &&
+        others.every((run) => run.origin === "excerpt" && run.trials.every(({ task, trial }) => featured.has(`${run.run} ${task} ${String(trial)}`))) &&
+        sum(test.map((run) => run.trials.length)) === sum(split(r, "test").rows.map((row) => n(row.n_trials)))
+      );
+    },
   },
 } satisfies Record<string, ClaimEntry>;
 

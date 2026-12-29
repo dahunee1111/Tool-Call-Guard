@@ -1,4 +1,6 @@
 import type { At } from "../display/at.ts";
+import type { StepDecision } from "../api/types.ts";
+import { stampOf } from "../display/steps.ts";
 import { Shown } from "../display/Shown.tsx";
 import styles from "./Stamp.module.css";
 
@@ -7,6 +9,25 @@ export function CallStamp({ blocked }: { blocked: At<boolean> }) {
   return (
     <span className={`${styles.stamp ?? ""} ${blocked.value ? (styles.red ?? "") : ""}`}>
       <Shown at={blocked} as="blocked" />
+    </span>
+  );
+}
+
+/** 게이트가 판정한 호출의 도장. 기록만 한 차단과 판정 불가는 점선이다. */
+export function DecisionStamp({ decision }: { decision: At<StepDecision> }) {
+  const { alarm, dashed } = stampOf(decision.value);
+  const look = [styles.stamp, styles.small, alarm && styles.red, dashed && styles.dashed].filter(Boolean).join(" ");
+  return (
+    <span className={look}>
+      <Shown at={decision} as="stamp" />
+    </span>
+  );
+}
+
+export function PassedStamp({ passed }: { passed: At<boolean> }) {
+  return (
+    <span className={styles.stamp}>
+      <Shown at={passed} as="passed" />
     </span>
   );
 }

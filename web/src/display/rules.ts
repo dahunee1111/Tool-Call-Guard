@@ -1,8 +1,11 @@
 /** 응답의 값을 화면의 글자로 바꾸는 규칙 (docs/design-site.md "화면에서 계산하는 것"). 이 밖의 계산은 화면에서 하지 않는다. */
-import type { Fact, Num, Text, TextNum } from "../api/types.ts";
+import type { Call, Fact, Num, RunTrials, StepDecision, Text, TextNum } from "../api/types.ts";
+import { argumentLine, argumentSummary, clip, indentJson, reservationId } from "./messages.ts";
+import { outcomeName, stampOf, trialOption, verdictOf } from "./steps.ts";
 
 const NONE = "해당 없음";
 const SETTINGS: Readonly<Record<string, string>> = { disabled: "추론 끔", substring: "문자열 일치", percentile: "백분위" };
+const SPLITS = { dev: "개발 집합", focus: "집중 실험", test: "시험 집합" };
 
 const grouped = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const cents = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -82,6 +85,33 @@ export const RULES = {
   held: (held: boolean) => (held ? "맞음" : "틀림"),
   /** 도장: 호출의 판정 */
   blocked: (blocked: boolean) => (blocked ? "차단" : "통과"),
+
+  // 실행 기록. 규칙은 messages.ts와 steps.ts에 있다
+  /** 35.7초 */
+  seconds: (value: number) => `${value.toFixed(1)}초`,
+  /** [17] */
+  messageNumber: (index: number) => `[${String(index)}]`,
+  split: (split: RunTrials["split"]) => SPLITS[split],
+  taskName: (task: string) => `과제 ${task}`,
+  trialOption,
+  /** 시험 집합 실행들의 시행 목록의 길이를 더한 수. 응답의 한 자리가 아니라 목록을 센다. */
+  testTrials: (runs: RunTrials[]) => grouped(runs.reduce((n, run) => n + (run.split === "test" ? run.trials.length : 0), 0)),
+  /** 시행의 도장 */
+  passed: (passed: boolean) => (passed ? "과제 통과" : "과제 실패"),
+  verdict: verdictOf,
+  /** 긴 글의 앞부분 */
+  clipped: (text: string) => clip(text) ?? text,
+  argumentLine,
+  argumentLineClipped: (call: Call) => clip(argumentLine(call)) ?? argumentLine(call),
+  argumentSummary,
+  argumentJson: (call: Call) => JSON.stringify(call.arguments, null, 2),
+  resultJson: indentJson,
+  reservationId: (result: string) => reservationId(result) ?? "",
+  policyLines,
+  stamp: (decision: StepDecision) => stampOf(decision).text,
+  outcome: outcomeName,
+  /** 기록만 한 실행의 차단 */
+  outcomeRecorded: (outcome: string) => (outcome === "block" ? "차단 (기록만)" : outcomeName(outcome)),
 };
 export type Rule = keyof typeof RULES;
 export type Input<R extends Rule> = Parameters<(typeof RULES)[R]>[0];

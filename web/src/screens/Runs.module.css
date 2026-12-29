@@ -1,0 +1,113 @@
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 48px;
+  align-items: flex-start;
+  padding: 40px max(var(--page-side), calc((100% - var(--page-width)) / 2)) 64px;
+  line-height: normal;
+}
+
+.picker {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.picker h2 {
+  margin: 0;
+  font-size: var(--text-16);
+  font-weight: 700;
+}
+
+.picker .second {
+  margin-top: 16px;
+}
+
+.picker p {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-15);
+  line-height: 1.6;
+}
+
+.featured {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  color: var(--body);
+  font-size: var(--text-15);
+  text-decoration: none;
+}
+
+.featured b {
+  color: var(--ink);
+  font-size: var(--text-17);
+}
+
+.featured a[aria-current] {
+  background: var(--yellow);
+}
+
+.select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-15);
+  font-weight: 700;
+}
+
+.select select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: var(--border);
+  border-radius: var(--radius-field);
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-16);
+}
+
+.record {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .featured {
+    flex-direction: row;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .featured li {
+    display: flex;
+    flex: none;
+    width: 272px;
+  }
+
+  .featured a {
+    box-sizing: border-box;
+    width: 100%;
+  }
+}

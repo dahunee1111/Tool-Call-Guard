@@ -40,12 +40,12 @@ it.each([
   ["/", "에이전트의 도구 호출을 실행 전에 검사한다", "개요", "overview"],
   ["/results", "결과", "결과", "results"],
   ["/runs", "실행 기록", "실행 기록", "runs"],
-  ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs/d26_A_test/trials/37/4"],
+  ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs"],
   ["/gates", "게이트", "게이트", "gates"],
   ["/limits", "한계", "한계", "limits"],
 ])("%s", async (path, title, name, data) => {
   // 내용이 있는 화면은 실제 응답으로 브라우저 테스트가 본다. 여기서는 답하지 않는다
-  const drawn = path === "/" || path === "/results";
+  const drawn = path === "/" || path.startsWith("/r");
   const fetcher = open(path, SNAPSHOT, drawn ? silent : ok);
   if (drawn) await waitFor(() => { expect(fetcher).toHaveBeenCalled(); });
   else await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");

@@ -18,6 +18,11 @@ export class At<T> {
     return new At(value as Exclude<T[K], undefined>, path);
   }
 
+  /** 비어 있을 수 있는 자리. 비어 있으면 null이다. */
+  some(): At<NonNullable<T>> | null {
+    return this.value == null ? null : new At(this.value, this.path);
+  }
+
   items<U>(this: At<U[]>): At<U>[] {
     return this.value.map((item, i) => new At(item, `${this.path}/${String(i)}`));
   }

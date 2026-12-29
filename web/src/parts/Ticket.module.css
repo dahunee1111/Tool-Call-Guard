@@ -6,6 +6,18 @@
   background: var(--white);
 }
 
+.low {
+  min-height: 150px;
+}
+
+.flat {
+  min-height: 120px;
+}
+
+.flat.notice {
+  min-height: 110px;
+}
+
 .notice {
   background: var(--yellow);
 }
