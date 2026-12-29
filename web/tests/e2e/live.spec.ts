@@ -45,7 +45,7 @@ test("운영 탭이 있고, 좁아도 화면이 넘치지 않는다", async ({ p
   await page.getByRole("navigation").getByRole("link", { name: "운영" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("운영");
   await expect(page.locator('[aria-current="page"]')).toHaveText("운영");
-  await expectDrawn(page, "운영");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("운영 키를 넣어 주세요");
   await expectAccessible(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoSideScroll(page);
