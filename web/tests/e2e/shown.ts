@@ -142,27 +142,32 @@ export async function expectNoLooseNumbers(page: Page, allowed: FixedText[]) {
   expect(allowed.filter((entry) => !used.has(entry))).toEqual([]);
 }
 
-/** 이름표가 응답에서 온 표와 그림마다: 한 행의 요소가 모두 응답의 같은 항목 아래에 있고, 행이 항목의 순서대로 빠짐없이 있다. 행의 수를 준다. */
-export async function expectRowsMatch(page: Page, response: unknown): Promise<number> {
+/** 표나 그림 하나의 행에 차례로 나와야 하는 값 (항목 아래의 자리). 이름표가 먼저다. */
+export type Columns = (item: Record<string, unknown>) => string[];
+
+/**
+ * 이름표가 응답에서 온 표와 그림마다: 한 행의 요소가 모두 응답의 같은 항목 아래에 있고, 행이 항목의 순서대로 빠짐없이 있다.
+ * 열마다 정해진 값이 있다 (최종 통과율 열에 DB 통과율이 들어가면 실패한다). columns는 화면에 나오는 표의 차례다. 행의 수를 준다.
+ */
+export async function expectRowsMatch(page: Page, response: unknown, columns: Columns[]): Promise<number> {
   const tables = await page.locator("main table").evaluateAll((all) =>
     all.map((table) =>
       [...table.querySelectorAll("tbody tr")].map((row) => {
-        const pointers = (within: string) =>
-          [...row.querySelectorAll(within)].flatMap((cell) => [
-            ...[...cell.querySelectorAll("[data-at]")].map((e) => e.getAttribute("data-at") ?? ""),
-            ...[...cell.querySelectorAll("[data-draw-at]")].map((e) => e.getAttribute("data-draw-at") ?? ""),
-          ]);
-        return { name: pointers("th"), cells: pointers("td") };
+        const pointers = (within: string, attribute: string) =>
+          [...row.querySelectorAll(`${within} [${attribute}]`)].map((e) => e.getAttribute(attribute) ?? "");
+        return { name: pointers("th", "data-at"), cells: pointers("td", "data-at"), drawn: pointers("td", "data-draw-at") };
       }),
     ),
   );
   let rows = 0;
-  for (const table of tables) {
-    if (table.every(({ name }) => name.length === 0)) continue; // 이름이 고정 문구인 표다. 화면마다 따로 본다
-    const items = table.map(({ name, cells }) => {
+  const named = tables.filter((table) => table.some(({ name }) => name.length > 0)); // 이름이 고정 문구인 표는 화면마다 따로 본다
+  expect(named.length).toBe(columns.length);
+  for (const [i, table] of named.entries()) {
+    const items = table.map(({ name, cells, drawn }) => {
       const item = (name[0] ?? "").replace(/\/[^/]+$/, "");
-      expect(cells.length).toBeGreaterThan(0);
-      expect([...name, ...cells].filter((at) => !at.startsWith(`${item}/`))).toEqual([]);
+      expect(drawn.filter((at) => !at.startsWith(`${item}/`))).toEqual([]);
+      const expected = columns[i]?.(resolve(response, item) as Record<string, unknown>) ?? [];
+      expect([...name, ...cells]).toEqual(expected.map((column) => `${item}/${column}`));
       return item;
     });
     const list = (items[0] ?? "").replace(/\/[^/]+$/, "");

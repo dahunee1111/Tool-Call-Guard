@@ -26,7 +26,7 @@ let text = `### 빌드 크기 (snapshot)\n\n${rows.map((r) => `| ${r.join(" | ")
 const measured = new URL("../test-results/", import.meta.url);
 for (const name of existsSync(measured) ? readdirSync(measured).filter((file) => /^fonts-.*\.json$/.test(file)).sort() : []) {
   const { screen, width, files: count, bytes } = JSON.parse(readFileSync(new URL(name, measured), "utf8"));
-  text += `\n${screen}을(를) 처음 열 때 받는 글꼴 (폭 ${width}): ${count}개, ${bytes.toLocaleString("en-US")}바이트\n`;
+  text += `\n${screen} 화면을 처음 열 때 받는 글꼴 (폭 ${width}): ${count}개, ${bytes.toLocaleString("en-US")}바이트\n`;
 }
 console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);

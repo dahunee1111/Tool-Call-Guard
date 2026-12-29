@@ -5,7 +5,7 @@ import { show, type Input, type Rule } from "../../src/display/rules.ts";
 import { expect, expectAccessible, expectDrawn, expectNoSideScroll, test } from "./fixtures.ts";
 import {
   changed, claimsOf, drawingsOf, expectDrawings, expectNoLooseNumbers, expectRowsMatch, expectSameAsFiles, expectShown, isNumeric, marksOf,
-  resolve, snapshotOf, type FixedText,
+  resolve, snapshotOf, type Columns, type FixedText,
 } from "./shown.ts";
 
 interface ScreenCheck {
@@ -16,6 +16,8 @@ interface ScreenCheck {
   fixed: FixedText[];
   /** 이름표가 응답에서 온 행의 수. 응답에서 센다. */
   rows: (response: unknown) => number;
+  /** 그 표와 그림마다 행에 나오는 값의 차례. */
+  columns: Columns[];
   /** 그려진 막대, 선, 점의 수. 값이 0인 막대는 숫자판이라 세지 않는다. */
   drawings: (response: unknown) => number;
   /** 막대의 길이가 100%인 값. */
@@ -31,6 +33,11 @@ function expectedTexts(marks: { at: string; as: Rule }[], response: unknown): st
   return marks.map(({ at, as }) => show(as, resolve(response, at) as Input<Rule>));
 }
 
+const PASS_RATES: Columns = () => ["label", "final", "db", "pass_hat_5"];
+const COMPARISON: Columns = ({ baseline }) => ["compare_label", baseline === "A" ? "baseline" : "baseline_label", "diff", "interval/low", "interval/high"];
+/** "18 / 19"와 낭독기용 "19개 가운데 18개". */
+const FRACTION: Columns = () => ["label", "passed", "n", "n", "passed"];
+
 const CHECKS: ScreenCheck[] = [
   {
     tab: "개요",
@@ -43,6 +50,7 @@ const CHECKS: ScreenCheck[] = [
       { text: "0을 포함한다", why: "차이가 없다는 뜻의 0. 참인지는 not-raised가 본다" },
     ],
     rows: () => 0,
+    columns: [],
     drawings: () => 0,
     fullOf: () => () => 1,
     keep: /^$/,
@@ -62,6 +70,17 @@ const CHECKS: ScreenCheck[] = [
       const inSplits = r.splits.flatMap((s) => [s.rows, s.comparisons, s.covered_violations]);
       return [...inSplits, r.recovery, r.uncovered_violations[0]?.by_condition ?? [], r.failures.groups].reduce((n, list) => n + list.length, 0);
     },
+    columns: [
+      () => ["label", "violation_trials"],
+      () => ["label", "violation_trials"],
+      () => ["label", "trials"],
+      FRACTION,
+      PASS_RATES,
+      PASS_RATES,
+      COMPARISON,
+      COMPARISON,
+      () => ["name", "total"],
+    ],
     drawings: (response) => {
       const r = response as ResultsOut;
       const covered = r.splits.flatMap((s) => s.covered_violations.map((row) => row.violation_trials));
@@ -80,7 +99,7 @@ const CHECKS: ScreenCheck[] = [
   },
 ];
 
-for (const { tab, path, data, headings, fixed, rows, drawings: count, fullOf, keep } of CHECKS) {
+for (const { tab, path, data, headings, fixed, rows, columns, drawings: count, fullOf, keep } of CHECKS) {
   test(`${tab}: 표시가 붙은 글이 응답과 같고, 응답은 원본 파일과 같다`, async ({ page, viewport }) => {
     await page.goto(`#${path}`);
     await expectDrawn(page, tab);
@@ -101,7 +120,7 @@ for (const { tab, path, data, headings, fixed, rows, drawings: count, fullOf, ke
     await page.goto(`#${path}`);
     await expectDrawn(page, tab);
     const response = snapshotOf(data);
-    expect(await expectRowsMatch(page, response)).toBe(rows(response));
+    expect(await expectRowsMatch(page, response, columns)).toBe(rows(response));
   });
 
   test(`${tab}: 그림의 길이와 자리가 값과 같다`, async ({ page }) => {
