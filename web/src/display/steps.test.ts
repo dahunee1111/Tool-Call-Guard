@@ -4,7 +4,7 @@ import { At } from "./at.ts";
 import { show } from "./rules.ts";
 import { itemsOf, outcomeName, stampOf, stateOf, trialOption, verdictOf, type WriteCall } from "./steps.ts";
 
-const gate = (outcome: string) => ({ gate_id: outcome, outcome, reason: null, hint: null, rule_refs: [], policy_lines: [], undecidable_reason: null, undecidable_reason_ko: null });
+const gate = (outcome: string) => ({ gate_id: outcome, outcome, reason: null, hint: null, reason_ko: null, hint_ko: null, rule_refs: [], policy_lines: [], undecidable_reason: null, undecidable_reason_ko: null });
 const decided = (change: Partial<StepDecision>, ...outcomes: string[]): StepDecision => ({ would_block: false, enforced: false, withheld: false, gates: outcomes.map(gate), ...change });
 const step = (kind: Step["kind"], id: string | null = null, more: Partial<Step> = {}): Step => ({ index: 0, message_index: 0, kind, call_id: id, ...more });
 const items = (...steps: Step[]) => itemsOf(new At(steps));

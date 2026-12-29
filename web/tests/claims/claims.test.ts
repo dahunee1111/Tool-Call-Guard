@@ -158,6 +158,8 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   },
   "omissions-ambiguous": { "하나는 분명함": (r) => add(the(group(r, "누락").types[0]).ambiguous_trials, -1) },
   "two-expectations": { "하나뿐": (r) => r.results.expectations.pop() },
+  "featured-translated": { "다섯": (r) => r.runs.featured.pop() },
+  "only-featured-translated": { "다섯": (r) => r.runs.featured.pop() },
   "six-featured": { "다섯": (r) => r.runs.featured.pop() },
   "featured-names": {
     "고쳐서 통과한 시행이 실패": (r) => (featured(r, 0).passed = false),

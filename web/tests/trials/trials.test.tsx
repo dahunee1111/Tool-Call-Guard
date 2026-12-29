@@ -2,10 +2,12 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterAll, afterEach, expect, it } from "vitest";
-import type { RunsOut, Step, TrialOut } from "../../src/api/types.ts";
+import type { GateOutcome, RunsOut, Step, TrialOut } from "../../src/api/types.ts";
+import { CLAIMS } from "../../src/claims.ts";
 import { At } from "../../src/display/at.ts";
 import { show, type Input, type Rule } from "../../src/display/rules.ts";
 import { plainEndings } from "../support/tone.ts";
+import { Translated } from "../../src/parts/Translated.tsx";
 import { TrialRecord } from "../../src/screens/TrialRecord.tsx";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(`public/data/v1/report/${name}.json`, "utf8"));
@@ -43,14 +45,32 @@ const VERDICTS = {
   wrongAndSilent: "과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았습니다.",
 };
 
+const noop = () => undefined;
+const record = (trial: TrialOut, i: number, korean: boolean, onKorean: (korean: boolean) => void = noop) => (
+  <TrialRecord trial={new At(trial, "/trial")} run={new At(runs.runs[i] as RunsOut["runs"][number], `/runs/runs/${String(i)}`)} korean={korean} onKorean={onKorean} />
+);
+const LANGUAGES = [["한국어", true], ["영어 원문", false]] as const;
+
+/** README 상태 10의 언어 줄. */
+const LANGUAGE_LINE = {
+  conversation: ["대화를 한국어로 옮겨 보여 줍니다. AI가 옮긴 글이고 원문은 영어입니다.", "대화를 영어 원문 그대로 보여 줍니다."],
+  gate_texts: ["게이트의 글을 한국어로 옮겨 보여 줍니다. AI가 옮긴 글이고 대화는 영어 원문 그대로입니다.", "모든 글을 영어 원문 그대로 보여 줍니다."],
+  none: Array<string>(2).fill("이 시행의 대화는 영어 원문 그대로입니다. 한국어로 옮긴 것은 고른 기록 여섯 개입니다."),
+};
+/** 옮긴 글을 꾸민 뒤에 남는 글자. 화면의 코드와 다른 방법으로 다시 만든다. */
+const decorated = (text: string) =>
+  text.split("\n").map((line) => (line.trimStart().startsWith("- ") ? line.replace("- ", "• ") : line)).join("\n").replaceAll("**", "").replaceAll("`", "");
+/** 줄이는 규칙(300자나 6줄을 넘으면 4줄, 200자 안쪽)을 따른 앞부분인지. */
+const isLong = (text: string) => Array.from(text).length > 300 || text.split("\n").length > 6;
+
 it("시행이 있다", () => {
   expect(all.length).toBeGreaterThan(2);
 });
 
-it.each(all)("$name", ({ run, i, summary }) => {
+it.each(all.flatMap((one) => LANGUAGES.map(([language, korean]) => ({ ...one, language, korean }))))("$name $language", ({ run, i, summary, korean }) => {
   const trial = read(`runs/${run.run}/trials/${summary.task}/${String(summary.trial)}`) as TrialOut;
   const document_ = { runs, trial };
-  const { container } = render(<TrialRecord trial={new At(trial, "/trial")} run={new At(run, `/runs/runs/${String(i)}`)} />);
+  const { container } = render(record(trial, i, korean));
   const { steps, folds, counts } = trial;
 
   // 기대하는 줄: 쓰기 호출은 그 호출의 첫 단계 자리에 탑승권 하나, 나머지는 메시지 번호가 붙은 줄 하나
@@ -103,11 +123,34 @@ it.each(all)("$name", ({ run, i, summary }) => {
   expect(steps.filter((s) => s.kind === "replan").length).toBe(counts.replans);
 
   // 게이트의 글: 보낸 것은 글자까지 같고, 보내지 않은 것은 흰 탑승권에만 있다
-  const sent = steps.filter((s) => s.kind === "block_message").map((s) => s.text);
+  const messages_ = steps.filter((s) => s.kind === "block_message");
+  const sent = messages_.map((s) => (korean ? decorated(s.text_ko ?? "") : s.text));
   expect(texts(container, '[data-part="sent"] [data-at]:not([data-as="policyLines"])')).toEqual(sent);
-  expect(texts(container, '[data-part="sent"] b').length).toBe(sent.reduce((n, t) => n + (t?.match(/Reason:|How to fix:/g)?.length ?? 0), 0));
+  const labels = korean ? /\*\*(이유|고치는 법)\*\*/g : /Reason:|How to fix:/g;
+  expect(texts(container, '[data-part="sent"] b').length).toBe(messages_.reduce((n, s) => n + ((korean ? s.text_ko : s.text)?.match(labels)?.length ?? 0), 0));
   const kept = trial.feedback_level === "with_hint" ? 0 : counts.would_block;
   expect(container.querySelectorAll('[data-part="kept"]').length).toBe(kept);
+  const blocking = kept === 0 ? [] : steps.flatMap((s) => (s.decision?.would_block ? s.decision.gates.filter((g) => g.outcome === "block") : []));
+  const keptTexts = (g: GateOutcome) => (korean ? [g.reason_ko, g.hint_ko].map((t) => t && decorated(t)) : [g.reason, g.hint]).filter((t) => t != null);
+  expect(texts(container, '[data-part="kept"] [data-at]:not([data-as="policyLines"])')).toEqual(blocking.flatMap(keptTexts));
+
+  // 어느 언어의 글인지 말하는 문장이 보이는 글과 같다
+  const feet = texts(container, '[data-part="sent"], [data-part="kept"]').join("");
+  const told = (words: string) => feet.split(words).length - 1;
+  expect([told("에이전트에게 돌려준 글을 한국어로 옮겼습니다."), told("에이전트에게 돌려준 글 그대로입니다.")]).toEqual(korean ? [sent.length, 0] : [0, sent.length]);
+  expect([told("판정 기록에만 남은 글을 한국어로 옮겼습니다."), told("판정 기록에만 남은 글입니다.")]).toEqual(korean ? [kept, 0] : [0, kept]);
+  expect(texts(container, '[data-part="language"] p')).toEqual([LANGUAGE_LINE[trial.translated][korean ? 0 : 1]]);
+  expect([...container.querySelectorAll("button[aria-pressed]")].map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual(
+    trial.translated === "none" ? [] : LANGUAGES.map(([name, value]) => [name, String(value === korean)]),
+  );
+
+  // 정하지 못한 이유는 고른 언어로만 쓴다
+  const unsure = steps.flatMap((s) => s.decision?.gates.filter((g) => g.undecidable_reason !== null) ?? []);
+  for (const g of unsure) {
+    const [shown, hidden] = korean ? [g.undecidable_reason_ko, g.undecidable_reason] : [g.undecidable_reason, g.undecidable_reason_ko];
+    expect(container.textContent).toContain(shown);
+    if (hidden) expect(container.textContent).not.toContain(hidden);
+  }
   count("게이트 안내", sent.length);
   count("게이트 기록", kept);
 
@@ -132,6 +175,21 @@ it.each(all)("$name", ({ run, i, summary }) => {
     const at = mark.getAttribute("data-at") ?? "";
     expect(mark.textContent, at).toBe(show(mark.getAttribute("data-as") as Rule, resolve(document_, at) as Input<Rule>));
   }
+  // 대화: 옮긴 글이 있으면 그것을 꾸며서, 없거나 원문을 골랐으면 원문을 한 글자도 바꾸지 않고 쓴다
+  const spoken = steps.filter((s) => s.kind === "user" || s.kind === "agent");
+  for (const step of spoken) {
+    const shownText = (korean ? step.text_ko : null) ?? step.text ?? "";
+    const isKorean = korean && step.text_ko != null;
+    const where = `/trial/steps/${String(steps.indexOf(step))}/${isKorean ? "text_ko" : "text"}`;
+    const mark = container.querySelector(`[data-part="line"] [data-at="${where}"]`);
+    expect(mark?.textContent, where).toBe(isKorean ? decorated(shownText) : shownText);
+    expect(mark?.closest("[lang]")?.getAttribute("lang") ?? "ko").toBe(isKorean ? "ko" : "en");
+    const toggle = mark?.closest('[data-part="line"]')?.querySelector("button");
+    expect(toggle?.textContent).toBe(isLong(shownText) ? "접기" : undefined);
+  }
+  if (korean) count(`translated ${trial.translated}`);
+  if (!korean) expect(container.querySelector('[data-at$="_ko"]')).toBeNull();
+
   const squeezed = (json: string) => json.replace(/("(?:[^"\\]|\\.)*")|\s+/g, "$1");
   expect(texts(container, '[data-as="argumentJson"]').map(squeezed)).toEqual(writes.map((group) => JSON.stringify(group.find((s) => s.call)?.call?.arguments)));
   for (const [n, raw] of container.querySelectorAll('[data-as="resultJson"]').entries()) {
@@ -153,6 +211,57 @@ it.each(all)("$name", ({ run, i, summary }) => {
   expect(container.textContent).not.toContain("null");
 });
 
+const trials = all.map((one) => ({ ...one, trial: read(`runs/${one.run.run}/trials/${one.summary.task}/${String(one.summary.trial)}`) as TrialOut }));
+
+it("대화를 옮긴 시행은 고른 기록 여섯 개다", () => {
+  const key = (run: string, task: string, trial: number) => `${run} ${task} ${String(trial)}`;
+  const translated = trials.filter(({ trial }) => trial.translated === "conversation").map(({ name }) => name);
+  expect(translated.sort()).toEqual(runs.featured.map(({ ref }) => key(ref.run, ref.task, ref.trial)).sort());
+  expect(translated.length).toBe(6);
+  expect([CLAIMS["featured-translated"].places, CLAIMS["only-featured-translated"].places]).toEqual([["고른 기록 여섯 개는 한국어로 옮겨 두었습니다."], ["한국어로 옮긴 것은 고른 기록 여섯 개입니다."]]);
+  // 옮긴 시행의 대화에는 옮기지 않은 메시지가 없다
+  for (const { trial } of trials) {
+    const said = trial.steps.filter((s) => s.kind === "user" || s.kind === "agent");
+    expect(said.filter((s) => s.text_ko != null).length).toBe(trial.translated === "conversation" ? said.length : 0);
+  }
+});
+
+it("게이트의 글만 옮긴 시행은 단추를 눌러도 대화가 바뀌지 않는다", () => {
+  for (const { trial, i } of trials.filter(({ trial }) => trial.translated === "gate_texts")) {
+    const [korean, english] = LANGUAGES.map(([, value]) => texts(render(record(trial, i, value)).container, '[data-part="line"]'));
+    expect(korean).toEqual(english);
+    cleanup();
+  }
+});
+
+it("단추를 누르면 고른 언어를 알린다", () => {
+  const { trial, i } = trials.find((one) => one.trial.translated === "conversation") as (typeof trials)[number];
+  const asked: boolean[] = [];
+  const { getByRole } = render(record(trial, i, true, (value) => asked.push(value)));
+  fireEvent.click(getByRole("button", { name: "영어 원문" }));
+  fireEvent.click(getByRole("button", { name: "한국어" }));
+  expect(asked).toEqual([false, true]);
+});
+
+it("옮긴 글마다 꾸밈 기호가 남지 않고, 굵게와 고정폭과 목록이 제자리에 있다", () => {
+  const seen = new Set<string>();
+  for (const { trial } of trials) {
+    const all_ = trial.steps.flatMap((s) => [s.text_ko, ...(s.decision?.gates ?? []).flatMap((g) => [g.reason_ko, g.hint_ko])]).filter((t) => t != null);
+    for (const text of all_.filter((t) => !seen.has(t))) {
+      seen.add(text);
+      const { container } = render(<Translated at={new At(text, "/x")} as="korean" />);
+      expect(container.textContent).toBe(decorated(text));
+      expect(container.textContent).not.toMatch(/\*\*|`|^\s*- /m);
+      expect(texts(container, "b").join("")).toBe([...text.matchAll(/\*\*(.+?)\*\*/gs)].map(([, bold]) => decorated(bold ?? "")).join(""));
+      expect(texts(container, "code")).toEqual([...text.matchAll(/`(.+?)`/g)].map(([, code]) => code));
+      expect(container.textContent.match(/^\s*\d+\. /gm)).toEqual(text.match(/^\s*\d+\. /gm));
+      cleanup();
+    }
+  }
+  count("서로 다른 옮긴 글", seen.size);
+  expect(seen.size).toBeGreaterThan(6);
+});
+
 it("인자의 숫자는 다시 써도 글자가 바뀌지 않는다", () => {
   for (const { run, summary } of all) {
     const text = readFileSync(`public/data/v1/report/runs/${run.run}/trials/${summary.task}/${String(summary.trial)}.json`, "utf8");
@@ -172,8 +281,7 @@ it("인자의 숫자는 다시 써도 글자가 바뀌지 않는다", () => {
 
 it("고른 기록 과제 20 시행 12에서 줄여 보이는 메시지는 시안과 같다", () => {
   const trial = read("runs/d25_focus_E/trials/20/12") as TrialOut;
-  const i = runs.runs.findIndex((r) => r.run === "d25_focus_E");
-  const { container } = render(<TrialRecord trial={new At(trial, "/trial")} run={new At(runs.runs[i] as RunsOut["runs"][number], `/runs/runs/${String(i)}`)} />);
+  const { container } = render(record(trial, runs.runs.findIndex((r) => r.run === "d25_focus_E"), false));
   const lines = [...container.querySelectorAll('[data-part="line"]')];
   expect(lines.length).toBe(11);
   const short = lines.filter((l) => l.querySelector("button"));

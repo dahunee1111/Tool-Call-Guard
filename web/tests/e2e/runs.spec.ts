@@ -54,7 +54,14 @@ for (const [run, task, trial] of STATES) {
     const caption = runs.featured.find(({ ref }) => ref.run === run && ref.task === task && ref.trial === trial)?.caption;
     if (caption !== undefined) await expect(record(page).getByText(caption, { exact: true })).toBeVisible();
     const fixed = Array.from({ length: document.trial.counts.write_calls }, (_, i) => ({ text: String(i + 1), fixed: "call", why: "쓰기 호출의 차례" }));
-    for (const shape of ["접은", "편"]) {
+    const english = record(page).getByRole("button", { name: "영어 원문" });
+    await expect(english).toHaveCount(document.trial.translated === "none" ? 0 : 1);
+    for (const shape of ["접은", "편", "영어 원문"]) {
+      if (shape === "영어 원문") {
+        if (document.trial.translated === "none") continue;
+        await english.click();
+        await expect(english).toHaveAttribute("aria-pressed", "true");
+      }
       if (shape === "편") {
         const closed = record(page).locator('button[aria-expanded="false"]');
         while ((await closed.count()) > 0) await closed.first().click();
@@ -143,12 +150,13 @@ test("구간, 긴 글, 원문을 펴고 접는다. 시행을 바꾸면 처음으
   await button.click();
 
   const line = record(page).locator('[data-part="line"]').filter({ has: page.getByText("[18]", { exact: true }) });
-  const short = await line.locator("[lang=en]").innerText();
+  const text = line.locator("[data-at$=text_ko]");
+  const short = await text.innerText();
   await line.getByRole("button", { name: "전체 보기" }).click();
   await expect(line.getByRole("button", { name: "접기" })).toHaveAttribute("aria-expanded", "true");
-  expect((await line.locator("[lang=en]").innerText()).length).toBeGreaterThan(short.length);
+  expect((await text.innerText()).length).toBeGreaterThan(short.length);
   await line.getByRole("button", { name: "접기" }).click();
-  expect(await line.locator("[lang=en]").innerText()).toBe(short);
+  expect(await text.innerText()).toBe(short);
 
   const ticket = record(page).locator('[data-part="write"]').last();
   await ticket.getByRole("button", { name: "인자와 결과 보기" }).click();
@@ -161,6 +169,48 @@ test("구간, 긴 글, 원문을 펴고 접는다. 시행을 바꾸면 처음으
   await picker(page).getByRole("link").first().click();
   await expectHead(page, { run: "d25_focus_E", task: "20", trial: 12 });
   await expect(record(page).locator('[aria-expanded="true"]')).toHaveCount(0);
+});
+
+test("언어: 처음은 한국어이고, 자판으로 바꾸고, 시행을 바꿔도 남고, 새로 고치면 돌아온다", async ({ page }) => {
+  await page.goto("#/runs");
+  await expectDrawn(page, "실행 기록");
+  const button = (name: string) => record(page).getByRole("button", { name, exact: true });
+  const chosen = () => record(page).locator('[data-part="language"] [aria-pressed="true"]');
+  const first = record(page).locator('[data-part="line"]').first();
+  const [hello] = trialOf("d25_focus_E", "20", 12).steps;
+  const stored = () => page.evaluate(async () => [localStorage.length, sessionStorage.length, document.cookie, (await indexedDB.databases()).length]);
+
+  await expect(chosen()).toHaveText("한국어");
+  await expect(first).toContainText(hello?.text_ko ?? "-");
+  const at = page.url();
+  await button("한국어").focus();
+  await page.keyboard.press("Tab");
+  await expect(button("영어 원문")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(chosen()).toHaveText("영어 원문");
+  await expect(button("영어 원문")).toBeFocused();
+  await expect(first).toContainText(hello?.text ?? "-");
+  await expect(first.locator('[lang="en"]')).toHaveCount(1);
+  expect(page.url()).toBe(at);
+
+  // 게이트의 글만 옮긴 시행, 옮긴 글이 없는 시행을 거쳐도 남는다
+  for (const { task, trial } of [{ task: "31", trial: 2 }, { task: "13", trial: 0 }, { task: "37", trial: 4 }]) {
+    await page.evaluate((hash) => {
+      window.location.hash = hash;
+    }, `#/runs/d26_A_test/${task}/${String(trial)}`);
+    await expectHead(page, { run: "d26_A_test", task, trial });
+    if (trialOf("d26_A_test", task, trial).translated !== "none") await expect(chosen()).toHaveText("영어 원문");
+    expect(new URL(page.url()).hash).toBe(`#/runs/d26_A_test/${task}/${String(trial)}`);
+  }
+  expect(await stored()).toEqual([0, 0, "", 0]);
+
+  await page.reload();
+  await expectDrawn(page, "실행 기록");
+  await expect(chosen()).toHaveText("한국어");
+  await button("영어 원문").click();
+  await button("한국어").focus();
+  await page.keyboard.press("Space");
+  await expect(chosen()).toHaveText("한국어");
 });
 
 for (const [name, path, where] of [
@@ -231,7 +281,17 @@ test("결과에 기댄 문장, 제목의 차례, 760px과 761px", async ({ page 
   await page.goto("#/runs");
   await expectDrawn(page, "실행 기록");
   const listed = Object.entries(CLAIMS).filter(([, claim]) => claim.screen === "runs").flatMap(([id, claim]) => claim.places.map((text) => `${id}: ${text}`));
-  expect(await claimsOf(page)).toEqual(await page.evaluate((texts) => texts.sort(), listed));
+  const sorted = (texts: string[]) => page.evaluate((all) => all.sort(), texts);
+  // 옮긴 글이 없는 시행에만 나오는 문장이 하나 있다
+  const only = listed.filter((text) => text.startsWith("only-featured-translated: "));
+  expect(only.length).toBe(1);
+  expect(await claimsOf(page)).toEqual(await sorted(listed.filter((text) => !only.includes(text))));
+  expect(trialOf("d26_B_test", "8", 0).translated).toBe("none");
+  await page.goto("#/runs/d26_B_test/8/0");
+  await expectHead(page, { run: "d26_B_test", task: "8", trial: 0 });
+  expect(await claimsOf(page)).toEqual(await sorted(listed));
+  await page.goto("#/runs");
+  await expectHead(page, { run: "d25_focus_E", task: "20", trial: 12 });
   await expect(page.locator("main :is(h1, h2, h3, h4)")).toHaveText(["실행 기록", "보여 주려고 고른 기록 여섯 개", "전체 기록에서 고르기", runs.featured[0]?.name ?? ""]);
   for (const width of [760, 761]) {
     await page.setViewportSize({ width, height: 900 });
