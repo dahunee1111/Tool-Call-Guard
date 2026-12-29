@@ -1,19 +1,24 @@
+/* 창이 아니라 그림이 놓인 칸의 폭을 본다. 창의 폭으로는 1120px이고, 스크롤 막대가 자리를 차지하면 그만큼 넓을 때다 */
+.diagram {
+  container-type: inline-size;
+}
+
 .across,
 .down {
   overflow-x: auto;
 }
 
-.down {
+.across {
   display: none;
 }
 
-@media (max-width: 760px) {
+@container (min-width: 1040px) {
   .across {
-    display: none;
+    display: block;
   }
 
   .down {
-    display: block;
+    display: none;
   }
 }
 
