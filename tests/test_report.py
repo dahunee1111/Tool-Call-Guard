@@ -537,7 +537,7 @@ def test_same_files_give_the_same_bytes(client):
 def test_response_sizes_are_unchanged(client, trials):
     """보고용 응답의 바이트 수. 응답의 모양이나 결과 파일을 일부러 바꾼 PR만 이 값을 고친다."""
     sizes = {n: len(client.get(f"/v1/report/{n}").content) for n in SCREENS}
-    assert sizes == {"meta": 1965, "overview": 8787, "results": 34860, "gates": 9043, "limits": 8193, "runs": 66610}
+    assert sizes == {"meta": 1965, "overview": 8787, "results": 34860, "gates": 9043, "limits": 8620, "runs": 66610}
     assert sum(len(client.get(TRIAL_PATH.format(run=r, task=t, trial=n)).content) for r, t, n in trials) == 5660569
 
 

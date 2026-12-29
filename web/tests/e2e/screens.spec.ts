@@ -353,7 +353,7 @@ function fill({ text, numbers }: LimitsOut["groups"][number]["items"][number]["t
   }, text);
 }
 
-test("한계: 묶음 셋과 항목 열둘이 응답의 차례대로 있고, 저마다 기호가 있다", async ({ page }) => {
+test("한계: 묶음 셋과 항목 열셋이 응답의 차례대로 있고, 저마다 기호가 있다", async ({ page }) => {
   await page.goto("#/limits");
   await expectDrawn(page, "한계");
   const { groups } = snapshotOf("limits") as LimitsOut;
@@ -367,14 +367,14 @@ test("한계: 묶음 셋과 항목 열둘이 응답의 차례대로 있고, 저�
   );
   expect(found.map(({ title }) => title)).toEqual(groups.map((group) => group.title));
   expect(found.map(({ items }) => items)).toEqual(groups.map((group) => group.items.map((item) => [fill(item.title), fill(item.body)])));
-  expect(found.flatMap(({ items }) => items).length).toBe(12);
+  expect(found.flatMap(({ items }) => items).length).toBe(13);
   expect(found.flatMap(({ items }) => items.flat()).filter((text) => /[{}]/.test(text ?? ""))).toEqual([]);
   // README "그림 기호" 표의 이름
   expect(found.map(({ icon }) => icon)).toEqual([["lucide-flask-conical"], ["lucide-shield-check"], ["lucide-file-text"]]);
   expect(found.map(({ icons }) => icons.map((names) => names.join().replace("lucide-", "")))).toEqual([
     ["gauge", "route", "list-checks", "plane", "bot"],
     ["shield-check", "circle-question-mark", "shield-exclamation-point", "search-x"],
-    ["tags", "languages", "database"],
+    ["tags", "languages", "database", "search"],
   ]);
 });
 

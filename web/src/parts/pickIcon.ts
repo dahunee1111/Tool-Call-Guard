@@ -25,6 +25,7 @@ const LIMITS: Readonly<Record<string, IconName>> = {
   classified_after_results: "classified",
   translated_by_ai: "language",
   recorded_not_live: "stored",
+  test_set_searchable: "searchable",
 };
 
 /** 한계 묶음의 기호. 모르는 제목이면 없다. */
