@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, expectDrawn, expectNoSideScroll, SCREENS, test } from "./fixtures.ts";
 
-const LOADING = "기록을 불러오는 중이다.";
+const LOADING = "기록을 불러오는 중입니다.";
 const DATA = "**/data/**";
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -93,8 +93,8 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
   watch.failedRequestsExpected = true;
   await page.route(DATA, (route) => route.abort());
   await page.goto("#/results");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("기록을 불러오지 못했다");
-  await expect(page.getByText("사이트의 파일을 받지 못했다. 연결을 확인하고 다시 시도한다.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("기록을 불러오지 못했습니다");
+  await expect(page.getByText("사이트의 파일을 받지 못했습니다. 연결을 확인하고 다시 시도해 주세요.")).toBeVisible();
   await expectNoSideScroll(page);
   await expectAccessible(page);
   await page.unroute(DATA);
@@ -105,7 +105,7 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
 test("그리다가 예외가 나면 안내 상자를 보인다", async ({ page, watch }) => {
   await page.route("**/report/results.json", (route) => route.fulfill({ json: {} }));
   await page.goto("#/results");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("화면을 그리지 못했다");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("화면을 그리지 못했습니다");
   await expect(h1(page)).toHaveText("결과");
   await expectNoSideScroll(page);
   await expectAccessible(page);
@@ -117,12 +117,12 @@ test("그리다가 예외가 나면 안내 상자를 보인다", async ({ page, 
 });
 
 for (const { path, title, notice, body } of [
-  { path: "/nowhere", title: "없는 주소", notice: "없는 주소다", body: "주소가 바뀌었거나 잘못 들어왔다." },
+  { path: "/nowhere", title: "없는 주소", notice: "없는 주소입니다", body: "주소가 바뀌었거나 잘못 들어왔습니다." },
   {
     path: "/ops",
     title: "운영",
-    notice: "이 화면은 공개 사이트에 없다",
-    body: "운영 화면은 docker compose로 띄운 가드 서버에 붙었을 때만 열린다. 여는 방법은 저장소의 README에 있다.",
+    notice: "이 화면은 공개 사이트에 없습니다",
+    body: "운영 화면은 docker compose로 띄운 가드 서버에 붙었을 때만 열립니다. 여는 방법은 저장소의 README에 있습니다.",
   },
 ]) {
   test(`${path}: 안내와 개요로 가기`, async ({ page }) => {

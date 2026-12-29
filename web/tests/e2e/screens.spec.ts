@@ -43,11 +43,11 @@ const CHECKS: ScreenCheck[] = [
     tab: "개요",
     path: "/",
     data: "overview",
-    headings: ["실제 실행 기록에서: 호출 한 장이 게이트를 지나는 과정", "어떻게 동작하나", "어떻게 쟀나"],
+    headings: ["실제 실행 기록에서: 호출 한 장이 게이트를 지나는 과정", "어떻게 동작하나요", "어떻게 쟀나요"],
     fixed: [
       ...["1", "2"].map((text) => ({ text, fixed: "call", why: "탑승권의 차례" })),
       ...["1", "2", "3", "4"].map((text) => ({ text, fixed: "plate", why: "번호판" })),
-      { text: "0을 포함한다", why: "차이가 없다는 뜻의 0. 참인지는 not-raised가 본다" },
+      { text: "0을 포함합니다", why: "차이가 없다는 뜻의 0. 참인지는 not-raised가 본다" },
     ],
     rows: () => 0,
     columns: [],
@@ -59,7 +59,7 @@ const CHECKS: ScreenCheck[] = [
     tab: "결과",
     path: "/results",
     data: "results",
-    headings: ["위반이 실행된 시행", "막힌 뒤에 과제를 끝냈나", "통과율은 달라지지 않았다", "실패한 시행은 무엇이었나", "미리 적어 둔 예상", "측정 정보"],
+    headings: ["위반이 실행된 시행", "막힌 뒤에 과제를 끝냈나요", "통과율은 달라지지 않았습니다", "실패한 시행은 무엇이었나요", "미리 적어 둔 예상", "측정 정보"],
     fixed: [
       { text: "5번 모두 통과", why: "지표의 이름. 참인지는 five-times가 본다" },
       { text: "sha256", why: "해시 방식의 이름" },

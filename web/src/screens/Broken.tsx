@@ -19,8 +19,8 @@ export function Broken() {
   return (
     <Screen name={tabName(pathname)}>
       <Plain>
-        <Notice title="화면을 그리지 못했다" action={reload}>
-          받은 기록이 이 화면이 아는 모양과 다르다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것이다.
+        <Notice title="화면을 그리지 못했습니다" action={reload}>
+          받은 기록이 이 화면이 아는 모양과 다릅니다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것입니다.
         </Notice>
       </Plain>
     </Screen>

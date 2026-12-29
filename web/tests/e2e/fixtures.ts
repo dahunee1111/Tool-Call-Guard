@@ -52,9 +52,9 @@ export async function expectNoSideScroll(page: Page) {
 }
 
 /** 화면의 내용이 그려진 것을 아는 글. 앞의 둘은 맨 아래 구역의 제목이고, 실행 기록은 결과 줄의 이름이다. */
-const UNFINISHED = "이 화면의 내용은 아직 넣지 않았다.";
+const UNFINISHED = "이 화면의 내용은 아직 넣지 않았습니다.";
 export const SCREENS = [
-  { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사한다", data: "overview", drawn: "어떻게 쟀나" },
+  { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사합니다", data: "overview", drawn: "어떻게 쟀나요" },
   { path: "/results", tab: "결과", title: "결과", data: "results", drawn: "미리 적어 둔 예상" },
   { path: "/runs", tab: "실행 기록", title: "실행 기록", data: "runs", drawn: "결과" },
   { path: "/gates", tab: "게이트", title: "게이트", data: "gates", drawn: UNFINISHED },

@@ -70,7 +70,7 @@ export function LoadedScreen<T>({ build, load, lead, children, ...frame }: Loade
 export function Unfinished() {
   return (
     <Plain>
-      <p>이 화면의 내용은 아직 넣지 않았다.</p>
+      <p>이 화면의 내용은 아직 넣지 않았습니다.</p>
     </Plain>
   );
 }

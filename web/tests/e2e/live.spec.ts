@@ -54,8 +54,8 @@ test("서버를 끄면 설정한 주소를 알린다", async ({ page, watch }) =
   watch.failedRequestsExpected = true;
   await server.stop();
   await page.goto("#/gates");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("가드 서버에 닿지 못했다");
-  await expect(page.getByText("에서 답이 없다. docker compose로 띄운 서버가 켜져 있는지 확인한다.")).toContainText(GUARD_URL);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("가드 서버에 닿지 못했습니다");
+  await expect(page.getByText("에서 답이 없습니다. docker compose로 띄운 서버가 켜져 있는지 확인해 주세요.")).toContainText(GUARD_URL);
   await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
   await expectAccessible(page);
 });

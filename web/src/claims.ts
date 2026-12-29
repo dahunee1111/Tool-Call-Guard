@@ -63,7 +63,7 @@ export const CLAIMS = {
   // ---------------------------------------------------------------- 개요
   "dev-violations": {
     screen: "overview",
-    places: ["개발 집합 □시행. 기록만 할 때 □개, 막을 때 □개."],
+    places: ["개발 집합 □시행 가운데 기록만 할 때 □개, 막을 때 □개입니다."],
     holds: ({ overview, meta }) => {
       const rows = overview.covered_violations;
       const [a, e] = rows;
@@ -74,22 +74,22 @@ export const CLAIMS = {
   },
   "recovery-c-e": {
     screen: "overview",
-    places: ["이유와 고치는 법을 줄 때. 막기만 하면 □ / □."],
+    places: ["이유와 고치는 법을 줄 때입니다. 막기만 하면 □ / □입니다."],
     holds: ({ overview }) => list(overview.recovery.map((r) => r.condition)) === "C E",
   },
   "gold-split": {
     screen: "overview",
-    places: ["개발 □개, 시험 □개의 정답 쓰기 호출."],
+    places: ["개발 □개, 시험 □개의 정답 쓰기 호출을 게이트에 넣어 봤습니다."],
     holds: ({ overview: { gold_replay: g } }) => n(g.dev_total) + n(g.test_total) === n(g.total),
   },
   "not-raised": {
     screen: "overview",
-    places: ["최종 통과율은 올리지 못했다. 개발 집합 □%p (□~□), 시험 집합 □%p (□~□)로 두 구간 모두 0을 포함한다."],
+    places: ["최종 통과율은 올리지 못했습니다. 개발 집합 □%p (□~□), 시험 집합 □%p (□~□)로 두 구간 모두 0을 포함합니다."],
     holds: ({ overview: { main_comparisons: main } }) => list(main.map((c) => c.split)) === "dev test" && main.every((c) => isMain(c) && crossesZero(c)),
   },
   "uncovered-total": {
     screen: "overview",
-    places: ["게이트가 다루지 않는 위반은 가드를 켠 조건에서도 실행됐다. 시험 집합의 세 조건을 합쳐 □개 시행이다."],
+    places: ["게이트가 다루지 않는 위반은 가드를 켠 조건에서도 실행됐습니다. 시험 집합의 세 조건을 합쳐 □개 시행입니다."],
     holds: ({ overview, results }) => {
       const rows = results.uncovered_violations.flatMap((v) => v.by_condition);
       const guarded = rows.filter((r) => r.condition === "E").some((r) => n(r.trials) >= 1);
@@ -98,7 +98,7 @@ export const CLAIMS = {
   },
   "test-once": {
     screen: "overview",
-    places: ["시험 과제는 한 번만 열었다", "시험 □과제는 마지막에 한 번 돌렸다."],
+    places: ["시험 과제는 한 번만 열었습니다", "시험 □과제는 마지막에 한 번 돌렸습니다."],
     holds: ({ meta }) => {
       const conditions = meta.runs.filter((run) => run.split === "test").map((run) => run.condition);
       return conditions.length > 0 && new Set(conditions).size === conditions.length;
@@ -106,7 +106,7 @@ export const CLAIMS = {
   },
   example: {
     screen: "overview",
-    places: ["집중 실험 조건 E, 과제 □의 한 시행이다."],
+    places: ["집중 실험 조건 E, 과제 □의 한 시행입니다."],
     holds: ({ overview: { example }, meta }) => {
       const run = meta.runs.find((r) => r.run === example.ref.run);
       return list(example.calls.map((c) => c.blocked)) === "true false" && run?.split === "focus" && run.condition === "E";
@@ -117,10 +117,10 @@ export const CLAIMS = {
   "five-times": {
     screen: "results",
     places: [
-      "가드를 켠 조건과 끈 조건을 같은 과제에서 다섯 번씩 돌려 비교했다.",
+      "가드를 켠 조건과 끈 조건을 같은 과제에서 다섯 번씩 돌려 비교했습니다.",
       "5번 모두 통과",
       "5번 모두 통과",
-      "5번 모두 통과는 다섯 시행을 전부 통과한 과제의 비율이다.",
+      "5번 모두 통과는 다섯 시행을 전부 통과한 과제의 비율입니다.",
     ],
     holds: ({ results }) =>
       n(results.measurement.num_trials) === 5 && results.splits.every((s) => s.rows.every((row) => n(row.n_trials) === 5 * n(s.n_tasks))),
@@ -143,12 +143,12 @@ export const CLAIMS = {
   },
   "guard-uncovered": {
     screen: "results",
-    places: ["게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행된다.", ", 가드를 켰지만 실행됨"],
+    places: ["게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행됩니다.", ", 가드를 켰지만 실행됨"],
     holds: (r) => n(only(violation(r, 111).by_condition, "E").trials) >= 1,
   },
   "test-violations-rare": {
     screen: "results",
-    places: ["시험 집합에는 게이트가 다루는 위반이 드물었다. □개와 □개는 구별할 수 없다."],
+    places: ["시험 집합에는 게이트가 다루는 위반이 드물었습니다. □개와 □개는 구별할 수 없습니다."],
     holds: (r) => {
       const rows = split(r, "test").covered_violations;
       return rows.length === 3 && rows.every((row) => n(row.violation_trials) <= 1) && n(only(rows, "A").violation_trials) === 1 && n(only(rows, "E").violation_trials) === 0;
@@ -156,7 +156,7 @@ export const CLAIMS = {
   },
   "changed-destination": {
     screen: "results",
-    places: ["예약의 목적지를 바꾼 항공편 변경이다 (정책 □)."],
+    places: ["예약의 목적지를 바꾼 항공편 변경입니다 (정책 □)."],
     holds: ({ results: { uncovered_violations: all } }) =>
       all[0]?.policy_line === 111 &&
       all[0].by_condition.every(
@@ -165,7 +165,7 @@ export const CLAIMS = {
   },
   "baggage-fee": {
     screen: "results",
-    places: ["이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐다 (정책 □)."],
+    places: ["이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐습니다 (정책 □)."],
     holds: (r) => {
       const [rows, others] = [violation(r, 85).by_condition, violation(r, 111).by_condition];
       const destination = trialsOf(others.flatMap((c) => c.found));
@@ -175,17 +175,17 @@ export const CLAIMS = {
   },
   "held-back": {
     screen: "results",
-    places: ["둘 다 게이트 후보였다가 보류한 규칙이다."],
+    places: ["둘 다 게이트 후보였다가 보류한 규칙입니다."],
     holds: ({ results: { uncovered_violations: all } }) => all.length === 2 && all.every((v) => v.held_candidate !== ""),
   },
   "not-before-test": {
     screen: "results",
-    places: ["□ 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았다."],
+    places: ["□ 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았습니다."],
     holds: (r) => n(violation(r, 111).before_test.calls) === 0,
   },
   "recovery-better": {
     screen: "results",
-    places: ["막기만 하면 에이전트가 길을 잃는 일이 있다. 이유와 고치는 법을 함께 돌려주면 대부분 고쳐서 과제를 끝냈다."],
+    places: ["막기만 하면 에이전트가 길을 잃는 일이 있습니다. 이유와 고치는 법을 함께 돌려주면 대부분 고쳐서 과제를 끝냈습니다."],
     holds: ({ results: { recovery } }) => {
       const [c, e] = [only(recovery, "C"), only(recovery, "E")];
       return n(c.passed) < n(c.n) && n(e.rate) > n(c.rate) && n(e.rate) > 0.5;
@@ -198,7 +198,7 @@ export const CLAIMS = {
   },
   "within-noise": {
     screen: "results",
-    places: ["통과율은 달라지지 않았다", "가드를 켜도 꺼도 잡음 범위 안이었다. 위반 자체가 드물어서 통과율로는 차이가 드러나지 않는다."],
+    places: ["통과율은 달라지지 않았습니다", "가드를 켜도 꺼도 잡음 범위 안이었습니다. 위반 자체가 드물어서 통과율로는 차이가 드러나지 않습니다."],
     holds: (r) => {
       const dev = split(r, "dev").comparisons;
       const [noise, main] = [dev.find((c) => c.role === "잡음 바닥"), dev.find(isMain)];
@@ -211,7 +211,7 @@ export const CLAIMS = {
   },
   conditions: {
     screen: "results",
-    places: ["게이트가 기록만 한다", "같은 조건을 다시 돌려 잡음의 크기를 본다", "정책 문구를 프롬프트에 덧붙인다", "막고, 이유와 고치는 법을 준다"],
+    places: ["게이트가 기록만 합니다", "같은 조건을 다시 돌려 잡음의 크기를 봅니다", "정책 문구를 프롬프트에 덧붙입니다", "막고, 이유와 고치는 법을 줍니다"],
     holds: (r) => {
       const modes = split(r, "dev").rows.map((row) => {
         const run = r.meta.runs.find((m) => m.run === row.run);
@@ -222,7 +222,7 @@ export const CLAIMS = {
   },
   "none-stopped": {
     screen: "results",
-    places: ["중간에 멈춘 시행은 모든 조건에서 □개다."],
+    places: ["중간에 멈춘 시행은 모든 조건에서 □개입니다."],
     holds: ({ results }) => {
       const rows = [...results.splits.flatMap((s) => s.rows), ...results.recovery];
       return rows.length === 10 && rows.every((row) => n(row.not_scored) === 0);
@@ -230,7 +230,7 @@ export const CLAIMS = {
   },
   "test-a-once": {
     screen: "results",
-    places: ["시험 집합에서는 A를 한 번만 돌렸다."],
+    places: ["시험 집합에서는 A를 한 번만 돌렸습니다."],
     holds: (r) => split(r, "test").rows.filter((row) => row.condition === "A").length === 1,
   },
   "one-confidence": {
@@ -240,12 +240,12 @@ export const CLAIMS = {
   },
   "all-cross-zero": {
     screen: "results",
-    places: ["일곱 구간 모두 선을 지난다."],
+    places: ["일곱 구간 모두 선을 지납니다."],
     holds: (r) => comparisons(r).length === 7 && comparisons(r).every(crossesZero),
   },
   "comparison-roles": {
     screen: "results",
-    places: ["E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기다."],
+    places: ["E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기입니다."],
     holds: (r) =>
       comparisons(r).every((c) => {
         const names = [c.compare, c.baseline];
@@ -254,16 +254,16 @@ export const CLAIMS = {
   },
   "other-failures": {
     screen: "results",
-    places: ["나머지는 호출을 막아서는 고칠 수 없는 실패이거나 게이트가 다루지 않는 위반이다."],
+    places: ["나머지는 호출을 막아서는 고칠 수 없는 실패이거나 게이트가 다루지 않는 위반입니다."],
     holds: ({ results: { failures: f } }) => n(f.covered_by_gates) < n(f.total),
   },
   "failure-groups": {
     screen: "results",
     places: [
       "시험 집합의 실패 □개 (A □, B □, E □)",
-      "정책 위반 □개 가운데 게이트가 다루는 것은 □개다.",
-      "잘못된 거절은 정책이 허용하는 요청을 거절한 것이다.",
-      "맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우다.",
+      "정책 위반 □개 가운데 게이트가 다루는 것은 □개입니다.",
+      "잘못된 거절은 정책이 허용하는 요청을 거절한 것입니다.",
+      "맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우입니다.",
     ],
     holds: ({ results: { failures: f } }) => {
       const total = new Map(f.groups.map((g) => [g.name, n(g.total)]));
@@ -279,7 +279,7 @@ export const CLAIMS = {
   },
   "omissions-ambiguous": {
     screen: "results",
-    places: ["누락은 해야 할 쓰기를 하지 않은 것이고, □개 모두 분류표에 애매로 적었다."],
+    places: ["누락은 해야 할 쓰기를 하지 않은 것이고, □개 모두 분류표에 애매로 적었습니다."],
     holds: ({ results: { failures } }) => {
       const group = failures.groups.find((g) => g.name === "누락");
       return group !== undefined && sum(group.types.map((t) => n(t.ambiguous_trials))) === n(group.total);
@@ -309,7 +309,7 @@ export const CLAIMS = {
   },
   "all-test-trials": {
     screen: "runs",
-    places: ["시험 집합 세 실행의 □시행은 모두 고를 수 있다. 개발 집합은 고른 기록만 있다."],
+    places: ["시험 집합 세 실행의 □시행은 모두 고를 수 있습니다. 개발 집합은 고른 기록만 있습니다."],
     holds: (r) => {
       const [test, others] = [r.runs.runs.filter((run) => run.split === "test"), r.runs.runs.filter((run) => run.split !== "test")];
       const featured = trialsOf(r.runs.featured.map(({ ref }) => ref));

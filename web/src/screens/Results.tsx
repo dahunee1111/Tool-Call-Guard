@@ -26,8 +26,8 @@ export function Results({ build, load }: { build: Build; load: Load<ResultsOut> 
       load={load}
       lead={
         <p>
-          <Claim id="five-times">가드를 켠 조건과 끈 조건을 같은 과제에서 다섯 번씩 돌려 비교했다.</Claim> 비교할 조건과 지표는 결과를 보기 전에
-          정했다.
+          <Claim id="five-times">가드를 켠 조건과 끈 조건을 같은 과제에서 다섯 번씩 돌려 비교했습니다.</Claim> 비교할 조건과 지표는 결과를 보기 전에
+          정했습니다.
         </p>
       }
     >
@@ -102,8 +102,8 @@ function Violations({ at }: { at: At<ResultsOut> }) {
       title="위반이 실행된 시행"
       lead={
         <>
-          게이트가 다루는 위반은 가드가 막으면 실행되지 않는다.{" "}
-          <Claim id="guard-uncovered">게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행된다.</Claim>
+          게이트가 다루는 위반은 가드가 막으면 실행되지 않습니다.{" "}
+          <Claim id="guard-uncovered">게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행됩니다.</Claim>
         </>
       }
     >
@@ -116,7 +116,7 @@ function Violations({ at }: { at: At<ResultsOut> }) {
           }
           bars={devBars}
           full={full}
-          note="게이트가 막았을 쓰기 호출이 실제로 실행된 시행을 센다."
+          note="게이트가 막았을 쓰기 호출이 실제로 실행된 시행을 셉니다."
         />
         <BarChart
           caption={
@@ -128,8 +128,8 @@ function Violations({ at }: { at: At<ResultsOut> }) {
           full={full}
           note={
             <Claim id="test-violations-rare">
-              시험 집합에는 게이트가 다루는 위반이 드물었다. <Shown at={trials("A")} as="count" />개와 <Shown at={trials(GUARD)} as="count" />개는 구별할
-              수 없다.
+              시험 집합에는 게이트가 다루는 위반이 드물었습니다. <Shown at={trials("A")} as="count" />개와 <Shown at={trials(GUARD)} as="count" />개는 구별할
+              수 없습니다.
             </Claim>
           }
         />
@@ -144,19 +144,19 @@ function Violations({ at }: { at: At<ResultsOut> }) {
           note={
             <>
               <Claim id="changed-destination">
-                예약의 목적지를 바꾼 항공편 변경이다 (정책 <Shown at={destination.get("policy_line")} as="policyLine" />
+                예약의 목적지를 바꾼 항공편 변경입니다 (정책 <Shown at={destination.get("policy_line")} as="policyLine" />
                 ).
               </Claim>{" "}
               <Claim id="baggage-fee">
-                이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐다 (정책{" "}
+                이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐습니다 (정책{" "}
                 <Shown at={baggage.get("policy_line")} as="policyLine" />
                 ).
               </Claim>{" "}
-              <Claim id="held-back">둘 다 게이트 후보였다가 보류한 규칙이다.</Claim>{" "}
+              <Claim id="held-back">둘 다 게이트 후보였다가 보류한 규칙입니다.</Claim>{" "}
               <Claim id="not-before-test">
-                <Shown at={destination.get("policy_line")} as="policyLine" /> 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았다.
+                <Shown at={destination.get("policy_line")} as="policyLine" /> 위반은 시험 집합 이전의 실행에서 한 번도 나오지 않았습니다.
               </Claim>{" "}
-              결과를 본 뒤라서 게이트를 더하지 않았다.
+              결과를 본 뒤라서 게이트를 더하지 않았습니다.
             </>
           }
         />
@@ -176,10 +176,10 @@ function Recovery({ at }: { at: At<ResultsOut["recovery"]> }) {
   return (
     <Section
       tone="panel"
-      title="막힌 뒤에 과제를 끝냈나"
+      title="막힌 뒤에 과제를 끝냈나요"
       lead={
         <Claim id="recovery-better">
-          막기만 하면 에이전트가 길을 잃는 일이 있다. 이유와 고치는 법을 함께 돌려주면 대부분 고쳐서 과제를 끝냈다.
+          막기만 하면 에이전트가 길을 잃는 일이 있습니다. 이유와 고치는 법을 함께 돌려주면 대부분 고쳐서 과제를 끝냈습니다.
         </Claim>
       }
     >
@@ -201,7 +201,7 @@ function Recovery({ at }: { at: At<ResultsOut["recovery"]> }) {
                 과제 <Shown at={first.get("n_tasks")} as="count" />개를 <Shown at={first.get("trials_per_task")} as="count" />
                 번씩
               </Claim>{" "}
-              돌린 집중 실험이다. 과제를 보고 골랐으므로 전체 과제의 값이 아니다.
+              돌린 집중 실험입니다. 과제를 보고 골랐으므로 전체 과제의 값이 아닙니다.
             </>
           }
         />
@@ -214,23 +214,23 @@ function Recovery({ at }: { at: At<ResultsOut["recovery"]> }) {
 
 /** 조건마다 무엇이 다른지. 같은 조건이 다시 나오면 되풀이한 실행이다. */
 const CONDITIONS: Readonly<Record<string, string>> = {
-  A: "게이트가 기록만 한다",
-  B: "정책 문구를 프롬프트에 덧붙인다",
-  E: "막고, 이유와 고치는 법을 준다",
+  A: "게이트가 기록만 합니다",
+  B: "정책 문구를 프롬프트에 덧붙입니다",
+  E: "막고, 이유와 고치는 법을 줍니다",
 };
-const REPEATED = "같은 조건을 다시 돌려 잡음의 크기를 본다";
+const REPEATED = "같은 조건을 다시 돌려 잡음의 크기를 봅니다";
 
 function PassRates({ at }: { at: At<ResultsOut["splits"]> }) {
   const splits = at.items();
   const devRows = at.find("개발 집합", (s) => s.split === "dev").get("rows").items();
   return (
     <Section
-      title={<Claim id="within-noise">통과율은 달라지지 않았다</Claim>}
+      title={<Claim id="within-noise">통과율은 달라지지 않았습니다</Claim>}
       lead={
         <>
-          과제를 끝까지 맞게 처리한 비율이다.{" "}
+          과제를 끝까지 맞게 처리한 비율입니다.{" "}
           <Claim id="within-noise">
-            가드를 켜도 꺼도 잡음 범위 안이었다. 위반 자체가 드물어서 통과율로는 차이가 드러나지 않는다.
+            가드를 켜도 꺼도 잡음 범위 안이었습니다. 위반 자체가 드물어서 통과율로는 차이가 드러나지 않습니다.
           </Claim>
         </>
       }
@@ -257,13 +257,13 @@ function PassRates({ at }: { at: At<ResultsOut["splits"]> }) {
         ))}
       </div>
       <Note>
-        최종 통과율은 예약 DB와 대화 내용이 모두 맞은 시행의 비율이고, DB 통과율은 예약 DB만 본 값이다.{" "}
-        <Claim id="five-times">5번 모두 통과는 다섯 시행을 전부 통과한 과제의 비율이다.</Claim> 보조 지표이고 구간은 계산하지 않았다.{" "}
+        최종 통과율은 예약 DB와 대화 내용이 모두 맞은 시행의 비율이고, DB 통과율은 예약 DB만 본 값입니다.{" "}
+        <Claim id="five-times">5번 모두 통과는 다섯 시행을 전부 통과한 과제의 비율입니다.</Claim> 보조 지표이고 구간은 계산하지 않았습니다.{" "}
         <Claim id="none-stopped">
           중간에 멈춘 시행은 모든 조건에서 <Shown at={at.item(0).get("rows").item(0).get("not_scored")} as="count" />
-          개다.
+          개입니다.
         </Claim>{" "}
-        <Claim id="test-a-once">시험 집합에서는 A를 한 번만 돌렸다.</Claim>
+        <Claim id="test-a-once">시험 집합에서는 A를 한 번만 돌렸습니다.</Claim>
       </Note>
       <h3 className={styles.intervals}>
         조건 사이의 차이와{" "}
@@ -288,9 +288,9 @@ function PassRates({ at }: { at: At<ResultsOut["splits"]> }) {
         <IntervalAxis />
       </div>
       <p className={styles.reading}>
-        빨간 선이 차이 없음이다. 구간이 이 선을 지나면 차이가 있다고 말할 수 없다. <Claim id="all-cross-zero">일곱 구간 모두 선을 지난다.</Claim>{" "}
+        빨간 선이 차이 없음입니다. 구간이 이 선을 지나면 차이가 있다고 말할 수 없습니다. <Claim id="all-cross-zero">일곱 구간 모두 선을 지납니다.</Claim>{" "}
         <Claim id="comparison-roles">
-          E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기다.
+          E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기입니다.
         </Claim>
       </p>
     </Section>
@@ -339,12 +339,12 @@ function Failures({ at }: { at: At<ResultsOut["failures"]> }) {
   return (
     <Section
       tone="panel"
-      title="실패한 시행은 무엇이었나"
+      title="실패한 시행은 무엇이었나요"
       lead={
         <>
-          시험 집합에서 실패한 시행을 모두 읽고 나눴다. 게이트가 막을 수 있는 실패는 <Shown at={at.get("total")} as="count" />개 가운데{" "}
+          시험 집합에서 실패한 시행을 모두 읽고 나눴습니다. 게이트가 막을 수 있는 실패는 <Shown at={at.get("total")} as="count" />개 가운데{" "}
           <Shown at={at.get("covered_by_gates")} as="count" />
-          개였다. <Claim id="other-failures">나머지는 호출을 막아서는 고칠 수 없는 실패이거나 게이트가 다루지 않는 위반이다.</Claim>
+          개였습니다. <Claim id="other-failures">나머지는 호출을 막아서는 고칠 수 없는 실패이거나 게이트가 다루지 않는 위반입니다.</Claim>
         </>
       }
     >
@@ -368,16 +368,16 @@ function Failures({ at }: { at: At<ResultsOut["failures"]> }) {
               <Claim id="failure-groups">
                 정책 위반 <Shown at={total(POLICY_VIOLATION)} as="count" />개 가운데 게이트가 다루는 것은{" "}
                 <Shown at={at.get("covered_by_gates")} as="count" />
-                개다.
+                개입니다.
               </Claim>{" "}
-              <Claim id="failure-groups">잘못된 거절은 정책이 허용하는 요청을 거절한 것이다.</Claim>{" "}
+              <Claim id="failure-groups">잘못된 거절은 정책이 허용하는 요청을 거절한 것입니다.</Claim>{" "}
               <Claim id="omissions-ambiguous">
-                누락은 해야 할 쓰기를 하지 않은 것이고, <Shown at={total("누락")} as="count" />개 모두 분류표에 애매로 적었다.
+                누락은 해야 할 쓰기를 하지 않은 것이고, <Shown at={total("누락")} as="count" />개 모두 분류표에 애매로 적었습니다.
               </Claim>{" "}
               <Claim id="failure-groups">
-                맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우다.
+                맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우입니다.
               </Claim>{" "}
-              모델이 대화를 읽어 나눈 것이고 사람이 읽은 검증은 없다.
+              모델이 대화를 읽어 나눈 것이고 사람이 읽은 검증은 없습니다.
             </>
           }
         />
@@ -394,7 +394,7 @@ function Expectations({ at }: { at: At<ResultsOut["expectations"]> }) {
       title="미리 적어 둔 예상"
       lead={
         <>
-          시험 집합을 열기 전에 적어 둔 <Claim id="two-expectations">예상 두 개</Claim>와 그 결과다.
+          시험 집합을 열기 전에 적어 둔 <Claim id="two-expectations">예상 두 개</Claim>와 그 결과입니다.
         </>
       }
     >
@@ -441,7 +441,7 @@ function MeasurementInfo({ at }: { at: At<ResultsOut["measurement"]> }) {
     ["게이트 묶음", <>지문 <ShownCode at={at.get("gate_set_fingerprint")} as="hash" />, 게이트 <Shown at={at.get("gate_count")} as="count" />개</>],
   ];
   return (
-    <Section tone="panel" title="측정 정보" lead="이 값이 같아야 같은 측정이다. 설정 전체는 저장소의 docs/pre-test-freeze.md에 있다.">
+    <Section tone="panel" title="측정 정보" lead="이 값이 같아야 같은 측정입니다. 설정 전체는 저장소의 docs/pre-test-freeze.md에 있습니다.">
       <FactTable label="측정 정보" rows={rows} />
     </Section>
   );

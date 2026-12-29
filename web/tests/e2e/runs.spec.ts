@@ -151,9 +151,9 @@ test("구간, 긴 글, 원문을 펴고 접는다. 시행을 바꾸면 처음으
   expect(await line.locator("[lang=en]").innerText()).toBe(short);
 
   const ticket = record(page).locator('[data-part="write"]').last();
-  await ticket.getByRole("button", { name: "원문 보기" }).click();
+  await ticket.getByRole("button", { name: "인자와 결과 보기" }).click();
   await expect(ticket.locator("pre")).toHaveCount(2);
-  await expect(ticket.getByRole("button", { name: "원문 접기" })).toHaveAttribute("aria-expanded", "true");
+  await expect(ticket.getByRole("button", { name: "인자와 결과 접기" })).toHaveAttribute("aria-expanded", "true");
 
   await picker(page).getByRole("link").nth(2).click();
   await expectHead(page, { run: "d26_A_test", task: "37", trial: 4 });
@@ -169,8 +169,8 @@ for (const [name, path, where] of [
 ] as const) {
   test(`없는 시행: ${name}`, async ({ page }) => {
     await page.goto(`#/runs/${path}`);
-    await expect(record(page).locator("h2")).toHaveText("이 시행은 기록에 없다");
-    await expect(record(page)).toContainText(`${where[0]} 과제 ${where[1]} 시행 ${where[2]}은 기록에 없다. 주소를 확인하거나 아래에서 다시 고른다.`);
+    await expect(record(page).locator("h2")).toHaveText("이 시행은 기록에 없습니다");
+    await expect(record(page)).toContainText(`${where[0]} 과제 ${where[1]} 시행 ${where[2]}은 기록에 없습니다. 주소를 확인하거나 다른 시행을 골라 주세요.`);
     await expect(picker(page).getByRole("link")).toHaveCount(runs.featured.length);
     await expect(picker(page).locator("[aria-current]")).toHaveCount(0);
     await expectNoSideScroll(page);
@@ -186,10 +186,10 @@ test("목록에는 있는데 파일이 없으면 없는 시행이고, 닿지 못
   watch.failedRequestsExpected = true;
   await page.route("**/trials/37/4.json", (route) => route.fulfill({ status: 404 }));
   await page.goto("#/runs/d26_A_test/37/4");
-  await expect(record(page).locator("h2")).toHaveText("이 시행은 기록에 없다");
+  await expect(record(page).locator("h2")).toHaveText("이 시행은 기록에 없습니다");
   await page.route("**/trials/31/2.json", (route) => route.abort());
   await picker(page).getByRole("link", { name: "판정 불가로 넘어간 호출" }).click();
-  await expect(record(page).locator("h2")).toHaveText("기록을 불러오지 못했다");
+  await expect(record(page).locator("h2")).toHaveText("기록을 불러오지 못했습니다");
   await page.unroute("**/trials/31/2.json");
   await record(page).getByRole("button", { name: "다시 시도" }).click();
   await expectHead(page, { run: "d26_A_test", task: "31", trial: 2 });

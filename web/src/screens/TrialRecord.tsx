@@ -33,7 +33,7 @@ export function TrialRecord({ trial, run, hold }: Props) {
       )}
       <Counts trial={trial} />
       {trial.value.counts.write_calls === 0 && (
-        <p className={styles.noWrites}>쓰기 호출이 없는 시행이다. 게이트가 본 호출이 없고, 접어 둔 구간도 없다.</p>
+        <p className={styles.noWrites}>쓰기 호출이 없는 시행입니다. 게이트가 본 호출이 없고, 접어 둔 구간도 없습니다.</p>
       )}
       {entriesOf(trial).map((entry) =>
         entry.kind === "fold" ? (
@@ -115,7 +115,7 @@ function Verdict({ trial }: { trial: At<TrialOut> }) {
           <b>
             <Shown at={failure.get("label")} as="text" />
           </b>
-          . 결과를 본 뒤에 대화를 읽어 나눈 것이다.
+          . 결과를 본 뒤에 대화를 읽어 나눈 것입니다.
         </span>
       )}
     </div>
@@ -311,7 +311,7 @@ function Write({ write, trial }: { write: WriteCall; trial: At<TrialOut> }) {
                 setOpen(!open);
               }}
             >
-              {open ? "원문 접기" : "원문 보기"}
+              {result ? "인자와 결과" : "인자"} {open ? "접기" : "보기"}
             </Toggle>
           </div>
           {open && (
@@ -347,7 +347,7 @@ function Raw({ name, children }: { name: string; children: ReactNode }) {
 /** 그 호출을 본 게이트마다의 판정과, 정하지 못한 이유. */
 function Gates({ decision, recorded }: { decision: At<StepDecision>; recorded: boolean }) {
   const gates = decision.get("gates").items();
-  if (gates.length === 0) return null;
+  if (gates.length === 0) return <div className={styles.unseen}>이 도구를 보는 게이트가 없습니다.</div>;
   return (
     <>
       <div className={styles.gates}>
@@ -397,7 +397,7 @@ function Papers({ write: { decision: judged, sent }, trial }: { write: WriteCall
           <Shown at={gate.get("policy_lines")} as="policyLines" />
         </span>
       ))}
-      .
+      입니다.
     </>
   );
   return (
@@ -407,8 +407,8 @@ function Papers({ write: { decision: judged, sent }, trial }: { write: WriteCall
           <Ticket notice low={told} flat={!told} stub={<GateStub name="안내" />}>
             <Sent at={text} />
             <p className={styles.foot}>
-              에이전트에게 돌려준 글 그대로다.
-              {told ? grounds : " 이 조건은 이유와 고치는 법을 보내지 않는다."}
+              에이전트에게 돌려준 글 그대로입니다.
+              {told ? grounds : " 이 조건은 이유와 고치는 법을 보내지 않습니다."}
             </p>
           </Ticket>
         </div>
@@ -419,7 +419,7 @@ function Papers({ write: { decision: judged, sent }, trial }: { write: WriteCall
             {blocking.map((gate) => (
               <Kept key={gate.path} gate={gate} />
             ))}
-            <p className={styles.foot}>에이전트에게 보내지 않았다. 판정 기록에만 남은 글이다.{grounds}</p>
+            <p className={styles.foot}>에이전트에게 보내지 않았습니다. 판정 기록에만 남은 글입니다.{grounds}</p>
           </Ticket>
         </div>
       )}

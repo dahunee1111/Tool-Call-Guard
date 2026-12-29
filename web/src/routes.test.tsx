@@ -37,7 +37,7 @@ it("운영 탭은 live 빌드에만 있다", () => {
 });
 
 it.each([
-  ["/", "에이전트의 도구 호출을 실행 전에 검사한다", "개요", "overview"],
+  ["/", "에이전트의 도구 호출을 실행 전에 검사합니다", "개요", "overview"],
   ["/results", "결과", "결과", "results"],
   ["/runs", "실행 기록", "실행 기록", "runs"],
   ["/runs/d26_A_test/37/4", "실행 기록", "실행 기록", "runs"],
@@ -48,7 +48,7 @@ it.each([
   const drawn = path === "/" || path.startsWith("/r");
   const fetcher = open(path, SNAPSHOT, drawn ? silent : ok);
   if (drawn) await waitFor(() => { expect(fetcher).toHaveBeenCalled(); });
-  else await screen.findByText("이 화면의 내용은 아직 넣지 않았다.");
+  else await screen.findByText("이 화면의 내용은 아직 넣지 않았습니다.");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
   expect(document.title).toBe(`${name} | Tool Call Guard`);
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe(name);
@@ -57,20 +57,20 @@ it.each([
 
 it("공개 사이트의 운영 주소와 없는 주소", () => {
   const fetcher = open("/ops");
-  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("이 화면은 공개 사이트에 없다");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("이 화면은 공개 사이트에 없습니다");
   cleanup();
   open("/nowhere/1");
-  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("없는 주소다");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("없는 주소입니다");
   expect(screen.queryByRole("link", { current: "page" })).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
 });
 
 it("불러오지 못함의 글은 빌드마다 다르다", async () => {
   open("/gates", SNAPSHOT, down);
-  expect(await screen.findByText("기록을 불러오지 못했다")).toBeTruthy();
+  expect(await screen.findByText("기록을 불러오지 못했습니다")).toBeTruthy();
   cleanup();
   open("/gates", LIVE, down);
-  expect(await screen.findByText("가드 서버에 닿지 못했다")).toBeTruthy();
+  expect(await screen.findByText("가드 서버에 닿지 못했습니다")).toBeTruthy();
   expect(screen.getByText("http://localhost:8000").tagName).toBe("CODE");
   cleanup();
   open("/gates", { kind: "live", server: "" }, down);
@@ -80,13 +80,13 @@ it("불러오지 못함의 글은 빌드마다 다르다", async () => {
 it("모양이 깨진 응답이면 안내 상자를 보이고, 다른 화면으로 갈 수 있다", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   open("/results", SNAPSHOT, () => Promise.resolve(new Response('{"failures": {}}')));
-  expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("화면을 그리지 못했다");
-  expect(screen.getByText("받은 기록이 이 화면이 아는 모양과 다르다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것이다.")).toBeTruthy();
+  expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("화면을 그리지 못했습니다");
+  expect(screen.getByText("받은 기록이 이 화면이 아는 모양과 다릅니다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것입니다.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "새로 고침" })).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("결과");
   expect(screen.getByText("만든 사람 전다훈")).toBeTruthy();
   expect(JSON.stringify(logged.mock.calls.map((call) => call.map(String)))).toContain("응답에 없는 자리다");
   fireEvent.click(screen.getByRole("link", { name: "게이트" }));
-  expect(await screen.findByText("이 화면의 내용은 아직 넣지 않았다.")).toBeTruthy();
+  expect(await screen.findByText("이 화면의 내용은 아직 넣지 않았습니다.")).toBeTruthy();
   logged.mockRestore();
 });

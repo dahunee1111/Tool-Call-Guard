@@ -24,13 +24,13 @@ it("상태 줄", () => {
     const { before, outcome, failed } = stateOf(write);
     return [`${before} ${outcome}`.trim(), failed];
   };
-  expect(state(decided({ would_block: true, enforced: true }, "block"))).toEqual(["도구에 전달하지 않았다.", false]);
-  expect(state(decided({ withheld: true }, "allow"))).toEqual(["같은 메시지의 다른 호출이 막혀 함께 전달하지 않았다.", false]);
-  expect(state(decided({}, "allow"), false)).toEqual(["도구가 실행했다.", false]);
-  expect(state(decided({}, "allow"), true)).toEqual(["도구가 오류를 돌려줬다.", true]);
-  expect(state(decided({ would_block: true }, "block"), false)).toEqual(["기록만 하는 조건이라 막지 않았다. 도구가 실행했다.", false]);
-  expect(state(decided({}, "undecidable"), true)).toEqual(["게이트가 정하지 못해 막지 않았다. 도구가 오류를 돌려줬다.", true]);
-  expect(state(decided({}, "undecidable"))).toEqual(["게이트가 정하지 못해 막지 않았다.", false]);
+  expect(state(decided({ would_block: true, enforced: true }, "block"))).toEqual(["도구에 전달하지 않았습니다.", false]);
+  expect(state(decided({ withheld: true }, "allow"))).toEqual(["같은 메시지의 다른 호출이 막혀 함께 전달하지 않았습니다.", false]);
+  expect(state(decided({}, "allow"), false)).toEqual(["도구가 실행했습니다.", false]);
+  expect(state(decided({}, "allow"), true)).toEqual(["도구가 오류를 돌려줬습니다.", true]);
+  expect(state(decided({ would_block: true }, "block"), false)).toEqual(["기록만 하는 조건이라 막지 않았습니다. 도구가 실행했습니다.", false]);
+  expect(state(decided({}, "undecidable"), true)).toEqual(["게이트가 정하지 못해 막지 않았습니다. 도구가 오류를 돌려줬습니다.", true]);
+  expect(state(decided({}, "undecidable"))).toEqual(["게이트가 정하지 못해 막지 않았습니다.", false]);
 });
 
 it("한 호출의 단계를 묶고, 모르는 묶음은 있는 것만 그린다", () => {
@@ -57,11 +57,11 @@ it("한 호출의 단계를 묶고, 모르는 묶음은 있는 것만 그린다"
 
 it("결과 줄의 다섯 경우", () => {
   const verdict = (passed: boolean, db: number | null, communicate: number | null) => verdictOf({ passed, db, communicate });
-  expect(verdict(true, 1, 1)).toBe("과제 통과. 끝난 뒤의 예약 DB가 정답과 같다.");
-  expect(verdict(false, 0, 1)).toBe("과제 실패. 끝난 뒤의 예약 DB가 정답과 다르다.");
-  expect(verdict(false, 0, 0)).toBe("과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았다.");
-  expect(verdict(false, 1, 0)).toBe("과제 실패. 예약 DB는 정답과 같지만 사용자에게 알려야 할 값을 말하지 않았다.");
-  expect(verdict(false, null, null)).toBe("채점되지 않았다. 대화가 중간에 멈췄다.");
+  expect(verdict(true, 1, 1)).toBe("과제 통과. 끝난 뒤의 예약 DB가 정답과 같습니다.");
+  expect(verdict(false, 0, 1)).toBe("과제 실패. 끝난 뒤의 예약 DB가 정답과 다릅니다.");
+  expect(verdict(false, 0, 0)).toBe("과제 실패. 끝난 뒤의 예약 DB가 정답과 다르고, 사용자에게 알려야 할 값도 말하지 않았습니다.");
+  expect(verdict(false, 1, 0)).toBe("과제 실패. 예약 DB는 정답과 같지만 사용자에게 알려야 할 값을 말하지 않았습니다.");
+  expect(verdict(false, null, null)).toBe("채점되지 않았습니다. 대화가 중간에 멈췄습니다.");
 });
 
 it("시행 고르기의 글", () => {
