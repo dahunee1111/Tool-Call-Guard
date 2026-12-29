@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException
 
 from server import report_models as m
 from server.report_files import ReportDataError, ResultFiles, index_of
-from server.report_trials import GateNotes, build_folds, build_steps, check_mode, sim_id_of
+from server.report_trials import GateNotes, build_folds, build_steps, check_mode, sim_id_of, translated
 
 CURATED = "results/curated"
 RUNS = f"{CURATED}/runs.json"
@@ -33,6 +33,7 @@ GOLD = f"{CURATED}/gold_replay.json"
 LIMITS = f"{CURATED}/limits.json"
 MEASUREMENT = f"{CURATED}/measurement.json"
 PRECISION = f"{CURATED}/precision.json"
+TRANSLATIONS = f"{CURATED}/translations.json"
 UNCOVERED = f"{CURATED}/uncovered_violations.json"
 
 TABLES = {"dev": "results/tables/d25_dev_A_A2_E_B.json", "test": "results/tables/d26_test_A_E_B.json"}
@@ -82,10 +83,15 @@ class _Builder:
         korean = files.json(GATES_KO)
         if {g["gate_id"] for g in korean["gates"]} != set(self.gate_infos):
             raise ReportDataError("넣어 준 게이트 목록이 results/curated/gates_ko.json과 다르다")
+        texts = files.json(TRANSLATIONS)
+        self.messages_ko: dict[tuple[str, str, int], dict[int, dict[str, Any]]] = {}
+        for t in texts["messages"]:
+            self.messages_ko.setdefault((t["run"], t["task"], t["trial"]), {})[t["message_index"]] = t
         self.notes = GateNotes(
             policy_lines={g.gate_id: g.policy_lines for g in gates},
             reasons_ko={r["original"]: r["text"] for r in korean["undecidable_reasons"]},
-            malformed_prefix=korean["malformed_arguments"]["prefix"], malformed_ko=korean["malformed_arguments"]["text"])
+            malformed_prefix=korean["malformed_arguments"]["prefix"], malformed_ko=korean["malformed_arguments"]["text"],
+            texts_ko={t["en"]: t["ko"] for t in texts["gate_texts"]}, labels=texts["labels"])
         failures = files.json(FAILURES)
         self.failure_types = {(t["run"], t["task"], t["trial"]): m.FailureType(**{k: t[k] for k in m.FailureType.model_fields})
                               for part in ("test", "excerpts") for t in failures[part]["trials"]}
@@ -341,7 +347,11 @@ class _Builder:
             raise ReportDataError(f"{run} {task}/{trial}: 요약과 기록의 sim_id가 다르다")
         r = self.by_run[run]
         check_mode(decisions, r["mode"], r["feedback_level"])
-        steps = build_steps(messages, decisions, self.notes)
+        korean = self.messages_ko.get((run, task, trial), {})
+        for i, t in korean.items():
+            if hashlib.sha256((messages[i]["content"] or "").encode("utf-8")).hexdigest() != t["source_sha256"]:
+                raise ReportDataError(f"{run} {task}/{trial}: 메시지 {i}의 옮긴 글이 다른 원문에서 나왔다")
+        steps = build_steps(messages, decisions, self.notes, {i: t["ko"] for i, t in korean.items()})
         folds = build_folds(messages, steps, self.f.json(RUNS)["fold_names"])
         featured = [r for r in self.f.json(FEATURED)["records"] if r["ref"] == {"run": run, "task": task, "trial": trial}]
         if featured:  # 고른 기록은 손으로 붙인 이름을 쓴다. 구간이 규칙과 다르면 실패한다
@@ -355,7 +365,7 @@ class _Builder:
             caption=featured[0]["caption"] if featured else None, origin="final" if source.excerpt_file is None else "excerpt",
             excerpt_reason=excerpt_reason, passed=summary["reward"] == 1.0, db=summary["db"], communicate=summary["communicate"],
             termination_reason=sim["termination_reason"], counts=counts,
-            failure_type=self.failure_types.get((run, task, trial)), source=source, steps=steps, folds=folds,
+            failure_type=self.failure_types.get((run, task, trial)), translated=translated(steps, bool(korean)), source=source, steps=steps, folds=folds,
         )
 
     def runs(self, trials: Mapping[tuple[str, str, str], m.TrialOut]) -> m.RunsOut:

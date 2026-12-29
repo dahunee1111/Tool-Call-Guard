@@ -439,6 +439,8 @@ class GateOutcome(_Out):
     outcome: str
     reason: str | None
     hint: str | None
+    reason_ko: str | None  # 이유와 고치는 법을 옮긴 글. 원문이나 옮긴 글이 없으면 null
+    hint_ko: str | None
     rule_refs: list[str]
     policy_lines: list[int]
     undecidable_reason: str | None
@@ -457,6 +459,7 @@ class Step(_Out):
     message_index: int
     kind: Literal["user", "agent", "tool_call", "tool_result", "gate_decision", "blocked_call", "block_message", "replan"]
     text: str | None = None
+    text_ko: str | None = None  # 옮긴 글. 고른 기록의 대화와 차단 문장에만 있다
     call: Call | None = None
     call_id: str | None = None  # 이 단계가 어느 호출의 것인지 (호출, 결과, 판정, 차단 문장)
     is_error: bool | None = None
@@ -493,6 +496,7 @@ class TrialOut(_Out):
     termination_reason: str
     counts: TrialCounts
     failure_type: FailureType | None
+    translated: Literal["conversation", "gate_texts", "none"]  # 무엇을 옮긴 글이 있는지. 판정 불가의 이유도 게이트의 글이다
     source: TrialSource
     steps: list[Step]
     folds: list[Fold]

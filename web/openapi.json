@@ -2127,6 +2127,28 @@
             ],
             "title": "Hint"
           },
+          "reason_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Ko"
+          },
+          "hint_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint Ko"
+          },
           "rule_refs": {
             "items": {
               "type": "string"
@@ -2171,6 +2193,8 @@
           "outcome",
           "reason",
           "hint",
+          "reason_ko",
+          "hint_ko",
           "rule_refs",
           "policy_lines",
           "undecidable_reason",
@@ -3137,6 +3161,17 @@
             ],
             "title": "Text"
           },
+          "text_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Ko"
+          },
           "call": {
             "anyOf": [
               {
@@ -3471,6 +3506,15 @@
               }
             ]
           },
+          "translated": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "gate_texts",
+              "none"
+            ],
+            "title": "Translated"
+          },
           "source": {
             "$ref": "#/components/schemas/TrialSource"
           },
@@ -3506,6 +3550,7 @@
           "termination_reason",
           "counts",
           "failure_type",
+          "translated",
           "source",
           "steps",
           "folds"
