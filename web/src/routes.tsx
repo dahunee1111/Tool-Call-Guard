@@ -9,7 +9,7 @@ import { Runs } from "./screens/Runs.tsx";
 import { LoadedScreen, Plain, Screen, Unfinished } from "./screens/Screen.tsx";
 import { Layout } from "./shell/Layout.tsx";
 
-/** 화면과 주소. 게이트, 한계, 운영의 내용은 PR 11-12에서 넣는다. */
+/** 화면과 주소. 게이트, 한계, 운영의 내용은 PR 13-14에서 넣는다. */
 export function routes(build: Build, source: Source): RouteObject[] {
   const unfinished = (name: string, load: Load<unknown>) => (
     <LoadedScreen name={name} build={build} load={load}>

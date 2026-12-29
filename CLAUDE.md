@@ -160,6 +160,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-29, 12일차) PR 9(PR #57)가 병합됐고 PR 10(실행 기록 화면, 동작 그림의 폭, 그리기 오류의 안내)을 올렸다. 시행의 단계를 묶는 규칙과 인자 요약은 `web/src/display/steps.ts`와 `messages.ts`에 있고, `npm run test:trials`가 공개하는 시행 302개를 모두 그려 본다. 다음은 PR 11(게이트, 한계 화면)이다.
 
+(2026-12-29, 12일차) PR 10(PR #58)이 병합됐고 PR 11(다듬기 1: 시안 교체, 합니다체, 그림 기호, 그래프, 개요와 결과)을 올렸다. PR의 번호가 둘씩 밀렸다 (`docs/design-site.md` 8절). 바닥글의 커밋과 날짜는 빌드할 때 `data/build-info.json`에서 읽는다. 다음은 PR 12(다듬기 2: 실행 기록의 새 모양과 옮긴 대화)다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.
@@ -173,6 +175,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
   - 응답에서 온 글자에는 표시를 붙인다 (`<Shown>`). 숫자가 든 고정 문구는 `web/tests/e2e/screens.spec.ts`의 목록에 이유와 함께 적는다.
   - 결과가 달라지면 거짓이 되는 문장은 `web/src/claims.ts`에 넣고 `<Claim>`으로 그린다.
   - 모양과 문구는 `docs/design-reference/`의 시안을 따른다. 바꿔야 하면 먼저 묻는다.
+  - 화면에 나오는 문장은 합니다체로 쓴다.
+  - 그림 기호는 `lucide-react`를 부품 하나를 거쳐서만 쓴다 (`web/src/parts/Icon.tsx`, 표는 `icons.ts`).
   - 색 값은 `web/src/styles/tokens.css`에만 적는다. 다른 파일은 CSS 변수를 쓴다.
   - 사이트는 자기 출처(live는 설정한 서버도)에만 요청한다. 밖의 글꼴, CDN, 통계를 넣지 않는다.
   - 브라우저 저장소(localStorage, sessionStorage, 쿠키, IndexedDB)를 쓰지 않는다. react-router의 `ScrollRestoration`도 쓰지 않는다.
