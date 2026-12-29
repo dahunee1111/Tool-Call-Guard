@@ -16,8 +16,8 @@ export default defineConfig({
   use: { browserName: "chromium", trace: "retain-on-failure" },
   webServer: [serve(SNAPSHOT_SITE), serve(LIVE_SITE)],
   projects: [
-    { name: "snapshot-1280", testMatch: "snapshot.spec.ts", use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 1280, height: 800 } } },
-    { name: "snapshot-390", testMatch: "snapshot.spec.ts", use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 390, height: 844 } } },
+    { name: "snapshot-1280", testMatch: ["snapshot.spec.ts", "screens.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 1280, height: 800 } } },
+    { name: "snapshot-390", testMatch: ["snapshot.spec.ts", "screens.spec.ts"], use: { baseURL: SNAPSHOT_SITE.url, viewport: { width: 390, height: 844 } } },
     { name: "live", testMatch: "live.spec.ts", use: { baseURL: LIVE_SITE.url, viewport: { width: 1280, height: 800 } } },
   ],
 });

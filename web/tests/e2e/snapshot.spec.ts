@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, expectAccessible, expectNoSideScroll, SCREENS, test, UNFINISHED } from "./fixtures.ts";
+import { expect, expectAccessible, expectDrawn, expectNoSideScroll, SCREENS, test } from "./fixtures.ts";
 
 const LOADING = "기록을 불러오는 중이다.";
 const DATA = "**/data/**";
@@ -23,14 +23,14 @@ async function recordLoading(page: Page) {
 for (const { path, tab: name, title, data } of SCREENS) {
   test(`${name}: 탭으로 열린다`, async ({ page }) => {
     await page.goto(path === "/" ? "#/limits" : "");
-    await expect(page.getByText(UNFINISHED)).toBeVisible();
+    await expectDrawn(page, path === "/" ? "한계" : "개요");
     const answer = page.waitForResponse((r) => r.url().endsWith(`/data/v1/report/${data}.json`));
     await tab(page, name).click();
     expect((await answer).status()).toBe(200);
     await expect(h1(page)).toHaveText(title);
     await expect(h1(page)).toBeFocused();
     await expect(page).toHaveTitle(`${name} | Tool Call Guard`);
-    await expect(page.getByText(UNFINISHED)).toBeVisible();
+    await expectDrawn(page, name);
     await expect(page.locator('[aria-current="page"]')).toHaveText(name);
     await expectNoSideScroll(page);
     await expectAccessible(page);
@@ -41,7 +41,7 @@ test("시행 하나의 주소가 열린다", async ({ page }) => {
   const answer = page.waitForResponse((r) => r.url().endsWith("/data/v1/report/runs/d26_A_test/trials/37/4.json"));
   await page.goto("#/runs/d26_A_test/37/4");
   expect((await answer).status()).toBe(200);
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "실행 기록");
   await expect(page.locator('[aria-current="page"]')).toHaveText("실행 기록");
   await expectNoSideScroll(page);
   await expectAccessible(page);
@@ -63,7 +63,7 @@ test("0.3초 안에 끝나면 불러오는 중을 보이지 않는다", async ({
   await asked;
   await page.clock.runFor(299);
   await answer();
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "게이트");
   expect(await loadingSeen()).toBe(false);
 });
 
@@ -76,7 +76,7 @@ test("늦으면 불러오는 중을 보인다", async ({ page }) => {
   await page.goto("#/gates");
   await expect(h1(page)).toHaveText("게이트"); // 제목은 바로 나온다
   await expect(page.locator('[aria-busy="true"]')).toContainText(LOADING);
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "게이트");
   await expect(page.locator("[aria-busy]")).toHaveCount(0);
   expect(await loadingSeen()).toBe(true);
 });
@@ -99,7 +99,7 @@ test("불러오지 못하면 알리고, 다시 시도하면 열린다", async ({
   await expectAccessible(page);
   await page.unroute(DATA);
   await page.getByRole("button", { name: "다시 시도" }).click();
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "결과");
 });
 
 for (const { path, title, notice, body } of [
@@ -125,38 +125,39 @@ for (const { path, title, notice, body } of [
   });
 }
 
-test("글꼴이 실제로 적용되고, 받은 크기를 잰다", async ({ page, viewport }) => {
-  const fonts: { url: string; bytes: number }[] = [];
-  page.on("response", async (response) => {
-    if (response.url().endsWith(".woff2")) fonts.push({ url: response.url(), bytes: (await response.body()).length });
-  });
-  await page.goto("", { waitUntil: "networkidle" });
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+for (const { path, tab: name, data } of SCREENS.slice(0, 2)) {
+  test(`${name}: 글꼴이 실제로 적용되고, 받은 크기를 잰다`, async ({ page, viewport }) => {
+    const fonts: { url: string; bytes: number }[] = [];
+    page.on("response", async (response) => {
+      if (response.url().endsWith(".woff2")) fonts.push({ url: response.url(), bytes: (await response.body()).length });
+    });
+    await page.goto(`#${path}`, { waitUntil: "networkidle" });
+    await expectDrawn(page, name);
+    await page.evaluate(() => document.fonts.ready);
 
-  // 계산된 이름이 아니라 브라우저가 글자를 그리는 데 쓴 글꼴
-  const session = await page.context().newCDPSession(page);
-  await session.send("DOM.enable");
-  await session.send("CSS.enable");
-  const { root } = await session.send("DOM.getDocument");
-  for (const [selector, family] of [["h1", "Black Han Sans"], ["main p", "Noto Sans KR"]] as const) {
-    const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
-    const used = (await session.send("CSS.getPlatformFontsForNode", { nodeId })).fonts;
-    expect(used.map((f) => [f.familyName, f.isCustomFont])).toEqual([[expect.stringContaining(family), true]]);
-  }
-  await expect.poll(() => fonts.length).toBeGreaterThan(1);
-  for (const { url } of fonts) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
+    // 계산된 이름이 아니라 브라우저가 글자를 그리는 데 쓴 글꼴
+    const session = await page.context().newCDPSession(page);
+    await session.send("DOM.enable");
+    await session.send("CSS.enable");
+    const { root } = await session.send("DOM.getDocument");
+    for (const [selector, family] of [["h1", "Black Han Sans"], ["main p", "Noto Sans KR"], ["main code", "IBM Plex Mono"]] as const) {
+      const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const used = (await session.send("CSS.getPlatformFontsForNode", { nodeId })).fonts;
+      expect(used.map((f) => [f.familyName, f.isCustomFont])).toEqual([[expect.stringContaining(family), true]]);
+    }
+    await expect.poll(() => fonts.length).toBeGreaterThan(1);
+    for (const { url } of fonts) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
 
-  if (viewport?.width === 1280) {
     mkdirSync("test-results", { recursive: true });
-    writeFileSync("test-results/home-fonts.json", JSON.stringify({ files: fonts.length, bytes: fonts.reduce((n, f) => n + f.bytes, 0) }));
-  }
-});
+    const size = { screen: name, width: viewport?.width, files: fonts.length, bytes: fonts.reduce((n, f) => n + f.bytes, 0) };
+    writeFileSync(`test-results/fonts-${data}-${String(viewport?.width)}.json`, JSON.stringify(size));
+  });
+}
 
 test("좁으면 탭 줄만 가로로 밀린다", async ({ page }) => {
   await page.setViewportSize({ width: 300, height: 700 }); // 390에서는 탭 다섯이 다 들어간다
   await page.goto("");
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "개요");
   await expectNoSideScroll(page);
   const nav = page.getByRole("navigation");
   expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
@@ -170,7 +171,7 @@ test("좁으면 탭 줄만 가로로 밀린다", async ({ page }) => {
 
 test("키보드로 건너뛰고 화면을 바꾼다", async ({ page }) => {
   await page.goto("");
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "개요");
   const skip = page.getByRole("link", { name: "본문으로 건너뛰기" });
   expect((await skip.boundingBox())?.width).toBeLessThanOrEqual(1);
   await page.keyboard.press("Tab");
@@ -194,7 +195,7 @@ test("키보드로 건너뛰고 화면을 바꾼다", async ({ page }) => {
 test("브라우저 저장소에 아무것도 남기지 않는다", async ({ page, context }) => {
   await page.goto("");
   for (const { tab: name } of SCREENS) await tab(page, name).click();
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "한계");
   expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length])).toEqual([0, 0, 0]);
   expect(await context.cookies()).toEqual([]);
 });

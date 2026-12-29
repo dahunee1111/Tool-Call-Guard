@@ -1,6 +1,6 @@
 import { startGuardServer, type GuardServer } from "../support/guardServer.ts";
-import { expect, expectAccessible, expectNoSideScroll, SCREENS, test, UNFINISHED } from "./fixtures.ts";
-import { GUARD_PORT, GUARD_URL, LIVE_SITE } from "./sites.ts";
+import { expect, expectAccessible, expectDrawn, expectNoSideScroll, SCREENS, test } from "./fixtures.ts";
+import { GUARD_PORT, GUARD_URL, LIVE_SITE, SNAPSHOT_SITE } from "./sites.ts";
 
 test.describe.configure({ mode: "serial" }); // 마지막 테스트가 서버를 끈다
 
@@ -19,7 +19,22 @@ for (const { path, tab, title, data } of SCREENS) {
     await page.goto(`#${path}`);
     expect((await answer).status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    await expect(page.getByText(UNFINISHED)).toBeVisible();
+    await expectDrawn(page, tab);
+  });
+}
+
+for (const { path, tab } of SCREENS.slice(0, 2)) {
+  test(`${tab}: 본문의 글이 snapshot 빌드와 같다`, async ({ page, context }) => {
+    const snapshot = await context.newPage();
+    await page.goto(`#${path}`);
+    await snapshot.goto(`${SNAPSHOT_SITE.url}#${path}`);
+    const texts = [];
+    for (const site of [page, snapshot]) {
+      await expectDrawn(site, tab);
+      texts.push(await site.locator("main").innerText());
+    }
+    expect(texts[0]?.length).toBeGreaterThan(1000);
+    expect(texts[0]).toBe(texts[1]);
   });
 }
 
@@ -28,7 +43,7 @@ test("운영 탭이 있고, 좁아도 화면이 넘치지 않는다", async ({ p
   await page.getByRole("navigation").getByRole("link", { name: "운영" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("운영");
   await expect(page.locator('[aria-current="page"]')).toHaveText("운영");
-  await expect(page.getByText(UNFINISHED)).toBeVisible();
+  await expectDrawn(page, "운영");
   await expectAccessible(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoSideScroll(page);
