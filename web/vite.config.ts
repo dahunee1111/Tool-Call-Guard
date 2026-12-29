@@ -53,6 +53,7 @@ export default defineConfig({
       { extends: true, test: { name: "unit", include: ["src/**/*.test.{ts,tsx}"], environment: "jsdom" } },
       { extends: true, test: { name: "rules", include: ["tests/rules/*.test.ts"], environment: "node" } },
       { extends: true, test: { name: "claims", include: ["tests/claims/*.test.ts"], environment: "node" } },
+      { extends: true, test: { name: "trials", include: ["tests/trials/*.test.tsx"], environment: "jsdom" } },
       { extends: true, test: { name: "compare", include: ["tests/compare/*.test.ts"], environment: "node" } },
       { extends: true, test: { name: "dist", include: ["tests/dist/*.test.ts"], environment: "node" } },
     ],

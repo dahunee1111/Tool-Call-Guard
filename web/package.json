@@ -18,6 +18,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run --project unit --project rules",
     "test:claims": "vitest run --project claims",
+    "test:trials": "vitest run --project trials",
     "test:compare": "vitest run --project compare",
     "test:dist": "vitest run --project dist",
     "test:e2e": "playwright test",

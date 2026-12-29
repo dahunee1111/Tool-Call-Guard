@@ -139,7 +139,7 @@ for (const { path, title, notice, body } of [
   });
 }
 
-for (const { path, tab: name, data } of SCREENS.slice(0, 2)) {
+for (const { path, tab: name, data } of SCREENS.slice(0, 3)) {
   test(`${name}: 글꼴이 실제로 적용되고, 받은 크기를 잰다`, async ({ page, viewport }) => {
     const fonts: { url: string; bytes: number }[] = [];
     page.on("response", async (response) => {

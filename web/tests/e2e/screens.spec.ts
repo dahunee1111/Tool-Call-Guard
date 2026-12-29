@@ -230,7 +230,7 @@ test("개요의 단추와 링크가 맞는 주소로 간다", async ({ page }) =
     await page.goto("#/");
     await page.locator("main").getByRole("link", { name, exact: true }).click();
     await expect.poll(() => new URL(page.url()).hash).toBe(hash);
-    if (hash !== "#/results") await expectDrawn(page, "실행 기록"); // 아직 자리 표시다
+    await expectDrawn(page, name === "결과 보기" ? "결과" : name === "한계 읽기" ? "한계" : "실행 기록");
   }
 });
 

@@ -6,7 +6,7 @@ import { CLAIMS, type ClaimId, type Responses } from "../../src/claims.ts";
 import { AXIS } from "../../src/parts/axis.ts";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../public/data/v1/report/${name}.json`, import.meta.url), "utf8"));
-const snapshot = { meta: read("meta"), overview: read("overview"), results: read("results") } as Responses;
+const snapshot = { meta: read("meta"), overview: read("overview"), results: read("results"), runs: read("runs") } as Responses;
 
 /** 있어야 하는 항목. 없으면 던진다. */
 function the<T>(value: T | undefined): T {
@@ -20,6 +20,11 @@ const uncovered = (r: Responses, i: number) => the(r.results.uncovered_violation
 const group = (r: Responses, name: string) => the(r.results.failures.groups.find((g) => g.name === name));
 
 /** 문장마다, 거짓으로 만드는 변경. 문장이 여러 가지를 말하면 그만큼 둔다. */
+const featured = (r: Responses, index: number) => {
+  const { run, task, trial } = the(r.runs.featured[index]).ref;
+  return the(r.runs.runs.find((x) => x.run === run)?.trials.find((t) => t.task === task && t.trial === trial));
+};
+
 const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   "dev-violations": {
     "A와 E의 순서가 바뀜": (r) => r.overview.covered_violations.reverse(),
@@ -121,6 +126,23 @@ const BREAKS: Record<ClaimId, Record<string, (r: Responses) => unknown>> = {
   },
   "omissions-ambiguous": { "하나는 분명함": (r) => add(the(group(r, "누락").types[0]).ambiguous_trials, -1) },
   "two-expectations": { "하나뿐": (r) => r.results.expectations.pop() },
+  "six-featured": { "다섯": (r) => r.runs.featured.pop() },
+  "featured-names": {
+    "고쳐서 통과한 시행이 실패": (r) => (featured(r, 0).passed = false),
+    "이유도 준 실행": (r) => (the(r.runs.runs.find((run) => run.run === "d25_focus_C")).feedback_level = "with_reason"),
+    "위반이 없음": (r) => (featured(r, 2).counts.would_block = 0),
+    "게이트가 막았을 호출": (r) => (featured(r, 3).counts.would_block = 1),
+    "다루지 않는 위반에 없음": (r) => r.results.uncovered_violations.map((v) => (v.by_condition = [])),
+    "판정 불가가 0": (r) => (featured(r, 4).counts.undecidable = 0),
+    "쓰기 호출이 있음": (r) => (featured(r, 5).counts.write_calls = 1),
+    "모르는 이름": (r) => (the(r.runs.featured[1]).name = "새 이름"),
+  },
+  "all-test-trials": {
+    "시험 실행이 둘": (r) => r.runs.runs.pop(),
+    "시험 실행이 발췌": (r) => (the(r.runs.runs.at(-1)).origin = "excerpt"),
+    "시행 하나가 빠짐": (r) => the(r.runs.runs.at(-1)).trials.pop(),
+    "고르지 않은 개발 기록": (r) => the(r.runs.runs[0]).trials.push({ ...featured(r, 1), trial: 2 }),
+  },
 };
 
 describe.each(Object.entries(CLAIMS))("%s", (id, { holds }) => {

@@ -74,6 +74,9 @@ jobs:
       - name: 결과에 기댄 문장
         run: npm run test:claims
 
+      - name: 시행 302개를 모두 그린다
+        run: npm run test:trials
+
       - name: snapshot 빌드
         run: |
           npm run build
