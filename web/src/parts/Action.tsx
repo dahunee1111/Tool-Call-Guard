@@ -33,6 +33,16 @@ export function ButtonLink({ to, plain = false, before, after, children }: Butto
   );
 }
 
+/** 사이트 밖으로 나가는 흰 단추. 끝에 바깥 링크 기호가 있다. */
+export function OutsideButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a className={`${styles.button ?? ""} ${styles.plain ?? ""}`} href={href}>
+      {children}
+      <Icon of="outside" size={18} />
+    </a>
+  );
+}
+
 export function Button({ onClick, before, after, children }: ButtonProps & { onClick: () => void }) {
   return (
     <button type="button" className={styles.button} onClick={onClick}>

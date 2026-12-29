@@ -1,0 +1,78 @@
+.group,
+.document {
+  padding-inline: max(var(--page-side), calc((100% - var(--page-width)) / 2));
+}
+
+/* 이름과 항목이 나란하고, 좁으면 이름이 위로 간다. 마지막 항목의 아래 여백까지 더해 구역의 여백이 된다 */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 56px;
+  align-items: flex-start;
+  padding-block: var(--section-space) calc(var(--section-space) - 20px);
+  background: var(--white);
+}
+
+.group:nth-of-type(odd) {
+  background: var(--panel);
+}
+
+.name {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 14px;
+  align-items: center;
+  max-width: 280px;
+}
+
+.name h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--text-30);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.items {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items > li {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: var(--border-row);
+}
+
+.items > li > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.items h3 {
+  margin: 0;
+  font-size: var(--text-18);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.items p {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--text-16);
+  line-height: 1.75;
+}
+
+.document {
+  padding-block: 8px 64px;
+}

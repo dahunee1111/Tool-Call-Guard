@@ -4,9 +4,9 @@
  */
 import {
   ArrowRight, Ban, Bot, ChartColumn, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
-  CornerDownLeft, Cpu, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, Languages, List, ListChecks, ListX, Lock,
+  CornerDownLeft, Cpu, Database, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, Languages, List, ListChecks, ListX, Lock,
   Luggage, MessageSquare, PenLine, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
-  SquarePen, Target, Ticket, TriangleExclamationPoint, Undo2, User, Wrench, type LucideIcon,
+  SquarePen, Tags, Target, Ticket, TriangleExclamationPoint, Undo2, User, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS = {
@@ -75,6 +75,13 @@ export const ICONS = {
   wrongRefusal: Hand,
   wrongArgument: PenLine,
   omission: ListX,
+
+  // 한계
+  experiment: FlaskConical,
+  document: FileText,
+  fewTasks: ListChecks,
+  classified: Tags,
+  stored: Database,
 
   // 안내 상자와 그 단추
   notLoaded: CloudOff,

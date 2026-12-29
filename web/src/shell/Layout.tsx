@@ -4,10 +4,9 @@ import type { Build, Made } from "../build.ts";
 import { At } from "../display/at.ts";
 import { Shown } from "../display/Shown.tsx";
 import { Icon, IconPlate } from "../parts/Icon.tsx";
+import { REPOSITORY } from "../repository.ts";
 import styles from "./Layout.module.css";
 import { OPS_TAB, screenOf, TABS } from "./tabs.ts";
-
-const REPOSITORY = "https://github.com/dahunee1111/Tool-Call-Guard";
 
 export function Layout({ build }: { build: Build }) {
   const { pathname } = useLocation();
