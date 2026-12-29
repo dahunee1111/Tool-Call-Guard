@@ -6,15 +6,17 @@ interface Props {
   /** 제목 아래의 설명. */
   lead?: ReactNode;
   tone?: "plain" | "panel";
-  /** 개요의 넓은 구역 (위아래 64px, 사이 28px). */
-  wide?: boolean;
+  /** 결과의 첫 구역. 위아래 여백이 좁다. */
+  first?: boolean;
+  /** 개요의 두 구역. 제목과 내용의 사이가 조금 넓다. */
+  roomy?: boolean;
   children: ReactNode;
 }
 
 /** 구역 하나: 흰 바탕이나 패널 바탕, 제목, 설명, 내용. */
-export function Section({ title, lead, tone = "plain", wide = false, children }: Props) {
+export function Section({ title, lead, tone = "plain", first = false, roomy = false, children }: Props) {
   return (
-    <section className={[styles.section, styles[tone], wide && styles.wide].filter(Boolean).join(" ")}>
+    <section className={[styles.section, styles[tone], first && styles.first, roomy && styles.roomy].filter(Boolean).join(" ")}>
       {title !== undefined && <h2>{title}</h2>}
       {lead !== undefined && <p className={styles.lead}>{lead}</p>}
       {children}

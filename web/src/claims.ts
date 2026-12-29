@@ -46,6 +46,8 @@ const violation = ({ results }: Responses, line: number) => {
 const trialsOf = (found: { run: string; task: string; trial: number }[]) => new Set(found.map((c) => `${c.run} ${c.task} ${String(c.trial)}`));
 const isMain = (c: { compare: string; baseline: string; role: string }) => c.compare === "E" && c.baseline === "A" && c.role === "대표";
 
+const runOf = (meta: MetaOut, name: string) => meta.runs.find((run) => run.run === name);
+
 /** 고른 기록의 이름이 그 시행의 사실과 맞는지. */
 const FEATURED: Readonly<Record<string, (run: RunTrials, trial: TrialSummary, r: Responses) => boolean>> = {
   "막히고, 고쳐서 통과": (_, { counts, passed }) => counts.enforced >= 1 && passed,
@@ -63,13 +65,15 @@ export const CLAIMS = {
   // ---------------------------------------------------------------- 개요
   "dev-violations": {
     screen: "overview",
-    places: ["개발 집합 □시행 가운데 기록만 할 때 □개, 막을 때 □개입니다."],
+    places: ["기록만 할 때", "막을 때", "개발 집합 □시행 가운데 기록만 할 때 □개, 막을 때 □개입니다."],
     holds: ({ overview, meta }) => {
       const rows = overview.covered_violations;
       const [a, e] = rows;
       if (a === undefined || e === undefined) return false;
-      const dev = rows.every((row) => meta.runs.find((run) => run.run === row.run)?.split === "dev");
-      return list(rows.map((r) => r.condition)) === "A E" && dev && n(a.blocked_trials) === 0 && n(e.blocked_trials) >= 1 && same(rows.map((r) => n(r.n_trials)));
+      const runs = rows.map((row) => runOf(meta, row.run));
+      const recordsThenBlocks = list(runs.map((run) => `${run?.split ?? ""}:${run?.mode ?? ""}`)) === "dev:record dev:enforce";
+      const fits = n(e.violation_trials) <= n(a.violation_trials); // 막을 때의 칸 그림은 기록만 할 때의 수만큼 칸을 둔다
+      return list(rows.map((r) => r.condition)) === "A E" && recordsThenBlocks && fits && n(a.blocked_trials) === 0 && n(e.blocked_trials) >= 1 && same(rows.map((r) => n(r.n_trials)));
     },
   },
   "recovery-c-e": {
@@ -114,6 +118,38 @@ export const CLAIMS = {
   },
 
   // ---------------------------------------------------------------- 결과
+  "key-violations": {
+    screen: "results",
+    places: ["개발 집합 □시행. 기록만 할 때와 막을 때입니다."],
+    holds: (r) => {
+      const rows = split(r, "dev").covered_violations;
+      const [a, e] = [rows.find((row) => row.condition === "A"), only(rows, "E")];
+      if (a === undefined) return false;
+      return runOf(r.meta, a.run)?.mode === "record" && runOf(r.meta, e.run)?.mode === "enforce" && n(a.n_trials) === n(e.n_trials);
+    },
+  },
+  "key-recovery": {
+    screen: "results",
+    places: ["이유와 고치는 법을 돌려줄 때입니다."],
+    holds: ({ results, meta }) => {
+      const run = runOf(meta, only(results.recovery, "E").run);
+      return run?.split === "focus" && run.condition === "E" && run.mode === "enforce" && run.feedback_level === "with_hint";
+    },
+  },
+  "key-difference": {
+    screen: "results",
+    places: ["시험 집합의 E 대 A. □ 구간 □~□."],
+    holds: (r) => split(r, "test").comparisons.filter((c) => c.compare === "E" && c.baseline === "A").map(isMain).join() === "true",
+  },
+  "key-failures": {
+    screen: "results",
+    places: ["시험 집합의 실패를 모두 읽고 나눴습니다."],
+    holds: (r) => {
+      const { total, groups } = r.results.failures;
+      const failed = split(r, "test").rows.map((row) => Math.round(n(row.n_trials) * (1 - n(row.final))));
+      return failed.length === 3 && sum(failed) === n(total) && sum(groups.map((g) => n(g.total))) === n(total);
+    },
+  },
   "five-times": {
     screen: "results",
     places: [
@@ -143,7 +179,7 @@ export const CLAIMS = {
   },
   "guard-uncovered": {
     screen: "results",
-    places: ["게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행됩니다.", ", 가드를 켰지만 실행됨"],
+    places: ["게이트가 다루지 않는 위반은 가드를 켜도 그대로 실행됩니다.", "가드를 켰지만 실행됨"],
     holds: (r) => n(only(violation(r, 111).by_condition, "E").trials) >= 1,
   },
   "test-violations-rare": {
@@ -165,7 +201,7 @@ export const CLAIMS = {
   },
   "baggage-fee": {
     screen: "results",
-    places: ["이 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐습니다 (정책 □)."],
+    places: ["다루지 않는 위반 가운데 A와 B의 한 시행씩에서는 무료여야 할 수하물에 요금을 받는 호출도 실행됐습니다 (정책 □)."],
     holds: (r) => {
       const [rows, others] = [violation(r, 85).by_condition, violation(r, 111).by_condition];
       const destination = trialsOf(others.flatMap((c) => c.found));
@@ -195,6 +231,12 @@ export const CLAIMS = {
     screen: "results",
     places: ["과제 □개를 □번씩"],
     holds: ({ results: { recovery } }) => same(recovery.map((r) => n(r.n_tasks))) && same(recovery.map((r) => n(r.trials_per_task))),
+  },
+  "recovery-chart": {
+    screen: "results",
+    places: ["막대는 통과한 비율이고 가는 선은 □ 구간입니다. 노란 막대가 가드의 기본 설정입니다."],
+    holds: ({ results: { recovery, measurement } }) =>
+      list(recovery.map((row) => row.condition)) === "C D E" && same([...recovery.map((row) => n(row.interval.confidence)), n(measurement.bootstrap.confidence)]),
   },
   "within-noise": {
     screen: "results",
@@ -245,10 +287,14 @@ export const CLAIMS = {
   },
   "comparison-roles": {
     screen: "results",
-    places: ["E 가드 - A가 미리 정한 대표 비교이고, B가 들어간 둘은 미리 정한 보조 비교, A 한 번 더 - A는 잡음의 크기입니다."],
+    places: ["대표는 미리 정한 대표 비교, 보조는 미리 정한 보조 비교, 잡음 바닥은 같은 조건을 다시 돌린 잡음의 크기입니다."],
     holds: (r) =>
       comparisons(r).every((c) => {
         const names = [c.compare, c.baseline];
+        const rows = split(r, c.split).rows;
+        const [compared, baseline] = [c.compare_label, c.baseline_label].map((label) => rows.find((row) => row.label === label)?.condition);
+        const again = compared !== undefined && compared === baseline && c.compare !== c.baseline;
+        if ((c.role === "잡음 바닥") !== again) return false; // 두 쪽의 조건이 같은 비교만 잡음 바닥이다
         return c.role === (names.includes("B") ? "보조" : names.includes("A2") ? "잡음 바닥" : isMain(c) ? "대표" : "모르는 비교");
       }) && r.results.splits.every((s) => s.comparisons.filter((c) => c.role === "보조").length === 2),
   },
@@ -260,8 +306,10 @@ export const CLAIMS = {
   "failure-groups": {
     screen: "results",
     places: [
-      "시험 집합의 실패 □개 (A □, B □, E □)",
-      "정책 위반 □개 가운데 게이트가 다루는 것은 □개입니다.",
+      "시험 집합의 실패 □개",
+      "A □, B □, E □",
+      ", 이 가운데 게이트가 다루는 것 □개",
+      "빨간 막대의 빗금은 게이트가 다루는 위반 □개입니다.",
       "잘못된 거절은 정책이 허용하는 요청을 거절한 것입니다.",
       "맞는 유형 없음은 정책대로 거절했는데 사용자가 대안을 사양했거나, 사용자의 조건과 과제의 정답이 어긋난 경우입니다.",
     ],

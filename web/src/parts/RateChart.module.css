@@ -1,0 +1,126 @@
+.figure {
+  --room: 250px;
+}
+
+.chart,
+.chart tbody {
+  display: block;
+}
+
+.chart tr {
+  display: flex;
+  height: 40px;
+}
+
+.chart th {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 108px;
+  height: 40px;
+  padding: 0;
+  font-size: var(--text-15);
+  font-weight: 700;
+  text-align: left;
+}
+
+.chart td {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* 눈금선은 막대의 줄까지만 긋는다 */
+.chart td > :first-child {
+  bottom: auto;
+  height: 40px;
+}
+
+.bar {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  box-sizing: border-box;
+  height: 20px;
+  border: var(--border);
+  border-left: 0;
+  border-radius: 0 var(--radius-button) var(--radius-button) 0;
+  background: var(--white);
+}
+
+.second {
+  background: var(--band-note);
+}
+
+.guard {
+  background: var(--yellow);
+}
+
+.interval {
+  position: absolute;
+  top: 19px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.interval::before,
+.interval::after {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+  content: "";
+}
+
+.interval::before {
+  left: -1px;
+}
+
+.interval::after {
+  right: -1px;
+}
+
+.value {
+  position: absolute;
+  top: 8px;
+  left: calc(100% - var(--room) + 14px);
+  font-size: var(--text-15);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.value > span {
+  margin-left: 4px;
+  color: var(--note);
+}
+
+.axis {
+  height: 22px;
+  margin-top: 4px;
+  padding-left: 108px;
+  color: var(--note);
+  font-size: var(--text-14);
+}
+
+.axis > span {
+  position: relative;
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .figure {
+    --room: 12px;
+  }
+
+  .chart tr {
+    height: 68px;
+  }
+
+  .value {
+    top: 36px;
+    left: 0;
+  }
+}

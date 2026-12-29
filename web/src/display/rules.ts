@@ -78,6 +78,8 @@ export const RULES = {
   count: numeric(whole),
   /** 84.7% */
   percent: numeric((value) => `${(value * 100).toFixed(1)}%`),
+  /** 64.7. 구간의 양끝처럼 옆에 단위가 있을 때 */
+  tenths: numeric((value) => (value * 100).toFixed(1)),
   /** +1.3 */
   points: numeric(signedPoints),
   /** 95% */

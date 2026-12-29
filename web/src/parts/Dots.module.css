@@ -1,0 +1,23 @@
+/* 한 줄에 25칸까지 */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 350px;
+}
+
+.dots > span {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1.5px var(--note);
+}
+
+.dots > .filled {
+  background: var(--white);
+  box-shadow: none;
+}
+
+.guard > .filled {
+  background: var(--yellow);
+}

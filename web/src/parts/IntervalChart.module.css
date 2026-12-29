@@ -1,73 +1,87 @@
 .chart,
 .chart tbody {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
 }
 
 .chart caption {
-  display: block;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin-top: 4px;
+  border-bottom: var(--border-row);
   color: var(--note);
+  font-size: var(--text-15);
+  font-weight: 700;
+}
+
+.chart tr,
+.axis {
+  display: flex;
+  align-items: center;
+}
+
+.chart tr {
+  min-height: 36px;
+}
+
+.chart th {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  width: 250px;
+  padding: 0;
   font-size: var(--text-15);
   font-weight: 700;
   text-align: left;
 }
 
-.chart + .chart {
-  margin-top: 8px;
-}
-
-.chart tr,
-.chart td,
-.axis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: center;
-}
-
-.chart th {
-  flex: none;
-  width: 176px;
-  padding: 0;
-  font-size: var(--text-16);
-  font-weight: 700;
-  text-align: left;
-}
-
+/* 좁으면 값이 이름의 줄로 올라가고 그림이 다음 줄로 간다 */
 .chart td {
-  flex: 1 1 506px;
-  min-width: 0;
-  padding: 0;
+  display: contents;
 }
 
 .plot {
+  --room: 0px;
+
   position: relative;
-  flex: 1 1 300px;
-  height: 30px;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
 }
 
-.plot > * {
+.range,
+.point {
   position: absolute;
 }
 
-.zero {
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--red);
-}
-
 .range {
-  top: 13px;
+  top: 16px;
   height: 4px;
   border-radius: 2px;
   background: var(--ink);
 }
 
+.range::before,
+.range::after {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+  content: "";
+}
+
+.range::before {
+  left: -1px;
+}
+
+.range::after {
+  right: -1px;
+}
+
 .point {
-  top: 8px;
+  top: 11px;
   box-sizing: border-box;
   width: 14px;
   height: 14px;
@@ -77,43 +91,70 @@
   background: var(--ink);
 }
 
-.value {
+.main {
+  top: 9px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border: 3px solid var(--ink);
+  background: var(--yellow);
+}
+
+.value,
+.unit {
   flex: none;
   width: 190px;
-  font-size: var(--text-16);
+  text-align: right;
+}
+
+.value {
+  font-size: var(--text-15);
   font-variant-numeric: tabular-nums;
 }
 
 .axis {
-  align-items: flex-start;
-  padding-left: 192px;
+  min-height: 24px;
+  margin-top: 6px;
+  padding-left: 250px;
   color: var(--note);
   font-size: var(--text-14);
 }
 
-.ticks {
+.numbers {
+  --room: 0px;
+
   position: relative;
-  flex: 1 1 300px;
-  height: 20px;
+  flex: 1;
+  height: 22px;
 }
 
-.ticks > span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-
-.unit {
-  flex: none;
-  width: 190px;
-}
-
-/* 이름표와 그림이 한 줄에 들어가지 않으면 그림이 다음 줄로 간다. 눈금도 왼쪽 끝에 맞춘다 */
 @media (max-width: 760px) {
-  .axis {
-    padding: 4px 0 0;
+  .chart tr {
+    flex-wrap: wrap;
+    padding: 6px 0;
   }
 
   .chart th {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .plot {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  .value {
+    width: auto;
+  }
+
+  .axis {
+    flex-wrap: wrap;
+    padding-left: 0;
+  }
+
+  .numbers,
+  .unit {
+    flex: 0 0 100%;
   }
 }

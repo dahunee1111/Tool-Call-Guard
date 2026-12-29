@@ -17,7 +17,6 @@
   font-size: var(--text-title);
   font-weight: 400;
   line-height: var(--leading-title);
-  text-wrap: balance;
 }
 
 .lead {
@@ -35,8 +34,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
   gap: 28px 64px;
-  align-items: end;
-  padding-block: 72px 64px;
+  align-items: center;
+  padding-block: 60px 56px;
 }
 
 .home .lead {

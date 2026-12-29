@@ -1,0 +1,30 @@
+.lines {
+  position: absolute;
+  inset: 0;
+}
+
+.lines > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.line,
+.solid {
+  width: 1px;
+  background: var(--grid);
+}
+
+.solid {
+  background: var(--ink);
+}
+
+.dashed {
+  border-left: 2px dashed var(--red);
+}
+
+.number {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

@@ -122,6 +122,10 @@
   align-items: center;
 }
 
+.developer svg {
+  color: var(--yellow);
+}
+
 .made {
   color: var(--band-note);
   font-size: var(--text-14);

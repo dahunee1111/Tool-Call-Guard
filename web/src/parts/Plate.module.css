@@ -1,11 +1,12 @@
 .plate {
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   border: var(--border);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-button);
   background: var(--yellow);
   font-family: var(--font-title);
   font-size: var(--text-24);

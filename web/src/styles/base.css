@@ -22,6 +22,11 @@ a:hover {
   outline-offset: 3px;
 }
 
+/* "18 / 19"는 줄이 바뀌지 않는다 */
+.unbroken {
+  white-space: nowrap;
+}
+
 /* 낭독기만 읽는 글 */
 .spoken {
   position: absolute;

@@ -10,7 +10,7 @@
   --white: #ffffff;
   --band-body: #e6e8ec;
   --band-note: #c9ccd3;
-  --bar-light: #9aa0ab;
+  --grid: #e6e8ec;
 
   --font-title: "Black Han Sans", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -30,7 +30,6 @@
   --text-32: 32px;
   --text-40: 40px;
   --text-56: 56px;
-  --text-60: 60px;
   --text-title: clamp(36px, 4.4vw, 52px);
   --text-title-home: clamp(40px, 5.4vw, 68px);
 

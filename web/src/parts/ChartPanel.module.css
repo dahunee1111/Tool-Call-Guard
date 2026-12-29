@@ -1,0 +1,59 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  line-height: normal;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: 7px 7px 0 0;
+  background: var(--ink);
+  color: var(--white);
+}
+
+.title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--text-16);
+  font-weight: 700;
+}
+
+.title svg {
+  color: var(--yellow);
+}
+
+.scope {
+  color: var(--band-note);
+  font-size: var(--text-14);
+}
+
+.body {
+  flex: 1;
+  padding: 16px 18px 12px;
+}
+
+.flush {
+  flex: 1;
+  overflow: clip;
+  border-radius: 0 0 8px 8px;
+}
+
+.foot {
+  padding: 12px 18px;
+  border-top: var(--border-row);
+  border-radius: 0 0 8px 8px;
+  background: var(--panel);
+  color: var(--note);
+  font-size: var(--text-15);
+  line-height: 1.65;
+}

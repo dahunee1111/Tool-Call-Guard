@@ -1,4 +1,4 @@
-/* 창이 아니라 그림이 놓인 칸의 폭을 본다. 창의 폭으로는 1120px이고, 스크롤 막대가 자리를 차지하면 그만큼 넓을 때다 */
+/* 창이 아니라 그림이 놓인 칸의 폭을 본다. 창의 폭으로는 1224px이고, 스크롤 막대가 자리를 차지하면 그만큼 넓을 때다 */
 .diagram {
   container-type: inline-size;
 }
@@ -12,7 +12,7 @@
   display: none;
 }
 
-@container (min-width: 1040px) {
+@container (min-width: 1144px) {
   .across {
     display: block;
   }
@@ -26,12 +26,12 @@
   position: relative;
 }
 
-.plane svg {
+.plane > svg {
   position: absolute;
   inset: 0;
 }
 
-.plane polyline {
+.plane > svg polyline {
   fill: none;
   stroke: var(--ink);
   stroke-linecap: round;
@@ -39,7 +39,7 @@
   stroke-width: 2;
 }
 
-.plane polygon {
+.plane > svg polygon {
   fill: var(--ink);
 }
 
@@ -47,15 +47,23 @@
   position: absolute;
   display: flex;
   box-sizing: border-box;
+  gap: 12px;
   align-items: center;
-  justify-content: center;
-  padding: 8px;
+  padding: 0 16px;
   border: var(--border);
   border-radius: var(--radius-box);
   background: var(--white);
-  font-size: var(--text-16);
+  font-size: var(--text-15);
   line-height: 1.5;
-  text-align: center;
+}
+
+.box > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.box b {
+  font-size: var(--text-17);
 }
 
 .guard {
@@ -66,15 +74,18 @@
   position: absolute;
   font-size: var(--text-14);
   font-weight: 700;
-  line-height: 16px;
+  line-height: 20px;
   text-align: center;
 }
 
 .down .box {
+  gap: 10px;
+  padding: 0 14px;
+  font-size: var(--text-14);
   line-height: 1.45;
 }
 
 .down .label {
-  line-height: 18px;
+  line-height: 1.45;
   text-align: left;
 }
