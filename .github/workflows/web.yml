@@ -71,6 +71,9 @@ jobs:
           npm run snapshot -- --check
           npm run snapshot
 
+      - name: 결과에 기댄 문장
+        run: npm run test:claims
+
       - name: snapshot 빌드
         run: |
           npm run build
