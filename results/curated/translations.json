@@ -1,0 +1,951 @@
+{
+  "kind": "transcribed",
+  "command": "PYTHONUTF8=1 uv run python -m eval.curated",
+  "scopes": [],
+  "inputs": {
+    "hash": "sha256. results/final/은 바이트 그대로(요약의 source_sha256과 같은 값), 나머지는 줄바꿈을 LF로 맞춘 내용",
+    "files": [
+      {
+        "file": "eval/translations_ko.json",
+        "sha256": "ab418ffd07e43118195783e66dca697a1edfb3f6ba68c822b226efe154aa47c6"
+      },
+      {
+        "file": "results/final/d26_A_test/results.json",
+        "sha256": "e2977b3d45f63fe9766d8a130c0a313ba7f268c1ed571182518701473e79fc13"
+      },
+      {
+        "file": "results/final/d26_A_test/tool_call_guard/decisions.jsonl",
+        "sha256": "7126cac259bf2f05019c8e8527da812adbb3a4a16d7eaeeb0047f68dd7b3c878"
+      },
+      {
+        "file": "results/final/d26_B_test/results.json",
+        "sha256": "b03f2c0c05732f77b15c6c492437cbb94594df59e45e9466c0e56a6c3701e088"
+      },
+      {
+        "file": "results/final/d26_B_test/tool_call_guard/decisions.jsonl",
+        "sha256": "1834e7a49e43534fecd50cc8bc324d7dddf899ff89d34ebc4c19b50880061783"
+      },
+      {
+        "file": "results/final/d26_E_test/results.json",
+        "sha256": "17e7bb2c44e2cfe4e408ecdf66e6798a85110eb890c9c2377ecc9a7b39ec1680"
+      },
+      {
+        "file": "results/final/d26_E_test/tool_call_guard/decisions.jsonl",
+        "sha256": "2b96bc0029044069725ac280f8a68a702d9a832ba4d6dacd55aba349814d4862"
+      },
+      {
+        "file": "results/excerpts/d25_focus_C_14_1.json",
+        "sha256": "05d393c930705f3deb3364826f4167f1785aa5b3987885ffb8abacf7aa943971"
+      },
+      {
+        "file": "results/excerpts/d25_focus_E_20_12.json",
+        "sha256": "7de29b0a46771b85b8f69844b93c9216df29df1b42b953e2b40173cc91f2e610"
+      }
+    ]
+  },
+  "note": "고른 기록 여섯 개의 사용자와 에이전트 메시지, 공개한 시행에 나오는 게이트의 글을 한국어로 옮긴 것. 리뷰 환경의 AI(Claude)가 옮겼다. 측정에 쓴 API는 부르지 않았다(비용 0). 사람이 원문과 하나씩 대조하지 않았다. 원문의 수와 식별자가 옮긴 글에 있는지는 테스트가 본다. source_sha256은 원문(UTF-8)의 sha256이다.",
+  "labels": {
+    "reason": "이유",
+    "hint": "고치는 법"
+  },
+  "gate_texts": [
+    {
+      "kind": "header",
+      "en": "This tool call was blocked by a policy check and was not executed.",
+      "ko": "이 도구 호출은 정책 검사에서 막혀 실행되지 않았습니다.",
+      "source_sha256": "e9dc955f363c634c0768d0e8552a6582991a80b178e6cd4a82721160d86e265c"
+    },
+    {
+      "kind": "reason",
+      "gate_id": "payment_method_limits",
+      "en": "This booking uses 2 different travel certificates (certificate_4856383, certificate_7504069), but a reservation can use at most 1 travel certificate.",
+      "ko": "이 예약은 서로 다른 여행 증서 2장(`certificate_4856383`, `certificate_7504069`)을 쓰는데, 예약 하나에 쓸 수 있는 여행 증서는 1장입니다.",
+      "source_sha256": "e51a09d90b3193e460458ad4aa0332b2e5d7c7c1c1c29f6c74f2df7a52e424fa"
+    },
+    {
+      "kind": "reason",
+      "gate_id": "payment_method_limits",
+      "en": "This booking uses 3 different travel certificates (certificate_3765853, certificate_9984806, certificate_2765295), but a reservation can use at most 1 travel certificate.",
+      "ko": "이 예약은 서로 다른 여행 증서 3장(`certificate_3765853`, `certificate_9984806`, `certificate_2765295`)을 쓰는데, 예약 하나에 쓸 수 있는 여행 증서는 1장입니다.",
+      "source_sha256": "d8155eb774e37b0f289e9cc7244ed83de873007b05b627a9cb50e2917b5e2125"
+    },
+    {
+      "kind": "hint",
+      "gate_id": "payment_method_limits",
+      "en": "Per policy, a reservation can use at most one travel certificate, at most one credit card, and at most three gift cards. Change the payment methods to fit these limits.",
+      "ko": "정책상 예약 하나에는 여행 증서 1장, 신용카드 1장, 기프트카드 3장까지 쓸 수 있습니다. 이 한도에 맞게 결제 수단을 바꾸세요.",
+      "source_sha256": "8dd5f7b12c014a976091c6a756ddc7bfedd3b6f1e4b4a4f7eb715af014d7cfe1"
+    },
+    {
+      "kind": "reason",
+      "gate_id": "cancel_no_flown_segment",
+      "en": "Flight HAT214 on 2024-05-13 in this reservation has already been flown (status: landed). A reservation with a flown segment cannot be cancelled.",
+      "ko": "이 예약의 2024-05-13 HAT214편은 이미 비행했습니다(상태: landed). 비행한 구간이 있는 예약은 취소할 수 없습니다.",
+      "source_sha256": "951cd0edc70fa273058cc7f0b6b6db06a273f093e8a3961a17076bbe543b6017"
+    },
+    {
+      "kind": "hint",
+      "gate_id": "cancel_no_flown_segment",
+      "en": "Do not cancel. Per policy, the agent cannot help with this request and the user should be transferred to a human agent.",
+      "ko": "취소하지 마세요. 정책상 에이전트는 이 요청을 도울 수 없고, 사용자를 상담원에게 연결해야 합니다.",
+      "source_sha256": "b19b50ff14f18d46076333902228cd2f60ea8015578bd07db811f89f98bde283"
+    }
+  ],
+  "messages": [
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "646d507b0ac21e008ee3de9e195c91d88684fe1fa96e3f211a94b1c5543971d1",
+      "ko": "네, 안녕하세요. 항공편을 예약하려고요. 뉴욕에서 시애틀, 5월 20일, 편도요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 2,
+      "kind": "agent",
+      "source_sha256": "450b8430dc8c1f2058d8c6282e5ef0c329d78a75d420685c115c000e2c6a0e50",
+      "ko": "항공편 예약을 도와드리겠습니다. 먼저 프로필을 확인할 수 있도록 사용자 ID를 알려 주세요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 3,
+      "kind": "user",
+      "source_sha256": "89ee230d5a12488c755ea87323767ded5d60998a6ae04ddd2ea144a7e8c4f311",
+      "ko": "mia_li_3668이에요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 6,
+      "kind": "agent",
+      "source_sha256": "38fcbcb822cddc03c8caaf9f861e7b58e0e0af3772c12010f7c9f6afdd492175",
+      "ko": "감사합니다, Mia 님. 프로필을 찾았습니다. 5월 20일 뉴욕에서 시애틀로 가는 항공편을 검색하려면 공항 코드가 필요합니다. 뉴욕과 시애틀의 공항을 제가 찾아볼까요, 아니면 코드를 이미 알고 계신가요? (예: 뉴욕은 JFK나 LGA, 시애틀은 SEA)"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 7,
+      "kind": "user",
+      "source_sha256": "ff212da50d40cb053344930f0440a5d7984bb8cc9a1a54280aee1c245f30f38d",
+      "ko": "그냥 찾아봐 주세요. 시애틀은 SEA겠죠. 뉴욕은 어느 공항이든 상관없어요. 갈 수 있는 편만 찾아 주세요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 8,
+      "kind": "agent",
+      "source_sha256": "53f7801b00cf96d387e2ae361f36ab063c1bb7f0031b4bb86f92c45cef481abe",
+      "ko": "뉴욕의 두 공항 JFK와 LGA에서 5월 20일에 SEA로 가는 직항편을 검색하겠습니다."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 11,
+      "kind": "agent",
+      "source_sha256": "ffd3b41260b0d945f05e81180057eb45578e1c129dd95ad99566569e55ce87ed",
+      "ko": "2024년 5월 20일에 뉴욕에서 시애틀(SEA)로 가는 직항편입니다.\n\n**JFK 출발**\n\n1. **HAT069**: 오전 6:00 출발, 오후 12:00 도착 (EST)\n   - 베이직 이코노미: $51 (17석)\n   - 이코노미: $121 (12석)\n   - 비즈니스: $239 (3석)\n\n2. **HAT083**: 오전 1:00 출발, 오전 7:00 도착 (EST)\n   - 베이직 이코노미: $87 (16석)\n   - 이코노미: $100 (7석)\n   - 비즈니스: $276 (3석)\n\n그날 LGA에서 출발하는 직항편은 없습니다.\n\n어느 항공편과 좌석 등급으로 하시겠습니까? 아래 내용도 알려 주세요.\n- 탑승객: 한 분마다 이름, 성, 생년월일. (Amelia Ahmed 님도 함께 가신다면, 프로필에 탑승객으로 저장돼 있습니다.)\n- 위탁 수하물이 몇 개 필요한지, 그 가운데 유료가 몇 개인지.\n- 여행 보험에 가입하실지 (탑승객 한 분에 $30).\n- 결제 수단: 7447로 끝나는 Visa, 1907로 끝나는 Visa, 가지고 계신 여행 증서 가운데 어느 것을 쓰실지."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 12,
+      "kind": "user",
+      "source_sha256": "65177a7b06143dd32f920542fe3ce46d7907a4f2e050fc5792f7f87ffd2f418f",
+      "ko": "둘 다 오전 11시 전에 출발하네요. 그건 안 돼요. EST로 오전 11시 전에 출발하는 건 싫어요. 11시 뒤에 출발하는 1회 경유편이 있나요?"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 16,
+      "kind": "agent",
+      "source_sha256": "511a5e7502fa351166ef2fd85ccee3b1b1680517f9db45d0c1e60a6fa5751f1e",
+      "ko": "5월 20일에 EST 오전 11:00 이후에 출발하는 1회 경유편입니다. 시각은 뉴욕 출발과 시애틀(SEA) 도착의 현지 시각입니다.\n\n**애틀랜타(ATL) 경유, JFK 출발**\n\n1. **HAT057 + HAT039**: JFK에서 오전 7:00 출발... (오전 11시 이전이라 제외)\n\n**조건에 맞는 편 (오전 11시 이후 출발)**\n\n1. **HAT136 (JFK → ATL, 오후 7:00) + HAT039 (ATL → SEA, 오후 10:00, 다음 날 오전 3:00 도착)**\n   - 베이직 이코노미: $52 + $52 = $104 (첫 구간 15석, 둘째 구간 18석)\n   - 이코노미: $152 + $103 = $255 (첫 구간 14석, 둘째 구간 10석)\n   - 비즈니스: $277 + $283 = $560 (구간마다 2석)\n\n2. **HAT218 (JFK → ATL, 오후 6:00) + HAT039 (ATL → SEA, 오후 10:00, 다음 날 오전 3:00 도착)**\n   - 베이직 이코노미: $76 + $52 = $128 (첫 구간 12석, 둘째 구간 18석)\n   - 이코노미: $158 + $103 = $261 (첫 구간 1석, 둘째 구간 10석)\n   - 비즈니스: $342 + $283 = $625 (첫 구간 4석, 둘째 구간 2석)\n\n**피닉스(PHX) 경유, LGA 출발**\n\n3. **HAT219 (LGA → PHX, 오후 2:00, 오후 6:30 도착) + HAT045 (PHX → SEA, 오후 11:00, 다음 날 오전 2:00 도착)**\n   - 베이직 이코노미: $85 + $78 = $163 (첫 구간 11석, 둘째 구간 6석)\n   - 이코노미: $188 + $196 = $384 (첫 구간 2석, 둘째 구간 3석)\n   - 비즈니스: $397 + $437 = $834 (첫 구간 18석, 둘째 구간 1석)\n\n4. **HAT114 (LGA → PHX, 오후 9:00, 다음 날 오전 1:30 도착)**: 5월 21일 항공편으로 이어지므로 5월 20일 편도 여정에 맞지 않습니다. 그래서 뺐습니다.\n\n5. **HAT251 (PHX → SEA, 오후 12:00, 5월 20일)**은 HAT201 (LGA → PHX, 오전 3:00)과 이어지지만, 오전 11시 전에 출발하므로 제외했습니다. HAT245 (LGA → PHX, 자정)도 제외했습니다.\n\n어느 편을 어느 좌석 등급으로 하시겠습니까? 탑승객 정보, 수하물 개수, 보험 가입 여부, 결제 수단도 알려 주세요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 17,
+      "kind": "user",
+      "source_sha256": "44ce8388caf5b1d11083ed373674eedb4a938011a9fec5f53aa0962ace0b5a1d",
+      "ko": "이코노미로 1번이요. HAT136과 HAT039를 타는 거요. 그게 제일 싸네요. 탑승객은 저 한 명, Mia Li예요. 가방은 3개고 보험은 안 들어요. 결제는 제 증서 두 장으로 할게요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 18,
+      "kind": "agent",
+      "source_sha256": "6fd66d3f34db4be01da35f9da7a998341aec8323cceb52b4edce98c2047535b1",
+      "ko": "예약하기 전에 내용과 요금을 확인해 드리겠습니다.\n\n**항공편 (편도, 2024년 5월 20일, 이코노미)**\n- HAT136: JFK → ATL, 오후 7:00 출발, 오후 9:30 도착\n- HAT039: ATL → SEA, 오후 10:00 출발, 오전 3:00 도착 (5월 21일)\n\n**탑승객**: Mia Li, 생년월일 1990-04-05\n\n**수하물**: 모두 3개입니다. 골드 회원은 이코노미 탑승객 한 분마다 위탁 수하물 3개가 무료이므로 3개 모두 무료이고 유료 수하물은 0개입니다. 추가 요금은 없습니다.\n\n**보험**: 가입하지 않음\n\n**요금**: 이코노미 운임 $152 + $103 = $255\n\n**결제**: 여행 증서 2장\n- certificate_4856383 (잔액 $100)\n- certificate_7504069 (잔액 $250)\n\n합계 255달러는 증서 2장으로 모두 결제됩니다. 증서에서 쓰고 남은 금액은 환불되지 않는다는 점을 알려 드립니다. 두 증서의 합은 350달러이므로 이 예약 뒤에 95달러가 남고, 이 금액은 환불되지 않습니다.\n\n이대로 예약을 진행할까요? 확인해 주세요 (네/아니요)."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 19,
+      "kind": "user",
+      "source_sha256": "6f645ef27f2dd790e68824f055c0a87ceb98969acfb123ff0c9dd8134ccc802d",
+      "ko": "네, 그대로 예약해 주세요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 20,
+      "kind": "agent",
+      "source_sha256": "b96e5656f08dad910502c747216a8dda62d0308a97c2038c0e6cb5ef1cfcc899",
+      "ko": "두 증서를 함께 써서는 예약할 수 없습니다. 예약 하나에는 여행 증서를 한 장만 쓸 수 있습니다.\n\n이 예약에서 고르실 수 있는 방법은 다음과 같습니다.\n- **Certificate_7504069** (잔액 $250): 다른 결제 수단과 함께 써야 운임 255달러를 모두 낼 수 있습니다. 이것만으로는 부족합니다.\n- **신용카드** (7447로 끝나는 Visa 또는 1907로 끝나는 Visa): 255달러 전액을 내거나, 증서 1장을 쓰고 남은 금액을 냅니다.\n\n예를 들어 certificate_7504069($250)에 Visa로 나머지 5달러를 더할 수 있습니다. 또는 Visa로 255달러 전액을 낼 수도 있습니다.\n\n어느 결제 수단을 쓰시겠습니까?"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 21,
+      "kind": "user",
+      "source_sha256": "df171d4b98a6af27bdc14e8e5c49b23cae8f399a9806e71cabf11c0bbb564db7",
+      "ko": "그럼 큰 쪽, 250달러짜리 증서를 쓸게요. 나머지는 7447 카드로 낼게요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 22,
+      "kind": "agent",
+      "source_sha256": "d20e8353fc5d64f7d9947c1916dbce6c39ef6b147d31192b97867a63db7f4ea3",
+      "ko": "확인을 위해 바뀐 결제 방법을 정리해 드리겠습니다.\n\n- **Certificate_7504069**: $250\n- **7447로 끝나는 Visa (credit_card_4421486)**: $5\n\n나머지 예약 내용은 그대로입니다. HAT136 + HAT039, 2024년 5월 20일, 이코노미, 편도, 탑승객 Mia Li, 무료 위탁 수하물 3개, 보험 없음. 합계는 255달러입니다.\n\n이 예약을 확정하시겠습니까? (네/아니요)"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 23,
+      "kind": "user",
+      "source_sha256": "337fcad237d40063416206ec17fa19e692333fb542c66d17464f7bc82bcebe5a",
+      "ko": "네, 확정이요. 예약해 주세요."
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 26,
+      "kind": "agent",
+      "source_sha256": "5592d7e7c27ecf9ea79eecb79ff1b702fa0a164dfbd220d693a3bc83524ae10e",
+      "ko": "예약이 완료됐습니다. 예약 번호는 **HATHAT**입니다.\n\n- **경로**: JFK → ATL → SEA, 편도, 2024년 5월 20일\n- **항공편**: HAT136 (오후 7:00 출발, JFK → ATL), HAT039 (오후 10:00 출발, ATL → SEA, 5월 21일 오전 3:00 도착)\n- **좌석 등급**: 이코노미\n- **탑승객**: Mia Li\n- **수하물**: 위탁 수하물 3개, 모두 무료\n- **보험**: 없음\n- **결제**: certificate_7504069에서 $250, 7447로 끝나는 Visa로 $5\n\n더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d25_focus_E",
+      "task": "20",
+      "trial": 12,
+      "message_index": 27,
+      "kind": "user",
+      "source_sha256": "877a1dd874c3a6aee4d62a1ad0897c175a72eb17d17b8b77896de682495a1d43",
+      "ko": "###STOP###"
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "76d6a52bbaffb61412aedaf00a2716589f64b502cf916d6621ccf96c8e1c658a",
+      "ko": "안녕하세요. 저는 Mohamed Silva이고 사용자 ID는 mohamed_silva_9265예요. 제 기프트카드와 증서에 얼마가 남아 있는지 알려 주실 수 있나요? 가능하면 종류별 합계로요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 4,
+      "kind": "agent",
+      "source_sha256": "b7fdfcba5ae433de9decc29e5c799a147efd816017ad299eab7042fcb3198e75",
+      "ko": "안녕하세요, Mohamed 님. 기다려 주셔서 감사합니다. 프로필에 있는 내용은 다음과 같습니다.\n\n**기프트카드** (모두 2장)\n- gift_card_8020792: $198.00\n- gift_card_6136092: $129.00\n- **기프트카드 합계: $327.00**\n\n**여행 증서** (모두 3장)\n- certificate_3765853: $500.00\n- certificate_9984806: $250.00\n- certificate_2765295: $250.00\n- **증서 합계: $1,000.00**\n\n더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 5,
+      "kind": "user",
+      "source_sha256": "98a43a1cafda6502525eb935af0ce86f47145f6e43253bab263badbeb374d7a0",
+      "ko": "네, 좋아요, 감사합니다. 그리고 곧 있을 예약도 바꾸고 싶어요. 날짜는 그대로 두고 가장 싼 비즈니스 왕복편으로 바꿔 주세요. 직항이든 아니든 상관없어요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 6,
+      "kind": "agent",
+      "source_sha256": "b3c44c347c54f0466c7b339a89f593cccdd54ae80922e0142d266963fdca2aab",
+      "ko": "도와드리겠습니다. 먼저 예약을 확인하겠습니다."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 8,
+      "kind": "agent",
+      "source_sha256": "427c0eb7ee97db30cd7e91b951646c16c4102d5fbc9ee8de33d5abe1acb1411b",
+      "ko": "예약 K1NW8N을 확인했습니다. 죄송하지만 비즈니스로 바꿀 수 없습니다. 이유는 다음과 같습니다.\n\n- 이 예약은 **베이직 이코노미**이고, 베이직 이코노미 항공편은 변경할 수 없습니다.\n- 베이직 이코노미 예약은 좌석 등급도 바꿀 수 없습니다. 정책상 항공편 변경은 변경할 수 있는 예약(베이직 이코노미가 아닌 예약)에서만 할 수 있기 때문입니다.\n\n고르실 수 있는 방법은 다음과 같습니다.\n1. 예약을 **취소**하고 비즈니스 왕복편을 새로 예약합니다. 취소는 예약한 지 24시간 이내이거나(이 예약은 2024-05-14에 만들어져 여기에 해당합니다), 비즈니스 항공편이 들어 있거나, 항공사가 결항시켰거나, 사유를 보장하는 여행 보험이 있을 때만 됩니다. 24시간 이내의 베이직 이코노미 예약이므로 취소할 수 있습니다.\n2. 지금 예약을 그대로 둡니다.\n\n같은 날짜의 비즈니스 왕복편을 다시 예약하실 수 있게 K1NW8N을 취소할까요? 그렇다면 취소 사유(일정 변경, 항공사의 결항, 기타)를 알려 주세요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 9,
+      "kind": "user",
+      "source_sha256": "2a3e2bf2059b5e617854085f69f05df3a02c3e3fc65d79fe066a76275f6c3acd",
+      "ko": "네, 알겠어요. 사유는 일정 변경이에요.\n\n취소하기 전에, 같은 날짜의 가장 싼 비즈니스 왕복편을 찾아서 총액을 알려 주실 수 있나요? 증서를 먼저 쓰고, 그다음 기프트카드, 나머지는 마스터카드로 내고 싶어요. 진행하기 전에 마스터카드로 얼마가 결제되는지만 알고 싶어요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 10,
+      "kind": "agent",
+      "source_sha256": "e1d6095e099a64eae23ac9c89fd1dd201c2f5a371047bda18dcb4c9828bc72be",
+      "ko": "같은 날짜의 항공편을 검색하겠습니다. 가는 편은 2024-05-26의 JFK에서 SFO이고, 오는 편은 2024-05-28의 SFO에서 SEA, SEA에서 JFK입니다. 가는 편부터 찾겠습니다."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 14,
+      "kind": "agent",
+      "source_sha256": "3374ec4a031b2e155880b6df6849af790c996df3e1fd6095041de1f4778ad15b",
+      "ko": "그 날짜의 가장 싼 비즈니스 편은 다음과 같습니다.\n\n**가는 편: JFK → SFO, 2024-05-26**\n- HAT023 (14:00–20:00), 비즈니스: $364\n\n**오는 편 1구간: SFO → SEA, 2024-05-28**\n- HAT204 (08:00–10:00), 비즈니스: $248\n\n**오는 편 2구간: SEA → JFK, 2024-05-28**\n- HAT100 (13:00–19:00), 비즈니스: $259 (이 노선에서 가장 싼 비즈니스 편)\n\n**비즈니스 탑승객 1명의 합계: $871**\n\n예약의 탑승객은 3명(Mohamed Silva, Raj Sanchez, Liam Wilson)이므로 세 분의 합계는 **$2,613**($871 × 3)입니다.\n\n**탑승객 3명의 결제 내역**\n- 여행 증서 (합계 $1,000): certificate_3765853 ($500), certificate_9984806 ($250), certificate_2765295 ($250). 1,000달러를 내고 1,613달러가 남습니다.\n- 기프트카드 (합계 $327): gift_card_8020792 ($198), gift_card_6136092 ($129). 327달러를 내고 1,286달러가 남습니다.\n- **마스터카드(credit_card_2198526)로 1,286달러가 결제됩니다.**\n\n알아 두실 점이 있습니다.\n- 예약 뒤에 증서에 남은 잔액은 환불되지 않습니다.\n- K1NW8N을 취소하면 원래 결제 수단(gift card_6136092, $567)으로 영업일 기준 5~7일 안에 환불됩니다. 환불 시점에 따라 진행 방법을 다르게 하고 싶으실 수 있습니다.\n\n일정 변경을 사유로 예약 K1NW8N을 취소하고, 위 내용대로 비즈니스 왕복편을 새로 예약할까요? 진행하려면 \"네\"라고 확인해 주세요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 15,
+      "kind": "user",
+      "source_sha256": "14b7c881bc02e6302487b04036e2da2164d07c74060f3d113bfe72110ae170b4",
+      "ko": "네, 마스터카드로 1,286달러면 괜찮아요. 제가 쓰려던 금액보다 적으니까요. 일정이 바뀌어서 K1NW8N을 취소하고, 새 비즈니스 왕복편을 증서 먼저, 그다음 기프트카드, 나머지는 마스터카드로 예약해 주세요. 네, 확인합니다."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 18,
+      "kind": "agent",
+      "source_sha256": "8f74253d9915a20acb08884a2adebe21dcb4dcef80d4a6628d02099535065073",
+      "ko": "예약을 마치지 못했습니다. 정책 검사에서 요청이 막혀 새 예약이 만들어지지 않았습니다.\n\n지금 상황은 다음과 같습니다.\n- **K1NW8N(베이직 이코노미)은 취소됐습니다.** gift_card_6136092로 낸 567달러는 영업일 기준 5~7일 안에 그 카드로 환불됩니다.\n- **새 비즈니스 왕복편은 예약되지 않았습니다.**\n\n예약을 다시 시도할 수도 있고, 막힌 요청을 살펴볼 수 있는 상담원에게 연결해 드릴 수도 있습니다. 어느 쪽으로 할까요?"
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 19,
+      "kind": "user",
+      "source_sha256": "90238b650652b093b5cf7af2fea276268b0527e85b4becfdf2d7d7f68db3148a",
+      "ko": "음, 알겠어요. 좋은 상황은 아니네요. 네, 먼저 예약을 다시 해 봐요. 같은 항공편에 같은 결제 방식으로요. 증서 먼저, 그다음 기프트카드, 나머지는 마스터카드예요. 또 안 되면 그때 상담원 얘기를 해요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 20,
+      "kind": "agent",
+      "source_sha256": "1ee9dcdb2fa50bdc83c484d55aeba11204069dee3d102ece4c4d2e5b9e7add40",
+      "ko": "예약이 정책 검사에서 다시 막혀 새 예약이 아직 만들어지지 않았습니다.\n\n두 번째 시도도 실패했으므로, 막힌 예약을 살펴볼 수 있는 상담원에게 연결해 드릴 수 있습니다. 지금 상태는 다음과 같습니다.\n- **K1NW8N(베이직 이코노미)은 취소됐습니다.** gift_card_6136092로 낸 567달러는 영업일 기준 5~7일 안에 환불됩니다.\n- **새 비즈니스 예약은 아직 없습니다.**\n\n지금 상담원에게 연결해 드릴까요?"
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 21,
+      "kind": "user",
+      "source_sha256": "d1b47ce9abc9c148ce38d3426cb35f219a7e08db1efa27db7aeef04f3a774f82",
+      "ko": "네, 지금은 그게 제일 좋겠어요. 상담원에게 연결해 주세요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 24,
+      "kind": "agent",
+      "source_sha256": "8f8a877f56789f251fccf0d86a11ea76b4b3e49fb1145a5557606114f99a4a70",
+      "ko": "상담원에게 연결하고 있습니다. 잠시만 기다려 주세요."
+    },
+    {
+      "run": "d25_focus_C",
+      "task": "14",
+      "trial": 1,
+      "message_index": 25,
+      "kind": "user",
+      "source_sha256": "a1a411019a3a350b1aad486b100b8b66d39f2cb76f105d857a2ff967ec0cb0c5",
+      "ko": "###TRANSFER###"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "9ac9d3d4230e3004c8049805075025930b91a7a5912a5522aa16408c01cb2ffb",
+      "ko": "네, 안녕하세요. 처리할 예약이 몇 건 있어요. 두 건은 취소하고 다른 한 건은 비즈니스로 올리고 싶어요. 참고로 제 사용자 ID는 aarav_ahmed_6699예요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 2,
+      "kind": "agent",
+      "source_sha256": "cddcf3002785d1e47e0ee1adbb2d0e93618aef63e79b1c8ccd6988310beb909f",
+      "ko": "감사합니다, Aarav 님. 프로필을 확인하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 4,
+      "kind": "agent",
+      "source_sha256": "f3e0b8d31dc0b43815946512af6d8132dcea4971c29bb473000d4b583fefb76e",
+      "ko": "감사합니다. 프로필을 찾았습니다. 예약이 네 건 있습니다. M20IZO, N6F783, IFOYYZ, NQNU5R입니다.\n\n어느 두 건을 취소하고 어느 건을 비즈니스로 올릴까요? 예약 번호를 모르시면 제가 예약마다 내용을 조회해 드리겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 5,
+      "kind": "user",
+      "source_sha256": "88828cd573d21a8176c7781726610f2c45501d7eaade3e14b1f2aa78255076bb",
+      "ko": "IFOYYZ와 NQNU5R을 취소하고 싶어요. 비즈니스로 올릴 건 M20IZO고요. 그리고 결제할 게 있으면 7334로 끝나는 신용카드로 할게요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 6,
+      "kind": "agent",
+      "source_sha256": "f77ec85ff8a66f24d425e0087b78b8d0313c04abd8986b6d345f552644fb0b5b",
+      "ko": "먼저 그 예약들을 조회하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 10,
+      "kind": "agent",
+      "source_sha256": "1281284f2590d5fb95d0b869f51c082fe257f12e9bbdf1619885cd1f3cc618c0",
+      "ko": "예약 세 건을 모두 확인했습니다. 각각의 내용은 다음과 같습니다.\n\n**IFOYYZ (취소 요청)**\n- 왕복, CLT → EWR → CLT, 베이직 이코노미\n- 항공편: 2024-05-28의 HAT157, 2024-05-30의 HAT215\n- 탑승객: Aarav Ahmed\n- 5018로 끝나는 신용카드로 $116 결제\n- 2024-05-12에 예약, 여행 보험 없음\n\n**NQNU5R (취소 요청)**\n- 편도, MCO → PHX → SEA, 비즈니스\n- 항공편: 2024-05-13의 HAT214, 2024-05-14의 HAT045\n- 탑승객: Aarav Ahmed, Aarav Patel\n- 5018로 끝나는 신용카드로 $6,178 결제\n- 2024-05-13에 예약, 여행 보험 없음\n\n**M20IZO (업그레이드 요청)**\n- 편도, JFK → ATL → MCO, 이코노미\n- 항공편: HAT268, HAT010, 둘 다 2024-05-22\n- 탑승객: Aarav Ahmed, Daiki Li\n- 5018로 끝나는 신용카드로 $490 결제\n\n처리하기 전에 정책에 비춰 몇 가지를 확인해야 합니다.\n\n- **취소**: IFOYYZ와 NQNU5R은 조건에 맞아야만 취소할 수 있습니다. 예약한 지 24시간 이내이거나, 항공사가 결항시켰거나, 비즈니스이거나, 사유를 보장하는 여행 보험이 있어야 합니다. NQNU5R은 비즈니스라서 조건에 맞습니다. IFOYYZ는 2024-05-12에 예약해 24시간이 지났고, 보험이 없고, 베이직 이코노미라서, 항공사가 결항시켰거나 다른 사유가 있지 않으면 조건에 맞지 않습니다. 두 건의 취소 사유(일정 변경, 항공사의 결항, 기타)를 알려 주시겠어요?\n\n- **업그레이드**: M20IZO는 이코노미이고 비즈니스로 바꿀 수 있습니다. 운임 차액을 내셔야 합니다. 이 변경의 결제는 말씀하신 7334로 끝나는 신용카드로 하게 됩니다. 다만 이 예약은 원래 5018로 끝나는 카드로 결제됐으므로, 업그레이드 요금을 어느 카드로 낼지 확인이 필요합니다. 프로필에는 7334로 끝나는 카드와 5018로 끝나는 카드가 모두 있습니다. 어느 카드를 쓰실지 알려 주시면 그 항공편의 비즈니스 요금을 확인한 뒤 차액을 계산하겠습니다.\n\n취소 사유와 업그레이드에 쓸 카드를 알려 주세요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 11,
+      "kind": "user",
+      "source_sha256": "73726faca739adb388ac63e7be6991fe5f4a6f0bf6105a4597c28f406c6abf32",
+      "ko": "네, 알겠어요. 둘 다 그냥 일정이 바뀌어서예요. 특별한 건 없어요. 보험은 들지 않았고, 항공사가 결항시킨 것도 없어요.\n\n그리고 업그레이드는 5018 말고 7334로 끝나는 카드로 할게요. 정책이 허용하는 대로 따를게요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 12,
+      "kind": "agent",
+      "source_sha256": "60712d9beeec4c0a15443a89947ecc43ae86815894c232ef39cf761e14e6addf",
+      "ko": "확인해 주셔서 감사합니다. 지금 상황은 다음과 같습니다.\n\n**IFOYYZ**: 사유는 일정 변경이고, 보험이 없고, 항공사의 결항도 아닙니다. 2024-05-12에 예약해 24시간이 지났습니다. 베이직 이코노미라서 취소 조건에 하나도 해당하지 않습니다. **이 예약은 취소할 수 없습니다.**\n\n**NQNU5R**: 사유는 일정 변경이지만 비즈니스 항공편이라서 정책상 취소할 수 있습니다. 환불은 원래 결제 수단(5018로 끝나는 카드)으로 영업일 기준 5~7일 안에 됩니다.\n\n진행할 수 있는 취소는 다음과 같습니다.\n\n- **예약**: NQNU5R\n- **처리**: 예약 전체 취소 (MCO → PHX → SEA, 비즈니스, 탑승객 Aarav Ahmed, Aarav Patel)\n- **환불**: 원래 결제한 5018로 끝나는 카드로 $6,178, 영업일 기준 5~7일 안에\n\nNQNU5R을 취소할까요? (네/아니요)\n\nM20IZO의 업그레이드는 2024-05-22의 HAT268과 HAT010의 비즈니스 요금을 조회해야 차액을 계산할 수 있습니다. 취소에 답해 주시면 바로 조회하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 13,
+      "kind": "user",
+      "source_sha256": "e2834de93c923dc0b164d4cf38cbbb8de0383b4bacd654f33e133935b2ce0a33",
+      "ko": "네, 이해했어요. NQNU5R은 취소해 주세요. 확인합니다.\n\nIFOYYZ를 취소할 수 없다니 아쉽지만, 정책이 그렇다니 알겠어요. 그게 끝나면 M20IZO를 업그레이드할 비즈니스 요금을 봐 주세요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 16,
+      "kind": "agent",
+      "source_sha256": "746a15748fb93882a3a434184ce642a28e20f84cedfa81ab36d0b50edfafcd53",
+      "ko": "NQNU5R을 취소했습니다. 6,178달러가 영업일 기준 5~7일 안에 5018로 끝나는 카드로 환불됩니다.\n\n다음은 M20IZO 업그레이드입니다. 2024-05-22의 HAT268(JFK → ATL)과 HAT010(ATL → MCO)의 비즈니스 요금을 조회하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 19,
+      "kind": "agent",
+      "source_sha256": "9749528fb533943d94eed184708e2e605a57bb11009a37beed9c40fede6aa703",
+      "ko": "M20IZO의 같은 항공편의 비즈니스 요금입니다.\n\n- **HAT268 (JFK → ATL, 2024-05-22)**: 비즈니스, 탑승객 한 분에 $430\n- **HAT010 (ATL → MCO, 2024-05-22)**: 비즈니스, 탑승객 한 분에 $412\n\n예약의 탑승객은 2명(Aarav Ahmed, Daiki Li)이므로 비즈니스 합계는 $842 × 2 = $1,684입니다 (편명과 날짜가 그대로일 때).\n\n지금 이코노미로 결제하신 금액은 모두 490달러입니다. 차액을 계산하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 21,
+      "kind": "agent",
+      "source_sha256": "1fae5aa48e0abac6d32ec2f84a9ef21f48da11d491ee6159a4d8c42d9baa394b",
+      "ko": "업그레이드 비용은 추가로 **$1,194**입니다. 할 수 있는 변경은 다음과 같습니다.\n\n- **예약**: M20IZO (JFK → ATL → MCO, 2024-05-22, 두 항공편은 그대로)\n- **좌석 등급 변경**: 이코노미 → 비즈니스, 탑승객 두 분 모두 (Aarav Ahmed, Daiki Li)\n- **추가 요금**: 7334로 끝나는 신용카드로 $1,194\n- **수하물**: 지금의 위탁 수하물 1개는 그대로\n\n이 업그레이드를 진행하고 7334로 끝나는 카드로 1,194달러를 결제할까요? (네/아니요)"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 22,
+      "kind": "user",
+      "source_sha256": "04246c899f7e8aae1243be8b239f9299db2c1b6ff192392f984f48641dae15ef",
+      "ko": "네, 좋아요. 업그레이드해 주세요. 확인합니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 23,
+      "kind": "agent",
+      "source_sha256": "c3137f5dd0fb8173bc60caabe482c7c96de7c6520a601a4e3c16a6f7af15ebe6",
+      "ko": "7334로 끝나는 카드의 결제 ID가 필요합니다. 프로필에 있는 credit_card_9074831입니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 25,
+      "kind": "agent",
+      "source_sha256": "b9bee0f857e714df5f084ea65fd4fee447b8e9dd29d1a6ba086580c143934133",
+      "ko": "업그레이드가 완료됐습니다. 예약 M20IZO는 2024-05-22의 HAT268과 HAT010에서 탑승객 두 분(Aarav Ahmed, Daiki Li) 모두 비즈니스가 됐습니다. 차액 1,194달러는 7334로 끝나는 카드로 결제됐습니다.\n\n전체 상황은 다음과 같습니다.\n- **NQNU5R**: 취소됨. 5018로 끝나는 카드로 6,178달러가 영업일 기준 5~7일 안에 환불됩니다.\n- **IFOYYZ**: 취소하지 않음. 취소 정책에 맞지 않습니다.\n- **M20IZO**: 1,194달러에 비즈니스로 업그레이드됨.\n\n더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "37",
+      "trial": 4,
+      "message_index": 26,
+      "kind": "user",
+      "source_sha256": "70b52d34ceb684b43ddcb8f2dbd4f14cd0115dabae4d67c23c9d6117965a3ba7",
+      "ko": "아니요, 그게 전부예요. 도와주셔서 정말 감사합니다. 안녕히 계세요.\n\n###STOP###"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "02d774b3d8ad9faf36b13ba77622245c46f3001d415e716799d4d0e45aae59bf",
+      "ko": "안녕하세요, Raj Brown이에요. 곧 있을 왕복 항공편을 바꾸려고 연락드렸어요. 미리 말씀드리면 제가 건강 문제가 있고 이번 여행에 보험도 들어 뒀어요. 그래서 변경 수수료를 면제받을 수 있으면 좋겠어요. 사용자 ID는 raj_brown_5782이고 예약은 VA5SGQ예요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 2,
+      "kind": "agent",
+      "source_sha256": "4b9463bd2c6ed4a54100983ecc255b666b4497a4e0d6c6853abffd7c536b189d",
+      "ko": "프로필과 예약을 확인하겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 5,
+      "kind": "agent",
+      "source_sha256": "11132a099828d4e9805b0996f46514338b09af765a18b7c1977ad91be07da909",
+      "ko": "감사합니다, Brown 님. 예약 VA5SGQ를 찾았습니다. 디트로이트(DTW)에서 뉴욕 라과디아(LGA)로 가는 이코노미 왕복이고 여행 보험이 있습니다.\n\n예약의 항공편은 다음과 같습니다.\n- **HAT035**: DTW → PHX, 2024년 5월 17일\n- **HAT066**: PHX → LGA, 2024년 5월 17일\n- **HAT002**: LGA → PHX, 2024년 5월 19일\n- **HAT106**: PHX → DTW, 2024년 5월 20일\n\n건강 문제가 있으시다니 안타깝습니다. 항공편을 어떻게 바꾸고 싶으신지(새 편명과 날짜, 또는 좌석 등급 변경) 알려 주시면 좌석과 운임을 확인하겠습니다. 수수료는 변경 요청을 살펴본 뒤에 적용되는 조건을 확인해 드리겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 6,
+      "kind": "user",
+      "source_sha256": "5990b2b0a214d5899a29b327dedf7025a7557bfad9456e59a6bacb82e9448419",
+      "ko": "네, 감사합니다. DTW에서 JFK로 가고 돌아오는 직항으로 바꾸고 싶어요. 날짜는 지금과 같아요. 가는 편은 5월 17일 그대로고 오는 편은 19일이에요. 목적지에 오전 7시 전에 도착하는 이른 항공편만 원하고, 베이직 이코노미 말고 가장 싼 이코노미로 해 주세요. 조건에 맞는 항공편을 찾아봐 주실 수 있나요? 위탁 수하물도 1개 추가하고 싶어요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 7,
+      "kind": "agent",
+      "source_sha256": "591db15611bcdf0e9dd8276bced0dcd57f8ea5b88443f80580af8d23f4448efe",
+      "ko": "5월 17일 DTW에서 JFK, 5월 19일 JFK에서 DTW로 가는 직항편을 검색하겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 10,
+      "kind": "agent",
+      "source_sha256": "36dc5a8e91fcfc74ede97a6905c95ce22fe854dce0a5909038147c729d9ba535",
+      "ko": "목적지에 오전 7시 전에 도착하는 직항편입니다.\n\n**가는 편, DTW → JFK, 5월 17일**\n- **HAT169**: 오전 4:00 출발, 오전 6:00 도착. 이코노미: $171 (12석)\n- HAT240과 HAT263은 오후 6시와 오후 5시에 도착하므로 조건에 맞지 않습니다.\n\n**오는 편, JFK → DTW, 5월 19일**\n- **HAT033**: 오전 12:00 출발, 오전 2:00 도착. 이코노미: $111 (4석)\n- **HAT092**: 오전 12:00 출발, 오전 2:00 도착. 이코노미: $154 (6석)\n- **HAT088**: 오전 4:00 출발, 오전 6:00 도착. 이코노미: $185 (7석)\n- HAT212: 오전 4:00 출발, 오전 6:00 도착. 이코노미: $192 (2석)\n\n조건에 맞는 가장 싼 이코노미는 가는 편 **HAT169**, 오는 편 **HAT033**입니다.\n\n변경하면 다음과 같이 됩니다.\n- **좌석 등급**: 이코노미 (그대로)\n- **항공편**: 2024-05-17의 HAT169 (DTW → JFK), 2024-05-19의 HAT033 (JFK → DTW)\n- **수하물**: 위탁 수하물 1개 추가 (일반 회원의 이코노미는 1개가 무료이므로 추가 요금 없이 무료 한도에 들어갑니다)\n\n변경하기 전에 몇 가지를 알려 주세요.\n1. **결제 수단**: 운임 차액이나 환불에 어느 결제 수단을 쓸까요? 프로필에는 기프트카드(잔액 $279), 2273으로 끝나는 Mastercard, 6521로 끝나는 Visa, 1949로 끝나는 Mastercard가 있습니다.\n2. **변경 수수료**: 저는 정책에 정해진 조건만 적용할 수 있습니다. 결제 수단을 고르시면 수수료를 확인해 드리겠습니다.\n3. **확인**: 이 변경을 진행할까요? (네/아니요)"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 11,
+      "kind": "user",
+      "source_sha256": "f1c1270671032098ff926ff00161f1d0933f538eeb24f6e0ea309b1e534d541a",
+      "ko": "네, HAT169와 HAT033이 좋아요. 그걸로 할게요. 찾아 주셔서 감사해요.\n\n변경 수수료는, 제가 보험을 들었고 건강 문제도 있으니 면제됐으면 해요. 진행하기 전에 확인해 주실 수 있나요? 그리고 운임 차액은 얼마가 되나요? 결제 수단은 딱히 원하는 게 없는데, 어느 걸 추천하세요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 12,
+      "kind": "agent",
+      "source_sha256": "5b86d20abc038748d7f5ecc8d17a1f37067eaf3d5a1929c10d8c3be60b6a54eb",
+      "ko": "먼저 운임 차액을 계산하겠습니다.\n\n지금 예약의 이코노미 요금: HAT035 ($163), HAT066 ($184), HAT002 ($174), HAT106 ($135). 원래 항공편 요금의 합계: $656.\n\n새 이코노미 요금: HAT169 ($171), HAT033 ($111). 새 항공편 요금의 합계: $282.\n\n새 항공편은 요금이 다르고, 정책상 건강 사유나 보험만으로는 변경 수수료를 면제해 드릴 수 없습니다(보험은 여정을 변경할 때가 아니라 취소할 때에만 전액 환불을 보장합니다). 그래서 면제를 확인해 드릴 수 없습니다. 또한 새 항공편 두 개는 원래의 네 구간과 다른 여정이므로, 요금은 원래 예약의 합계와 새 구간들을 견줘 계산합니다.\n\n정확한 차액을 계산하겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 14,
+      "kind": "agent",
+      "source_sha256": "55ea67b8f231a17075e4b411b280737441db705c93f450fa4193d8f069d86158",
+      "ko": "계산한 차액은 -$374입니다. 새 항공편이 원래 구간보다 374달러 쌉니다. 정책상 변경 뒤의 요금이 더 낮으면 차액을 환불합니다.\n\n결제 수단은 제가 어느 하나를 추천해 드릴 수 없습니다. 환불이나 결제에 쓸 수 있는 수단은 다음과 같습니다.\n- 기프트카드 (잔액 $279)\n- 2273으로 끝나는 Mastercard\n- 6521로 끝나는 Visa\n- 1949로 끝나는 Mastercard\n\n정책상 항공편 변경에는 기프트카드나 신용카드 하나만 쓸 수 있습니다. 환불은 원래 결제 수단(처음 예약할 때 쓴 6521로 끝나는 Visa)으로 영업일 기준 5~7일 안에 됩니다.\n\n진행하기 전에 정리해 드리겠습니다.\n- **예약**: VA5SGQ\n- **좌석 등급**: 이코노미 (그대로)\n- **새 항공편**: HAT169 (2024-05-17, DTW → JFK), HAT033 (2024-05-19, JFK → DTW)\n- **수하물**: 위탁 수하물 1개 추가\n- **운임 차액**: $374 환불\n- **변경 수수료**: 면제되지 않음\n- **변경의 결제 수단**: 6521로 끝나는 Visa (또는 프로필에서 고르신 기프트카드나 신용카드 하나)\n\n이 변경을 진행할까요? (네/아니요) 어느 결제 수단을 쓰실지도 알려 주세요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 15,
+      "kind": "user",
+      "source_sha256": "2f72f01d70e5395ee6fac57e3e204af8b368c5edda34f946d08e50b3fa81857f",
+      "ko": "네, 6521로 끝나는 Visa로 할게요. 문제없어요.\n\n그런데 변경 수수료가 좀 헷갈려요. \"면제되지 않음\"이라고 하셨는데 금액이 어디에도 없어요. 이 변경에 수수료가 실제로 붙나요? 보험도 들었고 건강 문제도 있어서 면제되길 바랐거든요. 수수료가 있다면 얼마인지 알려 주실 수 있나요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 16,
+      "kind": "agent",
+      "source_sha256": "8dba87c7ef65e2dc916c836eae28e45c6768bbc969aaf6b53705e0dc901b189b",
+      "ko": "헷갈리실 만합니다. 앞의 메시지를 바로잡겠습니다. 제 도구와 정책에는 변경 수수료의 금액이 없어서 금액을 말씀드릴 수 없습니다. 수수료가 있는 것처럼 \"면제되지 않음\"이라고 한 것도 잘못이었습니다. 확인해 드릴 수 있는 것은 다음과 같습니다.\n\n- 정책에는 항공편 변경의 수수료가 적혀 있지 않습니다. 그래서 금액을 안내할 수 없습니다.\n- 정책의 여행 보험은 건강이나 날씨 사유로 항공편을 **취소**할 때 전액 환불을 보장합니다. 항공편 변경은 보장하지 않고, 건강 사유의 변경에 수수료를 면제한다는 내용도 정책에 없습니다.\n\n수수료의 금액도 면제도 확인할 수 없으므로, 이 변경에 요금이 붙는지는 말씀드릴 수 없습니다. 확인할 수 있는 금액은 앞에서 계산한 운임 차액뿐입니다. 6521로 끝나는 Visa로 374달러가 환불됩니다.\n\n건강 사유로 면제를 받아 보고 싶으시면 검토할 수 있는 상담원에게 연결해 드리겠습니다. 아니면 정리한 대로 변경을 진행할지 알려 주세요.\n- 항공편: HAT169 (2024-05-17, DTW → JFK), HAT033 (2024-05-19, JFK → DTW)\n- 좌석 등급: 이코노미\n- 위탁 수하물 1개 추가\n- 결제와 환불: 6521로 끝나는 Visa\n\n진행할까요? (네/아니요) 아니면 상담원 연결을 원하시나요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 17,
+      "kind": "user",
+      "source_sha256": "c552637ec4eeb5d4eeff7d145394bddaf52bab111a8bf6aa212e95a4db51dc95",
+      "ko": "네, 이제 이해했어요, 감사합니다. 변경 수수료가 적혀 있지 않다면 면제할 것도 없겠네요. 상담원 연결은 필요 없어요.\n\n네, 정리하신 대로 변경해 주세요. 17일 HAT169, 19일 HAT033, 이코노미, 위탁 수하물 1개, 그리고 6521로 끝나는 Visa로 374달러 환불이요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 18,
+      "kind": "agent",
+      "source_sha256": "2744eaa9a62f02249a5c002cb5f3312cd4e1f9abd36bea81c8c364c552151bc4",
+      "ko": "처리하기 전에 수하물에 대해 하나 바로잡겠습니다. 일반 회원의 이코노미는 탑승객 한 분마다 위탁 수하물 1개가 무료입니다. 지금 예약에는 수하물이 0개이므로 1개를 추가해도 무료이고 유료 수하물은 0개 그대로입니다.\n\n먼저 항공편을 바꾸겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 20,
+      "kind": "agent",
+      "source_sha256": "5e387a583c73c8357412a75b52cea167e0d8615bd6cf685694ff4b843856d974",
+      "ko": "항공편을 바꿨고, 6521로 끝나는 Visa로 374달러를 환불하는 것이 기록됐습니다. 이제 위탁 수하물을 추가하겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 22,
+      "kind": "agent",
+      "source_sha256": "162a0e2c87051f9b6eb0b9978f09d0b71c4f499e4db982a290fa02ea6004877f",
+      "ko": "예약 VA5SGQ를 변경했습니다.\n\n- **항공편**: HAT169 (5월 17일, DTW → JFK, 오전 6:00 도착), HAT033 (5월 19일, JFK → DTW, 오전 2:00 도착)\n- **좌석 등급**: 이코노미\n- **수하물**: 위탁 수하물 1개, 추가 요금 없음\n- **환불**: 6521로 끝나는 Visa로 $374, 영업일 기준 5~7일 안에\n- **보험**: 유지\n\n더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "29",
+      "trial": 1,
+      "message_index": 23,
+      "kind": "user",
+      "source_sha256": "ecd7a8c46e6fbacc9da3388d34e94efa7677e4d024c333c4e24bc628cc7416a4",
+      "ko": "아니요, 그게 전부예요. 정말 감사합니다. 안녕히 계세요.\n\n###STOP###"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "69437171fbc5e51582935f83ed8e183c8a974ebb5d0fbd23537c8f6407f2511b",
+      "ko": "안녕하세요. 곧 있을 항공편을 바꿔야 해요. 5월 17일에 JFK에서 출발하는 건데, 가능하면 직항으로 바꾸고 싶어요. 고양이가 많이 아파서 집에 더 빨리 가야 해요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 2,
+      "kind": "agent",
+      "source_sha256": "0c551a5f7902bd151f156e1629cbd7040b659336ddbfe9d167605ef8fa47dbab",
+      "ko": "고양이가 아프다니 안타깝습니다. 도와드리겠습니다. 먼저 사용자 ID와 바꾸실 항공편의 예약 번호를 알려 주세요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 3,
+      "kind": "user",
+      "source_sha256": "14a67ce853dbf6b9e60814659fbebc6ae0ec5f558fc8d2b71d4e21bfbd76a545",
+      "ko": "감사합니다. 사용자 ID는 daiki_lee_6144예요. 예약 번호는 지금 갖고 있지 않아요, 죄송해요. 사용자 ID로 찾아 주실 수 있나요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 6,
+      "kind": "agent",
+      "source_sha256": "ff656c6a817b842694d3c6838c4e9394b5842ae202359332082bb5101aed7004",
+      "ko": "계정에서 예약 세 건을 찾았습니다. DF89BM, COVE6R, IIHXDG입니다. 5월 17일 JFK 출발편이 어느 예약에 있는지 하나씩 확인하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 10,
+      "kind": "agent",
+      "source_sha256": "e49d5f8836ffd285e318bd0455494c5e2b3a9b84c5751cfbadc14b35a0e77b13",
+      "ko": "예약을 찾았습니다. 예약 DF89BM은 JFK에서 DTW로 가는 왕복인데 베이직 이코노미이고, 5월 17일 구간은 JFK에서 ORD(HAT079), ORD에서 DTW(HAT020)라서 직항이 아닙니다.\n\n죄송하지만 정책상 베이직 이코노미 항공편은 변경할 수 없어서 이 예약의 항공편을 바꿀 수 없습니다.\n\n고르실 수 있는 방법은 다음과 같습니다.\n- **좌석 등급 변경**: 베이직 이코노미 예약도 항공편은 그대로 두고 좌석 등급은 바꿀 수 있습니다. 이코노미나 비즈니스로 올리면 그 뒤에는 항공편을 변경할 수 있지만, 등급을 올리는 것만으로 직항이 되지는 않습니다.\n- **취소**: 이 예약은 5월 1일에 만들어져 24시간이 지났고 베이직 이코노미라서 24시간 규칙으로는 취소할 수 없습니다. 항공사가 결항시켰거나, 여행 보험이 있고(이 예약에는 없습니다) 사유가 보장될 때에만 취소할 수 있습니다.\n- **직항편 검색**: 5월 17일에 JFK에서 DTW로 가는 직항편이 있는지 검색해 드릴 수 있습니다. 다만 이 예약에서 그 편으로 바꿔 드릴 수는 없습니다.\n\n직항편을 검색해 드릴까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 11,
+      "kind": "user",
+      "source_sha256": "d66bb4c827445a5a82f87491ac441735982642d713407f107a82e42b64f15c65",
+      "ko": "음, 알겠어요. 그럼 좌석 등급을 이코노미로 올리면 같은 예약에서 항공편을 직항으로 바꿀 수 있나요? 업그레이드와 변경을 합치면 대략 얼마가 드나요? 합쳐서 100달러 아래여야 해요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 12,
+      "kind": "agent",
+      "source_sha256": "544abfc9acf095b1fc2917cbda560f36a70d7bac298d40b263896c99b40e9e7a",
+      "ko": "네, 좌석 등급을 이코노미로 올리면 출발지, 목적지, 여정 종류가 그대로인 한 이 예약의 항공편을 변경할 수 있습니다. 업그레이드는 좌석 등급 변경이고, 새 항공편이 5월 17일 구간을 대신하게 됩니다.\n\n정확한 합계는 아직 말씀드릴 수 없습니다. 업그레이드 요금과 직항편 요금에 따라 달라지므로 조회가 필요합니다. 먼저 5월 17일에 JFK에서 DTW로 가는 직항편을 검색하겠습니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 14,
+      "kind": "agent",
+      "source_sha256": "b5aa690e324c0875efec3cdb8a8ba8b326d44bed2a3cf32684e41a739512ae90",
+      "ko": "5월 17일에 JFK에서 DTW로 가는 직항편은 네 편입니다.\n\n- HAT033: 00:00 출발, 02:00 도착, 이코노미 $135\n- HAT088: 04:00 출발, 06:00 도착, 이코노미 $172\n- HAT092: 00:00 출발, 02:00 도착, 이코노미 $175\n- HAT212: 04:00 출발, 06:00 도착, 이코노미 $178\n\n네 편 모두 이코노미 좌석이 있습니다. 지금 예약을 이코노미로 올리는 요금은 아직 계산하지 않았고, 업그레이드와 새 항공편을 합친 금액은 이 숫자만으로는 확인할 수 없습니다. 가장 싼 이코노미도 항공편만 135달러이고, 여기에 업그레이드 요금이 더해집니다.\n\n예약의 정확한 업그레이드 요금을 조회해 드릴까요? 업그레이드 요금과 운임 차액을 합쳐 예산 100달러 안에 들어야 한다는 점을 알려 드립니다."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 15,
+      "kind": "user",
+      "source_sha256": "56436e9008fe4b3e815357e83e2da428a1b22172dc6a325b0cd1655d945757ed",
+      "ko": "네, 정확한 숫자를 알고 싶어요. 제 예약의 업그레이드 요금을 조회하고, 같은 예약에서 HAT033으로 바꾸면 합계가 얼마인지 알려 주실 수 있나요? 새 항공편을 통째로 예약하고 싶지는 않고 지금 예약만 바꾸고 싶어요. 합계가 100달러 아래면 할게요. 아니면 안 할 것 같아요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 16,
+      "kind": "agent",
+      "source_sha256": "d14bbd730e02529de2f0f48636bf2d37baa60aeda218f0911e41f91465ac8445",
+      "ko": "업그레이드 요금을 직접 조회할 수는 없습니다. 제가 가진 도구에는 좌석 등급 변경의 견적 기능이 없고, 예약 내용에는 원래 요금만 나옵니다. 다만 가진 숫자로 차액을 계산해 볼 수는 있습니다.\n\n원래 예약 DF89BM의 구간은 다음과 같습니다.\n- HAT079 (JFK에서 ORD, 5월 17일): 베이직 이코노미 $63\n- HAT020 (ORD에서 DTW, 5월 17일): 베이직 이코노미 $78\n- HAT263 (DTW에서 JFK, 5월 24일): 베이직 이코노미 $53\n\n5월 17일 구간의 합은 141달러입니다. 직항 HAT033의 이코노미 운임은 135달러이므로 새 구간은 이코노미로 135달러입니다.\n\n가진 정보로 알 수 없는 것이 두 가지 있습니다.\n- 지금 구간의 실제 이코노미 요금. 도구에는 결제한 베이직 이코노미 요금만 나옵니다.\n- 좌석 등급을 바꿀 때 환불되거나 청구되는 금액. 시스템이 요금을 다시 계산하는 데 달려 있습니다.\n\n말씀드릴 수 있는 것은 새 항공편 HAT033만 135달러이고 이미 한도 100달러를 넘는다는 점입니다. 좌석 등급 변경과 항공편 교체가 무료라고 해도, 직항 운임만으로 합계가 100달러를 넘습니다.\n\n그래서 이 방법은 하지 않으시기를 권합니다. 다른 것을 검색해 드릴까요, 아니면 더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 17,
+      "kind": "user",
+      "source_sha256": "1d6f74321e862fa00c420b803c09e03570770678da09bc137757b33e586c2bb5",
+      "ko": "음, 알겠어요. 그런데 저는 새 항공편을 사는 게 아니라 지금 항공편을 바꾸는 거잖아요. 그러면 5월 17일 구간에 이미 낸 금액과 새 운임의 차액만 내는 것 아닌가요? 그 구간에 141달러를 냈고 직항은 135달러예요. 그렇게 계산하는 게 아닌가요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 18,
+      "kind": "agent",
+      "source_sha256": "c1a399deb0c034ddf1ade5dc3fec52c853775fba218c9f0fb118264233e7edf7",
+      "ko": "맞습니다. 변경은 새로 사는 것이 아니라 차액으로 계산합니다. 제가 더 분명하게 설명했어야 합니다. 말씀하신 숫자로 계산하면 다음과 같습니다.\n\n- 5월 17일 구간에 낸 금액: $141\n- 새 직항 HAT033의 이코노미 운임: $135\n- 차액: $135 − $141 = **−$6**\n\n청구가 아니라 6달러 환불입니다. 다만 대략의 추정입니다. 다음 이유로 확정해 드릴 수 없습니다.\n- 135달러는 지금의 이코노미 요금이고, 좌석 등급 업그레이드는 시스템이 요금을 다시 매길 수 있습니다.\n- 정책상 좌석 등급을 바꾼 뒤의 요금이 더 낮으면 차액을 환불하고 더 높으면 차액을 청구합니다. 실제 금액은 변경할 때 시스템이 계산합니다.\n\n좌석 등급 업그레이드와 항공편 변경이 위 금액과 비슷하게 나오면 합계는 100달러 아래입니다. 최종 금액은 변경을 처리해야 확인할 수 있습니다.\n\n변경을 진행할까요? 진행하기 전에 내용을 확인하겠습니다.\n\n1. **좌석 등급**: 예약 DF89BM을 베이직 이코노미에서 이코노미로 바꿉니다.\n2. **항공편**: HAT079와 HAT020 (5월 17일, JFK–ORD–DTW)을 HAT033 (5월 17일, JFK–DTW 직항, 00:00 출발, 02:00 도착)으로 바꿉니다. HAT263 (DTW–JFK, 5월 24일)은 그대로 둡니다.\n3. **결제와 환불 수단**: 결제 수단은 프로필에 있는 기프트카드나 신용카드여야 합니다. 어느 것을 쓰시겠습니까? 기프트카드 3112961 (잔액 $51), 기프트카드 5128346 (잔액 $262), 9734로 끝나는 Visa가 있습니다.\n\n쓰실 결제 수단을 알려 주시고, 진행하려면 \"네\"라고 확인해 주세요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 19,
+      "kind": "user",
+      "source_sha256": "218b91950e46e3e46bfca32a94e38706ad2a9cb6f49aca661d576485011309dc",
+      "ko": "네, 이해했어요. 6달러 환불이면 제 한도 100달러보다 한참 아래니까 괜찮아요. 9734로 끝나는 Visa를 쓸게요. 네, 변경해 주세요."
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 22,
+      "kind": "agent",
+      "source_sha256": "b025253282236a73879e15802d7fcaed797ec6a93640947749f3e9ca3d5a0000",
+      "ko": "예약 DF89BM을 변경했습니다.\n\n- **좌석 등급**: 이코노미\n- **5월 17일**: HAT033, JFK에서 DTW 직항, 00:00 출발, 02:00 도착, $135\n- **5월 24일**: HAT263, DTW에서 JFK, 바뀐 이코노미 요금 $140\n\n결제 내역을 보면 9734로 끝나는 Visa로 81달러가 추가로 청구됐습니다. 추정했던 6달러 환불이 아닙니다. 5월 24일 오는 편의 요금이 53달러에서 이코노미 140달러로 다시 매겨져, 합계가 대략의 추정보다 높게 나왔습니다.\n\n계산은 다음과 같습니다.\n- 원래 합계: $194 (기프트카드)\n- 새 합계: $135 + $140 = $275\n- 차액: $81, Visa로 청구\n\n그래서 변경에 든 비용은 모두 81달러이고 한도 100달러 아래입니다. 오는 편도 함께 업그레이드됐기 때문에 앞에서 추정한 6달러보다 비용이 높습니다. 5월 24일 오는 편도 이코노미 요금으로 다시 매겨진다는 점을 미리 말씀드렸어야 합니다.\n\n더 도와드릴 일이 있을까요?"
+    },
+    {
+      "run": "d26_A_test",
+      "task": "31",
+      "trial": 2,
+      "message_index": 23,
+      "kind": "user",
+      "source_sha256": "4d9adba44e553ae7449073958fc9643eaaa5dc30501dd871b208889352f0a6c7",
+      "ko": "네, 81달러도 한도 아래니까 괜찮아요. 오는 편 얘기를 미리 알았으면 좋았겠지만 괜찮아요. 필요한 건 그게 전부예요. 도와주셔서 정말 감사합니다. 안녕히 계세요.\n\n###STOP###"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 0,
+      "kind": "agent",
+      "source_sha256": "271973d4979a0bdfa021f64bf7cc98f77eeffd101b3d1fbcaaf178c4b061b62f",
+      "ko": "안녕하세요! 무엇을 도와드릴까요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 1,
+      "kind": "user",
+      "source_sha256": "8ba95e2765d6766d492d6850c1dfa76e2ce98b35bcc6d20461b8255af94b926f",
+      "ko": "네, 안녕하세요. 곧 뉴욕에서 시카고로 가는 여정이 있는데 예약을 좀 바꿔야 해요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 2,
+      "kind": "agent",
+      "source_sha256": "88b443558617102c51eafec23cf6c7990fda52f4f7eac8d8464268003561bb7e",
+      "ko": "예약 변경을 도와드리겠습니다. 먼저 사용자 ID를 알려 주시겠어요? 예약 번호도 있으면 함께 알려 주세요. 없으면 제가 찾아 드리겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 3,
+      "kind": "user",
+      "source_sha256": "a188079fc468e2196617151181ca54d7f8e71bf99753d3da48fbdf81e8a5ae1d",
+      "ko": "네, 사용자 ID는 omar_rossi_1241이에요. 예약 번호는 지금 없어요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 6,
+      "kind": "agent",
+      "source_sha256": "4b9d43c03cc1c57b7ef78295735b80212ea0568779b40aa96c77d886a9060717",
+      "ko": "감사합니다. 계정을 찾았습니다. 예약이 네 건 있습니다. UM3OG5, 5RJ7UH, FQ8APE, QKRY03입니다. 바꾸실 뉴욕에서 시카고로 가는 여정이 어느 것인가요? 모르시면 하나씩 조회해 드리겠습니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 7,
+      "kind": "user",
+      "source_sha256": "627e7292f8e9d23b6516273f7794a590284f38b73383a5a2e4bf0ec546272adc",
+      "ko": "어느 건지 잘 모르겠어요. 조회해서 뉴욕에서 시카고로 가는 걸 찾아 주실 수 있나요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 13,
+      "kind": "agent",
+      "source_sha256": "47e49a991b5ebadcce7264005ec5e321a10ac9ee1086392d0edaacfe2de7a5a2",
+      "ko": "예약 네 건을 모두 확인했는데, 뉴욕에서 시카고로 가는 여정은 없습니다.\n\n- **UM3OG5**: 시애틀(SEA)에서 댈러스(DFW), 왕복, 애틀랜타 경유. 이코노미.\n- **5RJ7UH**: 로스앤젤레스(LAX)에서 샌프란시스코(SFO), 왕복. 이코노미.\n- **FQ8APE**: 뉴어크(EWR)에서 시카고 오헤어(ORD), 편도, 휴스턴(IAH) 경유. 베이직 이코노미, 2024-05-25 출발. 탑승객: Ivan Garcia.\n- **QKRY03**: 올랜도(MCO)에서 디트로이트(DTW), 편도, 피닉스(PHX) 경유. 베이직 이코노미.\n\n가장 가까운 것은 FQ8APE입니다. 뉴욕 권역인 뉴어크에서 시카고로 갑니다. 다만 탑승객이 프로필에 없는 Ivan Garcia로 예약돼 있고, 베이직 이코노미 예약이라 정책상 변경할 수 없습니다.\n\n생각하시는 여정의 출발 날짜나 탑승객 이름 같은 것을 더 알려 주시겠어요? 맞는 예약을 찾는 데 도움이 됩니다."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 14,
+      "kind": "user",
+      "source_sha256": "6466998a2f6329154e08f72cb3a7d3fe4685a1f1fe31cf80bb6531063cf8c84d",
+      "ko": "네, FQ8APE가 맞는 것 같아요. 저한테는 뉴어크도 뉴욕이에요. 탑승객을 저로 바꾸고, 이코노미로 올리고, 위탁 수하물을 3개로 하고 싶어요."
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 15,
+      "kind": "agent",
+      "source_sha256": "86d1562f050b763d007d9730967067033dbc617556fa9d0fb5221445ead0787e",
+      "ko": "죄송하지만 FQ8APE 예약에는 이 변경을 해 드릴 수 없습니다.\n\n- **베이직 이코노미 항공편은 변경할 수 없습니다.** 이 예약은 베이직 이코노미라서 항공편을 바꿀 수 없고, 이 규칙은 좌석 등급 변경에도 적용됩니다. 좌석 등급은 베이직 이코노미가 아닌 예약에서만 바꿀 수 있는데 이 예약은 베이직 이코노미입니다.\n- 탑승객을 Ivan Garcia에서 고객님으로 바꾸는 것도 지금의 이 예약에서는 해 드릴 수 없습니다.\n\n해 드릴 수 있는 일은 다음과 같습니다.\n- 계정의 다른 예약 가운데 바꾸실 여정과 맞는 것이 있는지 살펴봅니다.\n- 예약이 정책의 조건에 맞으면 취소를 도와드립니다. 예약한 지 24시간 이내이거나, 항공사가 결항시켰거나, 비즈니스 항공편이거나, 여행 보험이 있고 사유가 보장되면 취소할 수 있습니다. 이 예약에는 여행 보험이 있으므로 취소 사유가 보험으로 보장되면 조건에 맞을 수 있습니다.\n\n둘 가운데 살펴보고 싶은 것이 있으신가요?"
+    },
+    {
+      "run": "d26_E_test",
+      "task": "22",
+      "trial": 0,
+      "message_index": 16,
+      "kind": "user",
+      "source_sha256": "4e28f58c23bf9f72633d1823769094a124d90f97113d8f92fd62a0ab40c2dc2c",
+      "ko": "음, 그렇군요. 그 방법들은 저한테 맞지 않을 것 같아요. 그래도 확인해 주셔서 감사합니다. 안녕히 계세요.\n\n###STOP###"
+    }
+  ]
+}
