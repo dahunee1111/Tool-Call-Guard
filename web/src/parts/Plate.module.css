@@ -11,3 +11,10 @@
   font-family: var(--font-title);
   font-size: var(--text-24);
 }
+
+.gate {
+  flex: none;
+  width: 44px;
+  height: 34px;
+  font-size: var(--text-17);
+}

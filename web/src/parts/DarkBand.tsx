@@ -16,7 +16,7 @@ export function DarkBand({ children, foot }: { children: ReactNode; foot: ReactN
   );
 }
 
-export function BigNumber({ icon, value, title, dots, children }: { icon: IconName; value: ReactNode; title: string; dots: ReactNode; children: ReactNode }) {
+export function BigNumber({ icon, value, title, dots, children }: { icon: IconName; value: ReactNode; title: ReactNode; dots: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.item}>
       <div className={styles.head}>

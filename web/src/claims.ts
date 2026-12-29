@@ -2,16 +2,18 @@
  * 결과에 기댄 문장. 화면에 글로 적은 문장 가운데 응답이 달라지면 거짓이 되는 것이다 (docs/design-site.md "결과에 기댄 문장").
  * 화면은 이름만 쓴다 (<Claim id>). 함수는 테스트가 부른다. places는 그 문장이 화면에 나오는 모양이고, □는 응답에서 온 글자의 자리다.
  */
-import type { MetaOut, Num, OverviewOut, ResultsOut, RunsOut, RunTrials, TrialSummary } from "./api/types.ts";
+import type { GatesOut, LimitsOut, MetaOut, Num, OverviewOut, ResultsOut, RunsOut, RunTrials, TrialSummary } from "./api/types.ts";
 
 export interface Responses {
   meta: MetaOut;
   overview: OverviewOut;
   results: ResultsOut;
   runs: RunsOut;
+  gates: GatesOut;
+  limits: LimitsOut;
 }
 interface ClaimEntry {
-  screen: "overview" | "results" | "runs";
+  screen: "overview" | "results" | "runs" | "gates";
   places: string[];
   holds: (responses: Responses) => boolean;
 }
@@ -379,6 +381,48 @@ export const CLAIMS = {
         sum(test.map((run) => run.trials.length)) === sum(split(r, "test").rows.map((row) => n(row.n_trials)))
       );
     },
+  },
+
+  // ---------------------------------------------------------------- 게이트
+  "seven-gates": {
+    screen: "gates",
+    places: ["게이트 일곱 개"],
+    holds: ({ gates }) => gates.gates.length === 7,
+  },
+  "recorded-counted": {
+    screen: "gates",
+    places: ["기록만 하는 조건에서 막았을 호출도 차단으로 셌습니다."],
+    holds: ({ gates: { gates, totals } }) => {
+      const blocks = sum(gates.map((gate) => n(gate.counts.would_block)));
+      return blocks === n(totals.would_block) && blocks > sum(gates.map((gate) => n(gate.counts.enforced)));
+    },
+  },
+  "blocks-right": {
+    screen: "gates",
+    places: ["차단 판정이 옳았습니다", "막았거나 막았을 호출 전부를 정책 원문과 초기 DB로 다시 판정했습니다."],
+    holds: ({ gates: { precision, totals } }) => same([precision.correct, precision.total, totals.would_block].map(n)),
+  },
+  "few-gates-blocked": {
+    screen: "gates",
+    places: ["차단은 게이트 □개와 과제 □개에서만 나왔습니다. 나머지 게이트 □개가 얼마나 정확한지는 이 자료로 말할 수 없습니다."],
+    // 과제의 수는 다른 응답으로 다시 셀 수 없다. eval.curated가 요약 파일에서 세고 테스트가 다시 만들어 견준다
+    holds: ({ gates: { gates, scope } }) => {
+      const blocking = gates.filter((gate) => n(gate.counts.would_block) >= 1).length;
+      return blocking === n(scope.blocking_gates) && blocking < gates.length;
+    },
+  },
+  "failures-unjudged": {
+    screen: "gates",
+    places: ["□의 실패 □개 가운데 □개는 게이트가 판정하지 않는 종류였습니다."],
+    holds: ({ gates: { unjudged_failures: f }, limits }) => {
+      const written = limits.groups.flatMap((group) => group.items).find((item) => item.id === "failures_not_judged")?.body.numbers;
+      return n(f.count) >= 1 && n(f.count) <= n(f.total) && written?.total?.value === n(f.total) && written.n?.value === n(f.count);
+    },
+  },
+  "destination-ran": {
+    screen: "gates",
+    places: ["시험 집합에서는 예약의 목적지를 바꾼 호출이 □개 시행에서 그대로 실행됐습니다."],
+    holds: (r) => n(r.gates.uncovered_trials) >= 1 && sum(violation(r, 111).by_condition.map((c) => n(c.trials))) === n(r.gates.uncovered_trials),
   },
 } satisfies Record<string, ClaimEntry>;
 

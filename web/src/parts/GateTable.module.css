@@ -1,0 +1,166 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.gates {
+  min-width: 920px;
+}
+
+.gate {
+  width: 25%;
+}
+
+.policy {
+  width: 8%;
+}
+
+.target {
+  width: 9%;
+}
+
+.when {
+  width: 24%;
+}
+
+.checked {
+  width: 6%;
+}
+
+.blocks,
+.undecidable {
+  width: 14%;
+}
+
+.gates .checked,
+.gates .blocks,
+.gates .undecidable,
+.gates .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gates tfoot > tr > * {
+  border-top: var(--border);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.gates code {
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.tool {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.tool svg {
+  color: var(--note);
+}
+
+.narrow {
+  display: none;
+  margin-top: 4px;
+}
+
+.cell {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* 막대의 자리. 가운데 높이에 옅은 선이 있다 */
+.track {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  background: linear-gradient(var(--line), var(--line)) left center / 100% 2px no-repeat;
+}
+
+.bar {
+  display: block;
+  height: 14px;
+}
+
+.bar,
+.swatch {
+  border-radius: 0 3px 3px 0;
+}
+
+.red {
+  background: var(--red);
+}
+
+.hatched {
+  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.some,
+.none {
+  flex: none;
+  min-width: 24px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.some {
+  font-weight: 700;
+}
+
+.none {
+  color: var(--note);
+}
+
+.swatch {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  margin: 0 6px 0 2px;
+  vertical-align: -1px;
+}
+
+@media (max-width: 760px) {
+  .gates {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .gates .wide,
+  .wide,
+  .track {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+
+  .gate {
+    width: 50px;
+  }
+
+  .when {
+    width: auto;
+  }
+
+  .blocks {
+    width: 38px;
+  }
+
+  .undecidable {
+    width: 66px;
+  }
+}

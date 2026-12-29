@@ -13,6 +13,11 @@ export function CallStamp({ blocked }: { blocked: At<boolean> }) {
   );
 }
 
+/** 게이트의 판정 셋을 설명하는 도장. 호출의 판정이 아니라 정해진 글이다. */
+export function VerdictStamp({ of, alarm = false, dashed = false }: { of: string; alarm?: boolean; dashed?: boolean }) {
+  return <span className={[styles.stamp, styles.small, alarm && styles.red, dashed && styles.dashed].filter(Boolean).join(" ")}>{of}</span>;
+}
+
 /** 게이트가 판정한 호출의 도장. 기록만 한 차단과 판정 불가는 점선이다. */
 export function DecisionStamp({ decision }: { decision: At<StepDecision> }) {
   const { alarm, dashed } = stampOf(decision.value);
