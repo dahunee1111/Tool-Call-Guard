@@ -1,4 +1,5 @@
 import { useLocation } from "react-router";
+import { Button } from "../parts/Action.tsx";
 import { tabName } from "../shell/tabs.ts";
 import { Notice } from "../shell/Notice.tsx";
 import { Plain, Screen } from "./Screen.tsx";
@@ -7,19 +8,19 @@ import { Plain, Screen } from "./Screen.tsx";
 export function Broken() {
   const { pathname } = useLocation();
   const reload = (
-    <button
-      type="button"
+    <Button
+      before="again"
       onClick={() => {
         window.location.reload();
       }}
     >
       새로 고침
-    </button>
+    </Button>
   );
   return (
     <Screen name={tabName(pathname)}>
       <Plain>
-        <Notice title="화면을 그리지 못했습니다" action={reload}>
+        <Notice icon="notDrawn" title="화면을 그리지 못했습니다" action={reload}>
           받은 기록이 이 화면이 아는 모양과 다릅니다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것입니다.
         </Notice>
       </Plain>

@@ -66,7 +66,10 @@
 }
 
 .name {
-  padding: 10px 0;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
   font-family: var(--font-title);
   font-size: var(--text-22);
   text-decoration: none;
@@ -75,7 +78,7 @@
 .tabs {
   display: flex;
   gap: 4px;
-  font-size: var(--text-15);
+  font-size: var(--text-16);
   font-weight: 700;
   scrollbar-width: none;
 }
@@ -98,18 +101,54 @@
 }
 
 .repository {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
   padding: 12px 0;
   font-weight: 700;
 }
 
 .footer div {
-  gap: 8px 32px;
-  padding-block: 28px;
+  gap: 10px 32px;
+  align-items: center;
+  padding-block: 26px;
   font-size: var(--text-15);
   line-height: 1.7;
 }
 
+.developer {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.made {
+  color: var(--band-note);
+  font-size: var(--text-14);
+}
+
+.made code {
+  color: var(--white);
+  font-family: var(--font-mono);
+}
+
+.address {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
 @media (max-width: 760px) {
+  /* 낭독기에는 "GitHub 저장소"로 읽힌다 */
+  .wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .tabs {
     order: 3;
     flex-basis: 100%;

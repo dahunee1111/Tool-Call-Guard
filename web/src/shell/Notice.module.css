@@ -1,16 +1,23 @@
 .notice {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   padding: 20px 22px;
   border: var(--border);
   border-radius: var(--radius-box);
   background: var(--white);
 }
 
+.notice > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .notice h2 {
   margin: 0;
-  font-size: var(--text-19);
+  font-size: var(--text-18);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -24,23 +31,4 @@
   font-family: var(--font-mono);
   font-size: var(--text-15);
   font-weight: 600;
-}
-
-.notice a {
-  display: inline-block;
-  padding: 12px 0;
-  font-size: var(--text-17);
-  font-weight: 700;
-}
-
-.notice button {
-  min-height: 46px;
-  padding: 0 26px;
-  border: var(--border);
-  border-radius: var(--radius-button);
-  background: var(--ink);
-  color: var(--white);
-  font-family: inherit;
-  font-size: var(--text-17);
-  font-weight: 700;
 }

@@ -84,7 +84,7 @@ it("모양이 깨진 응답이면 안내 상자를 보이고, 다른 화면으�
   expect(screen.getByText("받은 기록이 이 화면이 아는 모양과 다릅니다. 새로 고쳐도 같으면 사이트와 기록의 버전이 서로 다른 것입니다.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "새로 고침" })).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("결과");
-  expect(screen.getByText("만든 사람 전다훈")).toBeTruthy();
+  expect(screen.getByRole("contentinfo").textContent).toContain("개발자 전다훈");
   expect(JSON.stringify(logged.mock.calls.map((call) => call.map(String)))).toContain("응답에 없는 자리다");
   fireEvent.click(screen.getByRole("link", { name: "게이트" }));
   expect(await screen.findByText("이 화면의 내용은 아직 넣지 않았습니다.")).toBeTruthy();

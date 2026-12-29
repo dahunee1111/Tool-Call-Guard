@@ -1,0 +1,59 @@
+/**
+ * 그림 기호 (docs/design-reference/README.md "그림 기호"의 표). 화면은 쓰는 곳의 이름으로 부른다.
+ * 쓰는 기호만 이름으로 가져와야 묶음에 나머지가 들어가지 않는다. 새 화면이 쓰는 기호는 그 화면을 만들 때 더한다.
+ */
+import {
+  ArrowRight, Ban, Bot, ChartColumn, ChevronRight, CircleCheck, CloudOff, CodeXml, Compass, Cpu, ExternalLink, FileQuestionMark, FileText,
+  FlaskConical, Gauge, Hash, List, ListChecks, Lock, Plane, Receipt, Repeat, RotateCcw, Route, ScrollText, SearchX, ServerOff, ShieldCheck,
+  ShieldExclamationPoint, SquarePen, Target, Ticket, TriangleExclamationPoint, User, Wrench, type LucideIcon,
+} from "lucide-react";
+
+export const ICONS = {
+  // 어디서나
+  guard: ShieldCheck,
+  outside: ExternalLink,
+  onward: ArrowRight,
+  developer: CodeXml,
+
+  // 개요
+  openRuns: ScrollText,
+  example: Ticket,
+  next: ChevronRight,
+  covered: ShieldCheck,
+  recovery: Route,
+  goldCalls: Target,
+  caution: TriangleExclamationPoint,
+  user: User,
+  agent: Bot,
+  tool: Wrench,
+  writesOnly: SquarePen,
+  notRun: Ban,
+  airline: Plane,
+  decidedFirst: ListChecks,
+  frozenCode: Hash,
+  testOnce: FlaskConical,
+  published: FileText,
+  spend: Receipt,
+
+  // 결과
+  passRate: Gauge,
+  failures: SearchX,
+  uncovered: ShieldExclamationPoint,
+  table: List,
+  ranAnyway: TriangleExclamationPoint,
+  expectation: CircleCheck,
+  agentModel: Cpu,
+  repeats: Repeat,
+  interval: ChartColumn,
+
+  // 안내 상자와 그 단추
+  notLoaded: CloudOff,
+  noServer: ServerOff,
+  notDrawn: TriangleExclamationPoint,
+  noTrial: FileQuestionMark,
+  noAddress: Compass,
+  notHere: Lock,
+  again: RotateCcw,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof ICONS;

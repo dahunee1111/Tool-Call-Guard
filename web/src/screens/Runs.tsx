@@ -7,6 +7,7 @@ import type { Build } from "../build.ts";
 import { At } from "../display/at.ts";
 import { show } from "../display/rules.ts";
 import { Claim, Shown } from "../display/Shown.tsx";
+import { ArrowLink } from "../parts/Action.tsx";
 import { LoadFailed, Loading } from "../shell/LoadStates.tsx";
 import { Notice } from "../shell/Notice.tsx";
 import styles from "./Runs.module.css";
@@ -128,17 +129,17 @@ function Trial({ build, source, of, run, hold }: TrialProps) {
 function MissingTrial({ of: { run, task, trial } }: { of: TrialRef }) {
   // 누르면 이 링크가 사라진다. 초점을 잃지 않게 먼저 화면 제목으로 옮긴다
   const back = (
-    <Link
+    <ArrowLink
       to="/runs"
       onClick={() => {
         document.querySelector("h1")?.focus({ preventScroll: true });
       }}
     >
       고른 기록으로 가기
-    </Link>
+    </ArrowLink>
   );
   return (
-    <Notice title="이 시행은 기록에 없습니다" action={back}>
+    <Notice icon="noTrial" title="이 시행은 기록에 없습니다" action={back}>
       <code>{run}</code> 과제 {task} 시행 {trial}은 기록에 없습니다. 주소를 확인하거나 다른 시행을 골라 주세요.
     </Notice>
   );

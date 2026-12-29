@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router";
-import type { Build } from "../build.ts";
+import type { Build, Made } from "../build.ts";
+import { At } from "../display/at.ts";
+import { Shown } from "../display/Shown.tsx";
+import { Icon, IconPlate } from "../parts/Icon.tsx";
 import styles from "./Layout.module.css";
 import { OPS_TAB, screenOf, TABS } from "./tabs.ts";
 
@@ -27,6 +30,7 @@ export function Layout({ build }: { build: Build }) {
         </a>
         <div className={styles.bar}>
           <Link className={styles.name} to="/">
+            <IconPlate of="guard" size={32} />
             Tool Call Guard
           </Link>
           <nav className={styles.tabs} aria-label="화면">
@@ -37,7 +41,10 @@ export function Layout({ build }: { build: Build }) {
             ))}
           </nav>
           <a className={styles.repository} href={REPOSITORY}>
-            GitHub 저장소
+            <span>
+              GitHub<span className={styles.wide}> 저장소</span>
+            </span>
+            <Icon of="outside" size={16} />
           </a>
         </div>
       </header>
@@ -46,11 +53,33 @@ export function Layout({ build }: { build: Build }) {
       </main>
       <footer className={styles.footer}>
         <div>
-          <span>만든 사람 전다훈</span>
-          <a href={REPOSITORY}>github.com/dahunee1111/Tool-Call-Guard</a>
+          <span className={styles.developer}>
+            <Icon of="developer" size={18} />
+            <span>
+              개발자 <b>전다훈</b>
+            </span>
+          </span>
+          {build.kind === "snapshot" && build.made && <MadeFrom made={new At(build.made)} />}
+          <a className={styles.address} href={REPOSITORY}>
+            github.com/dahunee1111/Tool-Call-Guard
+            <Icon of="outside" size={15} />
+          </a>
         </div>
       </footer>
     </div>
+  );
+}
+
+/** 어느 커밋으로 만든 사이트인지. 결과가 아니라 빌드의 정보다. */
+function MadeFrom({ made }: { made: At<Made> }) {
+  return (
+    <span className={styles.made}>
+      커밋{" "}
+      <code>
+        <Shown at={made.get("commit")} as="commit" />
+      </code>
+      에서 만든 사이트입니다 (<Shown at={made.get("built_at")} as="koreanDate" />)
+    </span>
   );
 }
 
