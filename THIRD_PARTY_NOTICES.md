@@ -17,7 +17,7 @@ Sierra Research가 만든 벤치마크입니다. 원본은 <https://github.com/s
 
 ## 사이트의 묶음에 든 패키지
 
-`web/`을 빌드하면 아래 패키지의 코드나 글꼴이 사이트의 묶음에 들어갑니다. 빌드는 패키지마다 라이선스 파일을 사이트의 `licenses/` 폴더에 함께 냅니다. 버전은 `web/package-lock.json`에 있습니다.
+`web/`을 빌드하면 아래 패키지의 코드나 글꼴이 사이트의 묶음에 들어갑니다. 빌드는 묶음에 실제로 든 패키지의 라이선스 파일을 사이트의 `licenses/` 폴더에 함께 냅니다. 버전은 `web/package-lock.json`에 있습니다.
 
 | 패키지 | 라이선스 | 사이트에 내는 파일 |
 | --- | --- | --- |
@@ -29,6 +29,10 @@ Sierra Research가 만든 벤치마크입니다. 원본은 <https://github.com/s
 | @fontsource/noto-sans-kr | OFL-1.1 | `licenses/noto-sans-kr.txt` |
 | @fontsource/black-han-sans | OFL-1.1 | `licenses/black-han-sans.txt` |
 | @fontsource/ibm-plex-mono | OFL-1.1 | `licenses/ibm-plex-mono.txt` |
+| rolldown | MIT | `licenses/rolldown.txt` |
+| vite | MIT | `licenses/vite.txt` |
+
+rolldown과 vite는 빌드 도구입니다. 묶음을 만들면서 짧은 도우미 코드를 넣기 때문에 함께 적습니다. vite의 도우미는 Docker로 띄우는 사이트의 묶음에만 들어가고 공개 사이트의 묶음에는 들어가지 않습니다. 그래서 `licenses/vite.txt`도 Docker로 띄우는 사이트에만 있습니다.
 
 사이트의 실행 기록에는 τ²-bench의 항공 데이터가 들어 있어서, τ²-bench의 라이선스도 `licenses/tau2-bench.txt`로 함께 냅니다.
 
