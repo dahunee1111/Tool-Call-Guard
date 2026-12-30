@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { ActivityItem, Approval } from "../../src/api/types.ts";
+import { LICENSES } from "../support/licenses.ts";
 import { expect, expectAccessible, expectDrawn, expectNoSideScroll, test } from "./fixtures.ts";
 import { GUARD_URL, LIVE_SITE } from "./sites.ts";
 
@@ -394,4 +395,9 @@ test("live 빌드에는 운영 화면의 글과 주소가 있다", async ({ page
   await page.goto("#/ops");
   const code = readdirSync("dist-live/assets").filter((name) => name.endsWith(".js")).map((name) => readFileSync(`dist-live/assets/${name}`, "utf8")).join("\n");
   for (const text of ["승인자 이름", "/v1/approvals", "/v1/activity", "만료돼 실행하지 않았습니다"]) expect(code).toContain(text);
+});
+
+test("live 빌드에도 같은 라이선스 파일이 있다", () => {
+  expect(readdirSync("dist-live/licenses").map((name) => `licenses/${name}`).sort()).toEqual(LICENSES);
+  for (const name of LICENSES) expect(readFileSync(`dist-live/${name}`).equals(readFileSync(`dist/${name}`)), name).toBe(true);
 });

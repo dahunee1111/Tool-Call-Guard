@@ -4,10 +4,20 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { contentSecurityPolicy, readBuild, readMade, type Build } from "./src/build.ts";
 
-const FONTS = ["noto-sans-kr", "black-han-sans", "ibm-plex-mono"];
+/** 묶음에 코드나 글꼴이 들어가는 패키지와 그 라이선스 파일. 더하면 맨 위의 THIRD_PARTY_NOTICES.md에도 더한다. */
+const LICENSES: Record<string, string> = {
+  react: "LICENSE",
+  "react-dom": "LICENSE",
+  scheduler: "LICENSE",
+  "react-router": "LICENSE.md",
+  "lucide-react": "LICENSE",
+  "@fontsource/noto-sans-kr": "LICENSE",
+  "@fontsource/black-han-sans": "LICENSE",
+  "@fontsource/ibm-plex-mono": "LICENSE",
+};
 const at = (path: string) => new URL(path, import.meta.url);
 
-/** 빌드에만 하는 일: 스냅숏이 있는지 보고, CSP를 넣고, 글꼴과 그림 기호의 라이선스 파일을 함께 낸다. */
+/** 빌드에만 하는 일: 스냅숏이 있는지 보고, CSP를 넣고, 묶음에 든 패키지와 τ²-bench의 라이선스 파일을 함께 낸다. */
 function site(build: Build): Plugin {
   return {
     name: "site",
@@ -24,12 +34,21 @@ function site(build: Build): Plugin {
         injectTo: "head-prepend",
       },
     ],
-    generateBundle() {
-      for (const font of FONTS) {
-        const source = readFileSync(at(`node_modules/@fontsource/${font}/LICENSE`));
-        this.emitFile({ type: "asset", fileName: `licenses/${font}.txt`, source });
+    generateBundle(_, bundle) {
+      const used = new Set<string>();
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== "chunk") continue;
+        for (const id of Object.keys(chunk.modules)) {
+          // 앞의 .*가 마지막 node_modules를 찾는다. 패키지 안에 따로 설치된 패키지도 제 이름으로 센다
+          const name = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id.replaceAll("\\", "/"))?.[1];
+          if (name !== undefined) used.add(name);
+        }
       }
-      this.emitFile({ type: "asset", fileName: "licenses/lucide-react.txt", source: readFileSync(at("node_modules/lucide-react/LICENSE")) });
+      const missing = [...used].filter((name) => !Object.hasOwn(LICENSES, name));
+      if (missing.length > 0) this.error(`묶음에 든 패키지의 라이선스 파일이 목록에 없다: ${missing.sort().join(", ")}`);
+      const emit = (name: string, path: string) => this.emitFile({ type: "asset", fileName: `licenses/${name}.txt`, source: readFileSync(at(path)) });
+      for (const [name, file] of Object.entries(LICENSES)) emit(name.replace(/^@[^/]+\//, ""), `node_modules/${name}/${file}`);
+      emit("tau2-bench", "../licenses/tau2-bench.txt"); // 실행 기록에 τ²-bench의 항공 데이터가 들어 있다
     },
   };
 }
