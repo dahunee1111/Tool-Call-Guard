@@ -5,9 +5,13 @@ results/curated/** -text
 results/excerpts/** -text
 results/checks/** -text
 results/snapshot.sha256 -text
+# 웹의 소스는 어디에서 받아도 LF다. CRLF로 받으면 빌드의 바이트가 CI와 달라진다. 뒤의 줄이 이기므로 아래 둘은 바이트 그대로다.
+web/** text=auto eol=lf
 web/openapi.json -text
 web/src/api/schema.ts -text
 eval/translations_ko.json -text
 # 컨테이너에서 쓰는 파일은 어디에서 받아도 LF다.
 deploy/** text eol=lf
 .dockerignore text eol=lf
+# 스크립트가 만든 그림이다. 다시 만든 것과 바이트가 같아야 한다.
+docs/qr/** text eol=lf

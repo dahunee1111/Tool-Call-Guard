@@ -170,6 +170,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-30, 13일차) PR 14(PR #62)가 병합됐고 PR 15(Docker와 compose, 서버의 `site_dir`)를 올렸다. CI의 검사가 다섯이다 (`docker (compose)`가 늘었다). `deploy/`에 `.env`를 두지 않고, Dockerfile에서 `COPY . `를 쓰지 않는다. 이미지에 넣을 경로를 더하면 `.dockerignore`에도 더한다 (`tests/test_deploy.py`가 둘이 같은지 본다). `.env`를 허용하게 고친 채로 `docker build`를 하지 않는다. 키가 있는 터미널에서 `docker compose config`와 `docker inspect`의 출력을 내지 않는다. 다음은 PR 16(`pages`의 main push 배포, QR 코드)이다.
 
+(2026-12-30, 13일차) PR 15(PR #63)가 병합됐고 PR 16(`pages`의 main push 배포와 올린 뒤의 확인, QR 코드, 웹 소스의 줄바꿈)을 올렸다. main에 병합하면 공개 사이트가 바로 바뀐다. 공개 주소는 `web/package.json`의 `homepage`에만 적고, README의 주소와 `docs/qr/site.svg`가 이것과 같은지 테스트가 본다. `web/`의 글 파일은 LF다 (`tests/test_web_files.py`). `docs/design-site.md` 8절의 PR은 이것이 마지막이다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.

@@ -83,12 +83,17 @@ npm run types
 | `npm run test:claims` | 결과에 기댄 문장이 참이고, 값을 바꾸면 거짓이 됨 | `snapshot` |
 | `npm run test:trials` | 공개하는 시행 302개를 두 언어로 모두 그려 응답과 비교. 도장과 구간의 수를 보려면 `-- --reporter=default` | `snapshot` |
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
-| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음, 운영 화면이 없음) | `snapshot`, `build` |
+| `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음, 운영 화면이 없음), 올린 것을 확인하는 스크립트 (포트 4175) | `snapshot`, `build` |
 | `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live, 운영 화면과 시연 명령) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
 | `npm run test:docker` | 이미지를 만들고 docker compose로 띄워 시연까지 (포트 18765). 처음에는 몇 분 걸린다 | Docker를 켠다 |
+| `node scripts/check-site.mjs <주소> [<커밋>]` | 올라간 사이트의 파일을 다시 받아 커밋된 목록과 비교. 커밋을 주면 그 커밋의 것이 보일 때까지 5분까지 기다린다 | |
 | `npm run sizes` | 글꼴과 빌드의 크기 | `build` |
 
 `test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 모델을 쓰지 않는다. 운영 화면의 테스트가 쓰는 키는 실행할 때마다 만들고 어디에도 적지 않는다.
+
+## 공개 사이트와 QR 코드
+
+main에 병합되면 `pages` 워크플로가 사이트를 올리고, 올린 것을 `check-site.mjs`로 확인한다. 공개 주소는 `package.json`의 `homepage`에 있다. 주소가 바뀌면 `homepage`와 맨 위 README를 고치고 `npm run qr`로 `docs/qr/site.svg`를 다시 만든다.
 
 ## 그림 기호
 
