@@ -172,6 +172,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-30, 13일차) PR 15(PR #63)가 병합됐고 PR 16(`pages`의 main push 배포와 올린 뒤의 확인, QR 코드, 웹 소스의 줄바꿈)을 올렸다. main에 병합하면 공개 사이트가 바로 바뀐다. 공개 주소는 `web/package.json`의 `homepage`에만 적고, README의 주소와 `docs/qr/site.svg`가 이것과 같은지 테스트가 본다. `web/`의 글 파일은 LF다 (`tests/test_web_files.py`). `docs/design-site.md` 8절의 PR은 이것이 마지막이다.
 
+(2026-12-30, 13일차) PR 16(PR #64)이 병합됐고 PR 17(README 다시 쓰기, `python -m server.readme`, 화면 사진)을 올렸다. README의 규칙은 셋이다. (1) 결과 절은 `python -m server.readme --write`로만 고친다. 숫자는 응답에서, 문장은 `src/server/readme.py`에서 온다. (2) README의 글은 합니다체다. 다른 문서는 한다체 그대로다. (3) 화면이 바뀌면 `npm run shots`로 `docs/screenshots/`의 사진을 다시 찍는다. 뒤의 둘 가운데 말투는 `tests/test_readme.py`가 보고, 사진이 지금의 화면과 같은지는 아무도 보지 않는다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.

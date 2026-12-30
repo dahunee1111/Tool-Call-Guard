@@ -95,6 +95,19 @@ npm run types
 
 main에 병합되면 `pages` 워크플로가 사이트를 올리고, 올린 것을 `check-site.mjs`로 확인한다. 공개 주소는 `package.json`의 `homepage`에 있다. 주소가 바뀌면 `homepage`와 맨 위 README를 고치고 `npm run qr`로 `docs/qr/site.svg`를 다시 만든다.
 
+## 화면 사진 찍기
+
+맨 위 README에 넣은 사진 셋을 다시 찍는다. 화면을 바꾸면 다시 찍어 함께 커밋한다. 저절로 바뀌지 않는다.
+
+```
+npm run snapshot
+npm run build
+npm run build:live -- http://127.0.0.1:8791
+npm run shots
+```
+
+`docs/screenshots/`에 `overview.png`(개요), `runs.png`(막힌 호출이 고쳐져 통과하는 기록), `ops.png`(시연 명령을 돌린 직후의 운영 화면)가 나온다. 운영 화면은 가드 서버를 임시 키로 띄워 찍고, 찍은 뒤 끈다. 키는 어디에도 남지 않는다. 찍을 때마다 "남은 시간"의 숫자가 조금 다르다. CI에서는 돌지 않는다. 찍은 뒤에는 사진을 열어 본다.
+
 ## 그림 기호
 
 [Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고 (운영 화면의 것은 `OPS_ICONS`), 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
