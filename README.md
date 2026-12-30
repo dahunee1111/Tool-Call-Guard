@@ -50,6 +50,60 @@
 
 아직 없음. 측정 후 이 자리에 과제 수, 반복 횟수, 모델, 비용, 신뢰구간과 함께 싣는다.
 
+## docker compose로 띄우기
+
+가드 서버와 사이트를 이 컴퓨터에서 띄운다. 공개 사이트에 없는 운영 화면(사람의 승인과 거절)도 열린다. Docker만 있으면 된다. 모델을 부르지 않는다. 명령은 모두 `deploy/` 폴더의 한 터미널에서 한다.
+
+1. 이미지를 만든다. 처음에는 몇 분 걸린다.
+
+   ```
+   docker compose build
+   ```
+
+2. 키 둘을 만들어 이 터미널의 환경 변수에 넣는다. 화면에는 나오지 않는다. 모델 키와 다른 것이고, `.env` 파일을 읽지 않는다.
+
+   PowerShell:
+
+   ```
+   $env:TCG_AGENT_KEY = docker compose run --rm --no-deps -T server python -c "import secrets; print(secrets.token_urlsafe(32))"
+   $env:TCG_OPERATOR_KEY = docker compose run --rm --no-deps -T server python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   bash:
+
+   ```
+   export TCG_AGENT_KEY=$(docker compose run --rm --no-deps -T server python -c "import secrets; print(secrets.token_urlsafe(32))")
+   export TCG_OPERATOR_KEY=$(docker compose run --rm --no-deps -T server python -c "import secrets; print(secrets.token_urlsafe(32))")
+   ```
+
+3. 띄우고 `http://127.0.0.1:8765/`를 연다.
+
+   ```
+   docker compose up --wait
+   ```
+
+4. 운영 화면(`http://127.0.0.1:8765/#/ops`)에 넣을 운영 키를 본다. 키를 만든 터미널에서만 보인다.
+
+   ```
+   $env:TCG_OPERATOR_KEY
+   ```
+
+   bash에서는 `echo "$TCG_OPERATOR_KEY"`다.
+
+5. 시연 명령을 돌린다. 호출 다섯을 보내고, 둘은 운영 화면에서 승인하거나 거절할 때까지 기다린다 (300초).
+
+   ```
+   docker compose exec server python -m airline_demo --db /data/guard.sqlite3
+   ```
+
+6. 끈다. 기록은 메모리에만 있어 함께 사라진다.
+
+   ```
+   docker compose down
+   ```
+
+뜨지 않으면 `docker compose logs`에 이유가 한 줄로 나온다. 8765 포트를 다른 프로그램이 쓰고 있으면 환경 변수 `TCG_PORT`에 다른 번호를 넣는다.
+
 ## 설치
 
 Windows 10, Python 3.12, uv 기준.

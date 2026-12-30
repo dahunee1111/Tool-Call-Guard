@@ -168,6 +168,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-30, 13일차) PR 13(PR #61)이 병합됐고 PR 14(운영 화면, 한계의 새 항목 `test_set_searchable`, 게이트 표의 중간 폭)를 올렸다. 운영 화면은 `__LIVE__`일 때만 `main.tsx`가 불러온다. `web/src/ops/`와 `OPS_ICONS`를 다른 화면에서 import하면 공개 사이트에 들어가므로 하지 않는다. 가드 서버를 띄우는 브라우저 테스트는 `live` 프로젝트에 넣는다 (한 번에 하나씩 돈다). 다음은 PR 15(Docker와 compose)다.
 
+(2026-12-30, 13일차) PR 14(PR #62)가 병합됐고 PR 15(Docker와 compose, 서버의 `site_dir`)를 올렸다. CI의 검사가 다섯이다 (`docker (compose)`가 늘었다). `deploy/`에 `.env`를 두지 않고, Dockerfile에서 `COPY . `를 쓰지 않는다. 이미지에 넣을 경로를 더하면 `.dockerignore`에도 더한다 (`tests/test_deploy.py`가 둘이 같은지 본다). `.env`를 허용하게 고친 채로 `docker build`를 하지 않는다. 키가 있는 터미널에서 `docker compose config`와 `docker inspect`의 출력을 내지 않는다. 다음은 PR 16(`pages`의 main push 배포, QR 코드)이다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.
