@@ -174,6 +174,8 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 
 (2026-12-30, 13일차) PR 16(PR #64)이 병합됐고 PR 17(README 다시 쓰기, `python -m server.readme`, 화면 사진)을 올렸다. README의 규칙은 셋이다. (1) 결과 절은 `python -m server.readme --write`로만 고친다. 숫자는 응답에서, 문장은 `src/server/readme.py`에서 온다. (2) README의 글은 합니다체다. 다른 문서는 한다체 그대로다. (3) 화면이 바뀌면 `npm run shots`로 `docs/screenshots/`의 사진을 다시 찍는다. 뒤의 둘 가운데 말투는 `tests/test_readme.py`가 보고, 사진이 지금의 화면과 같은지는 아무도 보지 않는다.
 
+(2026-12-30, 13일차) PR 17(PR #65)을 손질했다: 환경 변수 없이도 도는 테스트, README의 "구성" 절과 확인 명령, CI의 Linux 작업. 테스트의 규칙은 둘이다. (1) `load_results`가 읽을 파일을 테스트가 만들 때는 실제 실행처럼 ASCII로만 쓰고(`tests/result_file_helpers.py`), 거부를 보는 테스트는 거부한 이유를 확인한다. (2) CI의 Linux 작업은 `PYTHONUTF8` 없이 돈다. 테스트는 두 모드에서 모두 통과해야 한다.
+
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
 번호는 `docs/design-site.md` 4절의 결정 번호다.
