@@ -132,9 +132,31 @@
   vertical-align: -1px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 999px) {
   .gates {
     min-width: 0;
+  }
+
+  .gates .widest {
+    display: none;
+  }
+
+  .gate {
+    width: 34%;
+  }
+
+  .when {
+    width: auto;
+  }
+
+  .blocks,
+  .undecidable {
+    width: 19%;
+  }
+}
+
+@media (max-width: 760px) {
+  .gates {
     table-layout: fixed;
   }
 

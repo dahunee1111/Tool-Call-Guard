@@ -324,6 +324,39 @@ test("게이트 표의 막대: 길이는 자리의 폭 × 값 ÷ 끝값이고, 0
   }
 });
 
+test("게이트 표: 폭 761-999px에서는 네 칸만 남고 옆으로 밀리지 않는다 @once", async ({ page }) => {
+  const response = snapshotOf("gates") as GatesOut;
+  const end = Math.max(...gateBars(response));
+  for (const width of [761, 800, 960, 999, 1000]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("#/gates");
+    await expectDrawn(page, "게이트");
+    const all = width >= 1000;
+    const found = await page.locator("main table").evaluate((table) => {
+      const box = table.parentElement as HTMLElement;
+      const inside = (e: Element) => {
+        const [r, b] = [e.getBoundingClientRect(), box.getBoundingClientRect()];
+        return r.width > 0 && r.left >= b.left && r.right <= b.right + 0.5;
+      };
+      return {
+        over: box.scrollWidth - box.clientWidth,
+        rows: [...table.querySelectorAll("tr")].map((row) => [...row.children].map((cell) => cell.getClientRects().length > 0)),
+        numbers: [...table.querySelectorAll('tbody :is([data-at$="/would_block"], [data-at$="/undecidable"])')].filter((e) => e.matches("[data-as]")).map((e) => [e.textContent, inside(e)]),
+        ids: [...table.querySelectorAll("tbody th code")].map(inside),
+        bars: [...table.querySelectorAll('tbody [aria-hidden="true"]:has(> [data-draw])')].map((track) => [track.getBoundingClientRect().width, track.firstElementChild?.getBoundingClientRect().width ?? 0]),
+      };
+    });
+    expect(found.over).toBe(0);
+    expect(found.rows).toEqual(Array.from({ length: 9 }, () => [true, all, all, true, all, true, true]));
+    expect(found.numbers).toEqual(gateBars(response).map((n) => [String(n), true]));
+    expect(found.ids).toEqual(response.gates.map(() => true));
+    const drawn = gateBars(response).filter((n) => n !== 0);
+    expect(found.bars.length).toBe(drawn.length);
+    for (const [i, [track = 0, bar = 0]] of found.bars.entries()) expect(Math.abs(bar - (track * (drawn[i] ?? NaN)) / end)).toBeLessThanOrEqual(0.5);
+    await expectNoSideScroll(page);
+  }
+});
+
 test("게이트: 빨강은 차단의 도장과 막대와 범례뿐이고, 칸 그림은 옳은 판정만 노랑이다", async ({ page, viewport }) => {
   await page.goto("#/gates");
   await expectDrawn(page, "게이트");
@@ -353,7 +386,7 @@ function fill({ text, numbers }: LimitsOut["groups"][number]["items"][number]["t
   }, text);
 }
 
-test("한계: 묶음 셋과 항목 열둘이 응답의 차례대로 있고, 저마다 기호가 있다", async ({ page }) => {
+test("한계: 묶음 셋과 항목 열셋이 응답의 차례대로 있고, 저마다 기호가 있다", async ({ page }) => {
   await page.goto("#/limits");
   await expectDrawn(page, "한계");
   const { groups } = snapshotOf("limits") as LimitsOut;
@@ -367,14 +400,14 @@ test("한계: 묶음 셋과 항목 열둘이 응답의 차례대로 있고, 저�
   );
   expect(found.map(({ title }) => title)).toEqual(groups.map((group) => group.title));
   expect(found.map(({ items }) => items)).toEqual(groups.map((group) => group.items.map((item) => [fill(item.title), fill(item.body)])));
-  expect(found.flatMap(({ items }) => items).length).toBe(12);
+  expect(found.flatMap(({ items }) => items).length).toBe(13);
   expect(found.flatMap(({ items }) => items.flat()).filter((text) => /[{}]/.test(text ?? ""))).toEqual([]);
   // README "그림 기호" 표의 이름
   expect(found.map(({ icon }) => icon)).toEqual([["lucide-flask-conical"], ["lucide-shield-check"], ["lucide-file-text"]]);
   expect(found.map(({ icons }) => icons.map((names) => names.join().replace("lucide-", "")))).toEqual([
     ["gauge", "route", "list-checks", "plane", "bot"],
     ["shield-check", "circle-question-mark", "shield-exclamation-point", "search-x"],
-    ["tags", "languages", "database"],
+    ["tags", "languages", "database", "search"],
   ]);
 });
 

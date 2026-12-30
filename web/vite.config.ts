@@ -44,7 +44,7 @@ export default defineConfig({
   appType: "mpa", // 없는 파일에 index.html 대신 404를 준다
   envDir: false, // .env 파일을 읽지 않는다
   publicDir: build.kind === "snapshot" ? "public" : false, // live 빌드에는 스냅숏을 넣지 않는다
-  define: { __BUILD__: JSON.stringify(build) },
+  define: { __BUILD__: JSON.stringify(build), __LIVE__: JSON.stringify(build.kind === "live") },
   plugins: [react(), site(build)],
   build: {
     outDir: build.kind === "snapshot" ? "dist" : "dist-live",

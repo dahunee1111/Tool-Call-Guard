@@ -9,7 +9,7 @@ import { GatePlate } from "./Plate.tsx";
 
 type Gate = GatesOut["gates"][number];
 
-/** 게이트마다 한 행. 좁으면 정책 줄, 대상, 검사, 막대를 숨기고 게이트 ID가 "막는 경우" 아래로 내려간다. */
+/** 게이트마다 한 행. 1000px보다 좁으면 정책 줄, 대상, 검사를 숨긴다. 휴대폰에서는 막대도 숨기고 게이트 ID가 "막는 경우" 아래로 내려간다. */
 export function GateTable({ labelledBy, gates, totals }: { labelledBy: string; gates: At<Gate[]>; totals: At<GatesOut["totals"]> }) {
   // 두 열의 막대를 견줄 수 있도록 끝값 하나를 같이 쓴다
   const full = Math.max(...gates.value.flatMap(({ counts }) => [counts.would_block.value ?? 0, counts.undecidable.value ?? 0]));
@@ -20,10 +20,10 @@ export function GateTable({ labelledBy, gates, totals }: { labelledBy: string; g
         <thead>
           <tr>
             <th scope="col" className={styles.gate}>게이트</th>
-            <th scope="col" className={`${styles.wide ?? ""} ${styles.policy ?? ""}`}>정책 줄</th>
-            <th scope="col" className={`${styles.wide ?? ""} ${styles.target ?? ""}`}>대상</th>
+            <th scope="col" className={`${styles.widest ?? ""} ${styles.policy ?? ""}`}>정책 줄</th>
+            <th scope="col" className={`${styles.widest ?? ""} ${styles.target ?? ""}`}>대상</th>
             <th scope="col" className={styles.when}>막는 경우</th>
-            <th scope="col" className={`${styles.wide ?? ""} ${styles.checked ?? ""}`}>검사</th>
+            <th scope="col" className={`${styles.widest ?? ""} ${styles.checked ?? ""}`}>검사</th>
             <th scope="col" className={styles.blocks}>차단</th>
             <th scope="col" className={styles.undecidable}>판정 불가</th>
           </tr>
@@ -36,10 +36,10 @@ export function GateTable({ labelledBy, gates, totals }: { labelledBy: string; g
         <tfoot>
           <tr>
             <th scope="row">합계</th>
-            <td className={styles.wide} />
-            <td className={styles.wide} />
+            <td className={styles.widest} />
+            <td className={styles.widest} />
             <td />
-            <td className={styles.wide} />
+            <td className={styles.widest} />
             <td className={styles.number}>
               <Shown at={totals.get("would_block")} as="count" />
             </td>
@@ -65,10 +65,10 @@ function GateRow({ gate, full }: { gate: At<Gate>; full: number }) {
           <span className={styles.wide}>{id}</span>
         </span>
       </th>
-      <td className={styles.wide}>
+      <td className={styles.widest}>
         <Shown at={gate.get("policy")} as="policyNumbers" />
       </td>
-      <td className={styles.wide}>
+      <td className={styles.widest}>
         <span className={styles.tool}>
           {icon && <Icon of={icon} size={16} />}
           <Shown at={gate.get("target")} as="text" />
@@ -78,7 +78,7 @@ function GateRow({ gate, full }: { gate: At<Gate>; full: number }) {
         <Shown at={gate.get("blocks_when")} as="text" />
         <div className={styles.narrow}>{id}</div>
       </td>
-      <td className={`${styles.wide ?? ""} ${styles.number ?? ""}`}>
+      <td className={`${styles.widest ?? ""} ${styles.number ?? ""}`}>
         <Shown at={counts.get("checked")} as="count" />
       </td>
       <td>

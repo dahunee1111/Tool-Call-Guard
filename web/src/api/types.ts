@@ -11,6 +11,12 @@ export type LimitsOut = Schemas["LimitsOut"];
 export type RunsOut = Schemas["RunsOut"];
 export type TrialOut = Schemas["TrialOut"];
 
+/** 운영 API의 응답. live 빌드의 운영 화면만 쓴다. */
+export type ApprovalsOut = Schemas["ApprovalsOut"];
+export type Approval = Schemas["ApprovalOut"];
+export type ActivityOut = Schemas["ActivityOut"];
+export type ActivityItem = Schemas["ActivityItem"];
+
 export type Num = Schemas["Num"];
 export type Fact = Schemas["Fact"];
 export type Text = Schemas["Text"];

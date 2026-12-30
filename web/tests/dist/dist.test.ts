@@ -72,6 +72,13 @@ it("빌드한 컴퓨터의 경로와 사용자 이름이 없다", () => {
   expect(found).toEqual([]);
 });
 
+it("운영 화면의 코드와 글이 없다", () => {
+  const all = code.map(text).join("\n");
+  expect(all).toContain("이 화면은 공개 사이트에 없습니다"); // 찾는 방법이 맞다
+  for (const part of ["승인자 이름", "운영 키를 넣어", "만료돼", "/v1/approvals", "/v1/activity", "Bearer"]) expect(all).not.toContain(part);
+  expect(names.filter((name) => /Ops/.test(name))).toEqual([]);
+});
+
 it("쓰는 그림 기호만 들어 있다", () => {
   // 기호의 자료는 name, size, node의 차례다. 이름을 모두 찾아 표의 기호와 견준다
   const pascal = (name: string) => name.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase());

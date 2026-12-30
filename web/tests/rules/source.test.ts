@@ -89,6 +89,6 @@ describe("그림 기호", () => {
     const names = [...read("src/parts/icons.ts").matchAll(/^ {2}(\w+): \w+,$/gm)].map(([, name]) => name ?? "");
     expect(names.length).toBeGreaterThan(30);
     const used = sources.filter((name) => name !== "src/parts/icons.ts").map(read).join("\n");
-    expect(names.filter((name) => !used.includes(`"${name}"`))).toEqual([]);
+    expect(names.filter((name) => !used.includes(`"${name}"`) && !used.includes(`OPS_ICONS.${name}`))).toEqual([]);
   });
 });

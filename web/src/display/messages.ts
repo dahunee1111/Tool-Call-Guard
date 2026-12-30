@@ -38,7 +38,7 @@ export function endingNote(text: string): string | null {
 const written = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
 /** 인자 전부: "origin: JFK, destination: SEA". */
-export const argumentLine = ({ arguments: args }: Call) =>
+export const argumentLine = ({ arguments: args }: Pick<Call, "arguments">) =>
   Object.entries(args).map(([key, value]) => `${key}: ${written(value)}`).join(", ");
 
 type Fields = Record<string, unknown>;
@@ -74,7 +74,7 @@ const SUMMARIES: Readonly<Record<string, [key: string, write: Write][][]>> = {
 };
 
 /** 쓰기 호출의 인자 요약. 고를 항목만 정하고 값은 바꾸지 않는다. 모르는 도구와 모르는 모양은 인자 전체다. */
-export function argumentSummary(call: Call): string {
+export function argumentSummary(call: Pick<Call, "name" | "arguments">): string {
   const wanted = Object.hasOwn(SUMMARIES, call.name) ? SUMMARIES[call.name] : undefined;
   const lines = wanted?.map((line) =>
     line.map(([key, write]) => {

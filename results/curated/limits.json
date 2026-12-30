@@ -7,11 +7,11 @@
     "files": [
       {
         "file": "docs/limitations.md",
-        "sha256": "b92c65382c8cbdba3c14440c5e206c07a9d24a3c320ff02b3abcfbc47e66cb4c"
+        "sha256": "35f543db74e4b884b24245598d5b342565ea7530bb0d3577131788a0298b481e"
       },
       {
         "file": "docs/design-reference/screens/limits.html",
-        "sha256": "bfeb59e8a6bbedf244ae23a2bf66e8260fd4e993672fa410e37e6b855fbd4332"
+        "sha256": "59ec559682dbbef17b05e8d3a19ee4a0ef8142cee9aee6187172ad87535deee0"
       },
       {
         "file": "results/tables/d26_test_A_E_B.json",
@@ -498,6 +498,23 @@
           "source": {
             "file": "docs/limitations.md",
             "sections": []
+          }
+        },
+        {
+          "id": "test_set_searchable",
+          "title": {
+            "text": "시험 집합의 대화가 검색될 수 있습니다",
+            "numbers": {}
+          },
+          "body": {
+            "text": "이 사이트는 검색 수집을 막지 않습니다. 시험 과제를 푼 대화는 이미 공개 저장소에 있지만, 이 벤치마크로 모델을 재는 사람에게는 답이 새는 길이 하나 늘어납니다.",
+            "numbers": {}
+          },
+          "source": {
+            "file": "docs/limitations.md",
+            "sections": [
+              "20"
+            ]
           }
         }
       ]

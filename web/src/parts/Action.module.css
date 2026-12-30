@@ -28,6 +28,10 @@
   color: var(--white);
 }
 
+.button:disabled {
+  opacity: 0.55;
+}
+
 .plain,
 .plain:hover {
   background: var(--white);

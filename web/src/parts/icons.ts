@@ -3,10 +3,10 @@
  * 쓰는 기호만 이름으로 가져와야 묶음에 나머지가 들어가지 않는다. 새 화면이 쓰는 기호는 그 화면을 만들 때 더한다.
  */
 import {
-  ArrowRight, Ban, Bot, ChartColumn, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
-  CornerDownLeft, Cpu, Database, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, Languages, List, ListChecks, ListX, Lock,
-  Luggage, MessageSquare, PenLine, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
-  SquarePen, Tags, Target, Ticket, TriangleExclamationPoint, Undo2, User, Wrench, type LucideIcon,
+  ArrowRight, Ban, Bot, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
+  CornerDownLeft, Cpu, Database, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, History, Inbox, Info, KeyRound, Languages, List, ListChecks, ListX, Lock,
+  Luggage, MessageSquare, PenLine, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, Search, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
+  SquarePen, Tags, Target, Ticket, Timer, TriangleExclamationPoint, Undo2, User, UserPen, Wrench, X, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS = {
@@ -82,6 +82,7 @@ export const ICONS = {
   fewTasks: ListChecks,
   classified: Tags,
   stored: Database,
+  searchable: Search,
 
   // 안내 상자와 그 단추
   notLoaded: CloudOff,
@@ -94,3 +95,17 @@ export const ICONS = {
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
+
+/** 운영 화면만 쓰는 기호. 이름이 아니라 값으로 넘겨, 운영 화면이 없는 snapshot 빌드에는 들어가지 않는다. */
+export const OPS_ICONS = {
+  key: KeyRound,
+  waiting: Inbox,
+  recent: History,
+  approver: UserPen,
+  approve: Check,
+  reject: X,
+  remaining: Timer,
+  info: Info,
+} satisfies Record<string, LucideIcon>;
+
+export type Drawable = IconName | LucideIcon;

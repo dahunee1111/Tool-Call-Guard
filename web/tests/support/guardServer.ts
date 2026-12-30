@@ -1,5 +1,6 @@
-/** 실제 가드 서버 프로세스. 보고용 API만 쓰므로 키를 주지 않는다. 모델을 부르지 않는다. */
+/** 실제 가드 서버 프로세스와 시연 명령. 모델을 부르지 않는다. */
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,29 +11,46 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const WINDOWS = process.platform === "win32";
 const PYTHON = join(ROOT, ".venv", ...(WINDOWS ? ["Scripts", "python.exe"] : ["bin", "python"]));
 
+/** 실행할 때마다 새로 만드는 키. 자식의 환경 변수로만 넘기고 파일과 로그에 쓰지 않는다. */
+export interface Keys {
+  agent: string;
+  operator: string;
+}
+export const makeKeys = (): Keys => ({ agent: randomBytes(24).toString("hex"), operator: randomBytes(24).toString("hex") });
+
+/** 부모의 환경에 있는 키를 넘기지 않는다. */
+const childEnv = () => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^TCG_|KEY|TOKEN|SECRET/i.test(name))),
+  PYTHONPATH: "src",
+  PYTHONUTF8: "1",
+});
+
 export interface GuardServer {
   url: string;
+  /** 시연 명령(python -m airline_demo)을 같은 DB로 돌린다. 끝나면 코드와 출력을 준다. */
+  demo: () => Promise<{ code: number | null; output: string }>;
   stop: () => Promise<void>;
 }
 
-export async function startGuardServer(port: number, corsOrigins: string[] = []): Promise<GuardServer> {
+/** keys를 주면 운영 API까지 열고, 게이트가 정하지 못한 호출을 승인 대기로 넘긴다. 없으면 보고용 API만 쓸 수 있다. */
+export async function startGuardServer(port: number, corsOrigins: string[] = [], keys?: Keys): Promise<GuardServer> {
   const folder = mkdtempSync(join(tmpdir(), "web-guard-"));
   const config = join(folder, "server.json");
+  const db = join(folder, "guard.sqlite3");
   writeFileSync(
     config,
     JSON.stringify({
       port,
-      db_path: join(folder, "guard.sqlite3"),
+      db_path: db,
       state_snapshot: join(ROOT, "external/tau2-bench/data/tau2/domains/airline/db.json"),
       results_dir: join(ROOT, "results"),
       cors_origins: corsOrigins,
+      ...(keys && { on_undecidable: "needs_approval" }),
     }),
   );
-  // 부모의 환경에 있는 키를 넘기지 않는다
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^TCG_|KEY|TOKEN|SECRET/i.test(name)));
   const child = spawn(PYTHON, ["-m", "server", "--config", config], {
     cwd: ROOT,
-    env: { ...env, PYTHONPATH: "src", PYTHONUTF8: "1" },
+    env: { ...childEnv(), ...(keys && { TCG_AGENT_KEY: keys.agent, TCG_OPERATOR_KEY: keys.operator }) },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let errors = "";
@@ -50,13 +68,20 @@ export async function startGuardServer(port: number, corsOrigins: string[] = [])
     }
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
+  const demo = async () => {
+    const run = spawn(PYTHON, ["-m", "airline_demo", "--db", db, "--approval-timeout", "60"], { cwd: ROOT, env: childEnv(), stdio: ["ignore", "pipe", "pipe"] });
+    let output = "";
+    for (const stream of [run.stdout, run.stderr]) stream.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    const [code] = (await once(run, "close")) as [number | null];
+    return { code, output };
+  };
   const url = `http://127.0.0.1:${String(port)}`;
   for (const end = Date.now() + 60_000; ; ) {
     if (child.exitCode !== null || Date.now() > end) {
       await stop();
       throw new Error(`가드 서버가 뜨지 않았다: ${errors}`);
     }
-    if (await fetch(`${url}/health`).then((r) => r.ok, () => false)) return { url, stop };
+    if (await fetch(`${url}/health`).then((r) => r.ok, () => false)) return { url, demo, stop };
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 }

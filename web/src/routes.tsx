@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import type { Source } from "./api/source.ts";
 import type { Build } from "./build.ts";
@@ -8,11 +9,11 @@ import { NotFound, OpsOnSnapshot } from "./screens/NoScreen.tsx";
 import { Overview } from "./screens/Overview.tsx";
 import { Results } from "./screens/Results.tsx";
 import { Runs } from "./screens/Runs.tsx";
-import { Plain, Screen, Unfinished } from "./screens/Screen.tsx";
+import { Plain, Screen } from "./screens/Screen.tsx";
 import { Layout } from "./shell/Layout.tsx";
 
-/** 화면과 주소. 운영의 내용은 PR 14에서 넣는다. */
-export function routes(build: Build, source: Source): RouteObject[] {
+/** 화면과 주소. ops는 live 빌드에서만 주는 운영 화면이다. */
+export function routes(build: Build, source: Source, ops?: ReactNode): RouteObject[] {
   const screens: RouteObject[] = [
     { path: "/", element: <Overview build={build} load={source.overview} /> },
     { path: "/results", element: <Results build={build} load={source.results} /> },
@@ -20,7 +21,16 @@ export function routes(build: Build, source: Source): RouteObject[] {
     { path: "/runs", element: <Runs build={build} source={source} />, children: [{ index: true }, { path: ":run/:task/:trial" }] },
     { path: "/gates", element: <Gates build={build} load={source.gates} /> },
     { path: "/limits", element: <Limits build={build} load={source.limits} /> },
-    { path: "/ops", element: <Screen name="운영">{build.kind === "live" ? <Unfinished /> : <Plain><OpsOnSnapshot /></Plain>}</Screen> },
+    {
+      path: "/ops",
+      element: ops ?? (
+        <Screen name="운영">
+          <Plain>
+            <OpsOnSnapshot />
+          </Plain>
+        </Screen>
+      ),
+    },
     {
       path: "*",
       element: (

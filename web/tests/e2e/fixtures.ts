@@ -65,8 +65,7 @@ export async function expectNoSideScroll(page: Page) {
   expect(over).toBe(0);
 }
 
-/** 화면의 내용이 그려진 것을 아는 글. 맨 아래나 그 위 구역의 제목이고, 실행 기록은 결과 줄의 이름, 한계는 맨 아래 단추의 글이다. 목록에 없는 화면(운영)은 아직 내용이 없다. */
-const UNFINISHED = "이 화면의 내용은 아직 넣지 않았습니다.";
+/** 화면의 내용이 그려진 것을 아는 글. 맨 아래나 그 위 구역의 제목이고, 실행 기록은 결과 줄의 이름, 한계는 맨 아래 단추의 글이다. 운영은 응답이 살아 있어 따로 본다 (ops.spec.ts, ops-demo.spec.ts). */
 export const SCREENS = [
   { path: "/", tab: "개요", title: "에이전트의 도구 호출을 실행 전에 검사합니다", data: "overview", drawn: "어떻게 쟀나요" },
   { path: "/results", tab: "결과", title: "결과", data: "results", drawn: "미리 적어 둔 예상" },
@@ -77,6 +76,7 @@ export const SCREENS = [
 
 /** 화면의 내용이 그려질 때까지 기다린다. */
 export async function expectDrawn(page: Page, tab: string) {
-  const text = SCREENS.find((screen) => screen.tab === tab)?.drawn ?? UNFINISHED;
+  const text = SCREENS.find((screen) => screen.tab === tab)?.drawn;
+  if (text === undefined) throw new Error(`모르는 화면이다: ${tab}`);
   await expect(page.locator("main").getByText(text, { exact: true })).toBeVisible();
 }

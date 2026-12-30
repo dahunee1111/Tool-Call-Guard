@@ -63,6 +63,12 @@ it("공개 사이트의 운영 주소와 없는 주소", () => {
   expect(fetcher).not.toHaveBeenCalled();
 });
 
+it("live의 운영 주소는 받은 화면을 그린다", () => {
+  render(<RouterProvider router={createMemoryRouter(routes(LIVE, createSource(LIVE, silent), <h1>받은 화면</h1>), { initialEntries: ["/ops"] })} />);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("받은 화면");
+  expect(screen.getByRole("link", { current: "page" }).textContent).toBe("운영");
+});
+
 it("불러오지 못함의 글은 빌드마다 다르다", async () => {
   open("/gates", SNAPSHOT, down);
   expect(await screen.findByText("기록을 불러오지 못했습니다")).toBeTruthy();
