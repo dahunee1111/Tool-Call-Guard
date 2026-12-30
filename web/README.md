@@ -108,6 +108,10 @@ npm run shots
 
 `docs/screenshots/`에 `overview.png`(개요), `runs.png`(막힌 호출이 고쳐져 통과하는 기록), `ops.png`(시연 명령을 돌린 직후의 운영 화면)가 나온다. 운영 화면은 가드 서버를 임시 키로 띄워 찍고, 찍은 뒤 끈다. 키는 어디에도 남지 않는다. 찍을 때마다 "남은 시간"의 숫자가 조금 다르다. CI에서는 돌지 않는다. 찍은 뒤에는 사진을 열어 본다.
 
+## 라이선스 파일
+
+빌드(snapshot과 live)는 묶음에 코드나 글꼴이 들어가는 패키지 여덟과 τ²-bench의 라이선스 파일을 `licenses/`에 함께 낸다. 패키지의 목록은 `vite.config.ts`의 `LICENSES`다. 목록에 없는 패키지가 묶음에 들어가면 빌드가 실패한다. 그때는 이 목록, 맨 위의 `THIRD_PARTY_NOTICES.md`, `tests/support/licenses.ts`에 더한다.
+
 ## 그림 기호
 
 [Lucide](https://lucide.dev)의 기호를 `lucide-react`(버전 고정)에서 가져온다. 가져오는 곳은 `src/parts/icons.ts` 하나이고 (운영 화면의 것은 `OPS_ICONS`), 화면은 쓰임의 이름으로 `<Icon of="..." size={...} />`나 `<IconPlate>`를 쓴다. 기호는 꾸밈이라 낭독기가 읽지 않는다. 뜻은 옆의 글로 적는다. 라이선스(ISC, 일부는 MIT)는 빌드가 `licenses/lucide-react.txt`로 넣는다.
