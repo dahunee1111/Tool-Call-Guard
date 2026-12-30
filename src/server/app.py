@@ -1,7 +1,7 @@
 """가드 서버 (FastAPI). 판정 서비스(GuardService)와 저장소(Store)를 HTTP로 감싼다.
 
 판정 로직은 없다. /v1/check는 요청을 ToolCall로 바꿔 GuardService.check()에 넘기고, 결과를 저장하고 돌려준다.
-보고용 읽기 API(server.report)는 만들어 둔 응답을 넘겨받았을 때만 붙인다.
+보고용 읽기 API(server.report)는 만들어 둔 응답을 넘겨받았을 때만 붙인다. 빌드한 웹(server.site)은 폴더를 받았을 때만 내준다.
 판정 동작(모드, 응답 수준, 실패 처리, 승인 도구)은 서버 설정이다. 요청은 맥락(context)과 호출(call)만 준다.
 
 판정 요청에는 agent 키, 기록 조회와 승인과 설정에는 operator 키가 필요하다 (server.auth). /health와 보고용 API는
@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal, Sequence
 
 from fastapi import FastAPI, HTTPException, Query
@@ -20,6 +21,7 @@ from server.api_models import ActivityOut, ApprovalOut, ApprovalsOut, CheckOut, 
 from server.auth import Keys, keyed_router
 from server.config import APPROVAL_TIMEOUT_DEFAULT, check_approval_timeout, check_cors_origins
 from server.report import Report, report_router
+from server.site import SiteFiles
 from server.store import ApprovalStateError, NotFoundError, Store
 from tool_call_guard.core import ToolCall
 from tool_call_guard.service import CheckRequestContext, GuardService
@@ -87,7 +89,8 @@ def _record_out(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def create_app(service: GuardService, store: Store, report: Report | None = None, *, keys: Keys | None = None,
-               cors_origins: Sequence[str] = (), approval_timeout: float = APPROVAL_TIMEOUT_DEFAULT) -> FastAPI:
+               cors_origins: Sequence[str] = (), approval_timeout: float = APPROVAL_TIMEOUT_DEFAULT,
+               site_dir: Path | None = None) -> FastAPI:
     check_cors_origins(cors_origins)
     check_approval_timeout(approval_timeout)
     app = FastAPI(title="Tool Call Guard server", version="0.1.0")
@@ -211,4 +214,6 @@ def create_app(service: GuardService, store: Store, report: Report | None = None
         app.include_router(router)
     if report is not None:
         app.include_router(report_router(report))
+    if site_dir is not None:
+        app.router.default = SiteFiles(site_dir, app.router.not_found)
     return app

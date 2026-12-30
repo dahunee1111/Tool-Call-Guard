@@ -9,12 +9,14 @@
   "on_unknown_tool": "block",
   "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json",
   "results_dir": "results",
+  "site_dir": "web/dist-live",
   "cors_origins": ["http://localhost:5173"],
   "approval_timeout": 50
 }
 
 state_snapshot: 뼈대의 가짜 상태 소스(τ²-bench 항공 db.json 형식, 읽기만 한다). 실제 MCP 연결은 25-27일차.
 results_dir: 보고용 API가 읽는 결과 폴더. 없으면 이 저장소의 results/, null이면 보고용 API 없이 뜬다.
+site_dir: 빌드한 웹의 폴더. 있으면 /에서 키 없이 내준다. 없으면 API만 있다.
 cors_origins: 브라우저에서 이 서버를 부를 수 있는 출처. 없으면 CORS 헤더를 붙이지 않는다.
 approval_timeout: /v1/check가 만드는 승인 항목이 만료될 때까지의 시간(초). 1 이상 3600 이하.
 키는 여기에 적지 않는다. 환경 변수로만 받는다 (server.auth).
@@ -51,6 +53,7 @@ class ServerSettings:
     port: int = 8765
     db_path: str = "guard.sqlite3"
     results_dir: Path | None = RESULTS_DEFAULT
+    site_dir: Path | None = None
     cors_origins: tuple[str, ...] = ()
     approval_timeout: float = APPROVAL_TIMEOUT_DEFAULT
     extra: dict[str, Any] = field(default_factory=dict)
@@ -69,6 +72,11 @@ def check_cors_origins(origins: Sequence[Any]) -> None:
 def check_approval_timeout(seconds: Any) -> None:
     if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 1 <= seconds <= 3600:
         raise ServerConfigError(f"approval_timeout은 1 이상 3600 이하의 초여야 한다: {seconds!r}")
+
+
+def check_site_dir(folder: Path) -> None:
+    if not (folder / "index.html").is_file():
+        raise ServerConfigError(f"site_dir에 index.html이 없다: {folder}")
 
 
 def check_bind(host: str, keys: Keys) -> None:
@@ -100,7 +108,7 @@ def load_settings(path: Path) -> ServerSettings:
 
 def _load(path: Path) -> ServerSettings:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "results_dir", "cors_origins", "approval_timeout"})
+    unknown = sorted(set(data) - {*SERVICE_KEYS, "host", "port", "db_path", "state_snapshot", "results_dir", "site_dir", "cors_origins", "approval_timeout"})
     if unknown:
         raise ServerConfigError(f"모르는 설정 항목: {unknown}")
     if "state_snapshot" not in data:
@@ -109,6 +117,7 @@ def _load(path: Path) -> ServerSettings:
     if not isinstance(origins, list):
         raise ServerConfigError("cors_origins는 글자열 목록이어야 한다")
     results_dir = data.get("results_dir", RESULTS_DEFAULT)
+    site_dir = data.get("site_dir")
     service = ServiceConfig(**{k: data[k] for k in SERVICE_KEYS if k in data})
     return ServerSettings(
         service=service,
@@ -117,6 +126,7 @@ def _load(path: Path) -> ServerSettings:
         port=int(data.get("port", 8765)),
         db_path=data.get("db_path", "guard.sqlite3"),
         results_dir=None if results_dir is None else Path(results_dir),
+        site_dir=None if site_dir is None else Path(site_dir),
         cors_origins=tuple(origins),
         approval_timeout=data.get("approval_timeout", APPROVAL_TIMEOUT_DEFAULT),
     )

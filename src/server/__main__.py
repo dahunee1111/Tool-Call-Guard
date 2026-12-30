@@ -8,7 +8,8 @@
 모델 키(ANTHROPIC_API_KEY)와 다른 것이다. 이 서버는 모델 키를 쓰지 않는다.
 키가 없으면 루프백에만 묶을 수 있고, 쓸 수 있는 것은 /health와 보고용 API뿐이다.
 보고용 API는 시작할 때 설정의 results_dir을 한 번 읽는다. 결과 파일이 없거나 맞지 않으면 시작하지 않는다.
-results_dir이 null이면 보고용 API 없이 뜬다.
+results_dir이 null이면 보고용 API 없이 뜬다. site_dir이 있으면 빌드한 웹을 /에서 함께 내준다.
+이미지에는 .git이 없어서, 커밋은 환경 변수 TCG_COMMIT으로 받는다. 없거나 비어 있으면 저장소에서 읽는다.
 """
 
 from __future__ import annotations
@@ -16,7 +17,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from pathlib import Path
+from typing import Mapping
+
+
+def commit_from_env(environ: Mapping[str, str]) -> str | None:
+    from server.config import ServerConfigError
+
+    commit = environ.get("TCG_COMMIT", "")
+    if commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ServerConfigError("TCG_COMMIT은 소문자 16진수 40자여야 한다")
+    return commit or None
 
 
 def start(argv: list[str] | None = None) -> None:
@@ -25,7 +37,7 @@ def start(argv: list[str] | None = None) -> None:
     from server.airline import airline_gate_infos
     from server.app import create_app
     from server.auth import Keys
-    from server.config import ServerConfigError, check_bind, load_settings
+    from server.config import ServerConfigError, check_bind, check_site_dir, load_settings
     from server.report import build_report
     from server.store import Store
     from tool_call_guard.airline.service import SnapshotToolCaller, build_airline_service
@@ -38,20 +50,23 @@ def start(argv: list[str] | None = None) -> None:
     keys = Keys.from_env(os.environ)
     settings = load_settings(args.config)
     check_bind(settings.host, keys)
+    our_commit = commit_from_env(os.environ) or repo_commit()
+    if settings.site_dir is not None:
+        check_site_dir(settings.site_dir)
     try:
         db = json.loads(settings.state_snapshot.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise ServerConfigError(f"state_snapshot을 읽을 수 없다: {e}") from e
-    service = build_airline_service(SnapshotToolCaller(db), settings.service, our_commit=repo_commit())
+    service = build_airline_service(SnapshotToolCaller(db), settings.service, our_commit=our_commit)
     report = None if settings.results_dir is None else build_report(settings.results_dir, airline_gate_infos())
     store = Store(settings.db_path)
     app = create_app(service, store, report, keys=keys, cors_origins=settings.cors_origins,
-                     approval_timeout=settings.approval_timeout)
+                     approval_timeout=settings.approval_timeout, site_dir=settings.site_dir)
     # 닫아야 -wal 파일이 본 파일에 합쳐진다. uvicorn은 멈춘 뒤 받은 신호를 다시 일으켜 프로세스를 끝내므로,
     # uvicorn.run 뒤에 적은 코드는 돌지 않을 수 있다. 요청이 모두 끝난 뒤에 불리는 종료 단계에서 닫는다
     app.router.add_event_handler("shutdown", store.close)
     print(f"가드 서버: {settings.host}:{settings.port}, {keys!r}, 보고용 API {'있음' if report else '없음'}, "
-          f"CORS 출처 {list(settings.cors_origins)}", flush=True)
+          f"CORS 출처 {list(settings.cors_origins)}" + (f", 사이트 {settings.site_dir}" if settings.site_dir else ""), flush=True)
     uvicorn.run(app, host=settings.host, port=settings.port, server_header=False)
 
 

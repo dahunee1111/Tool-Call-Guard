@@ -22,6 +22,7 @@ from server.auth import KEY_VARIABLES, KeyConfigError, Keys
 from server.config import RESULTS_DEFAULT, ServerConfigError, check_bind, load_settings
 from server.report import build_report
 from server.report_files import ReportDataError
+from server.site import SiteFiles
 from server.store import Store
 from tests.service_helpers import AGENT_KEY, DB_PATH, ECONOMY_RES, OPERATOR_KEY, TEST_GATES, bearer, fake_keys, snapshot_caller
 from tool_call_guard.airline.service import build_airline_service
@@ -50,6 +51,9 @@ ACCESS = {
     ("GET", "/v1/config"): OPERATOR,
     ("GET", "/v1/activity"): OPERATOR,
 }
+# 빌드한 웹의 파일. 앱의 경로가 아니라 라우터의 default가 내준다 (server.site)
+SITE = {(method, "/{site_file}"): OPEN for method in SiteFiles.methods}
+ACCESS |= SITE
 KEYED = [k for k, allowed in ACCESS.items() if allowed]
 BODIES = {"/v1/check": CHECK, "/v1/approvals/{approval_id}/approve": BY, "/v1/approvals/{approval_id}/reject": BY}
 SENT = {  # 보낸 헤더 → 알아본 키의 종류
@@ -62,19 +66,21 @@ SENT = {  # 보낸 헤더 → 알아본 키의 종류
 }
 
 
-def new_app(keys=None, store=None, report=None, cors_origins=(), **cfg):
+def new_app(keys=None, store=None, report=None, cors_origins=(), site_dir=None, **cfg):
     cfg.setdefault("approval_tools", ["cancel_reservation"])
     service = build_airline_service(snapshot_caller(), ServiceConfig(**cfg), gates=TEST_GATES, our_commit="abc")
-    return create_app(service, store or Store(), report, keys=keys, cors_origins=cors_origins)
+    return create_app(service, store or Store(), report, keys=keys, cors_origins=cors_origins, site_dir=site_dir)
 
 
 @pytest.fixture(scope="module")
-def app():
-    return new_app(fake_keys(), report=build_report(RESULTS_DEFAULT, airline_gate_infos()))
+def app(tmp_path_factory):
+    site = tmp_path_factory.mktemp("site")
+    (site / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    return new_app(fake_keys(), report=build_report(RESULTS_DEFAULT, airline_gate_infos()), site_dir=site)
 
 
 def send(client, method, path, headers=None, **values):
-    url = path.format(**{"run": "d26_A_test", "task": "37", "trial": "4", "approval_id": "none", "decision_id": 1, **values})
+    url = path.format(**{"run": "d26_A_test", "task": "37", "trial": "4", "approval_id": "none", "decision_id": 1, "site_file": "index.html", **values})
     return client.request(method, url, headers=headers, json=BODIES.get(path))
 
 
@@ -109,7 +115,8 @@ def test_every_endpoint_with_every_kind_of_key(app, method, path):
 def test_the_table_covers_every_route(app):
     """엔드포인트를 더하면서 표에 적지 않으면 실패한다. 메서드가 없는 경로(mount)도 잡는다."""
     routes = {(method, route.path) for route in app.routes for method in (getattr(route, "methods", None) or {"mount"})}
-    assert routes == set(ACCESS)
+    assert isinstance(app.router.default, SiteFiles)
+    assert routes | set(SITE) == set(ACCESS)
 
 
 def test_openapi_security_matches_the_table(app):
