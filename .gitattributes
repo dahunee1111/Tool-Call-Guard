@@ -13,3 +13,5 @@ eval/translations_ko.json -text
 # 컨테이너에서 쓰는 파일은 어디에서 받아도 LF다.
 deploy/** text eol=lf
 .dockerignore text eol=lf
+# 스크립트가 만든 그림이다. 다시 만든 것과 바이트가 같아야 한다.
+docs/qr/** text eol=lf
