@@ -16,6 +16,7 @@ from eval import results_table as rt
 from eval.compare_runs import IncomparableRunsError
 from eval.records import RecordError, load_results, summarize_results
 from eval.splits import Split, SplitError, TestSetLeakError, UnknownTaskError, load_split, split_of, test_task_ids
+from tests.result_file_helpers import write_results
 from tests.test_records import FIXTURE
 from tests.test_recovery_table import NONE, run
 from tests.test_results_table import summary
@@ -194,7 +195,7 @@ def run_dir(tmp_path, monkeypatch, smoke):
     monkeypatch.setattr(summarize, "DEFAULT_OUT_DIR", tmp_path / "dev")
     d = tmp_path / "d27_A_test"
     (d / "tool_call_guard").mkdir(parents=True)
-    (d / "results.json").write_text(smoke.model_dump_json(), encoding="utf-8")
+    write_results(d / "results.json", smoke)
     (d / "tool_call_guard" / "run_settings.json").write_text(json.dumps(settings()), encoding="utf-8")
     for name in ("decisions.jsonl", "calls.jsonl"):
         (d / "tool_call_guard" / name).write_text("", encoding="utf-8")
@@ -224,13 +225,20 @@ def test_cli_saves_the_summary_and_the_whole_record_under_final(run_dir, tmp_pat
     assert cli(run_dir, "--final-test", "--force") == 1 and (final / "d27_A_test" / "console.txt").read_bytes() == b"x"
 
 
-def test_cli_refuses_and_writes_nothing(run_dir, tmp_path):
-    assert cli(run_dir) == 1  # --final-test 없음
-    assert cli(run_dir, "--final-test", log=False) == 1  # 콘솔 로그 없음
-    assert cli(run_dir, "--final-test", "--wiring-check") == 1
-    assert cli(run_dir, "--final-test", "--decisions", str(run_dir / "tool_call_guard" / "decisions.jsonl")) == 1
+def test_cli_refuses_and_writes_nothing(run_dir, tmp_path, capsys):
+    def refused(reason, *extra, **kwargs):
+        """거부했고, 그 이유가 이 경우의 것이다. 이유를 보지 않으면 다른 까닭으로 거부돼도 통과한다."""
+        capsys.readouterr()
+        assert cli(run_dir, *extra, **kwargs) == 1
+        err = capsys.readouterr().err
+        assert reason in err and "ASCII 밖의 문자" not in err, err
+
+    refused("시험 집합 과제가 섞였다")  # --final-test 없음
+    refused("--retry-log(콘솔 로그)가 필요하다", "--final-test", log=False)
+    refused("--wiring-check는 함께 쓸 수 없다", "--final-test", "--wiring-check")
+    refused("--decisions와 --run-settings를 줄 수 없다", "--final-test", "--decisions", str(run_dir / "tool_call_guard" / "decisions.jsonl"))
     (run_dir / "tool_call_guard" / "run_settings.json").write_text(json.dumps(settings(seed=1)), encoding="utf-8")
-    assert cli(run_dir, "--final-test") == 1
+    refused("seed: 1 (동결 값: 300)", "--final-test")
     assert not (tmp_path / "final").exists() and not (tmp_path / "dev").exists()
 
 

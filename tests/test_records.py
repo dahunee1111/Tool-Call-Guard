@@ -5,6 +5,9 @@
 기대값은 그날 이 파일에서 직접 센 값이다 (docs/experiment-log.md 0일차).
 """
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,8 +18,9 @@ from tau2.data_model.tasks import RewardType
 
 from eval import records
 from eval.records import RecordError, aggregate, load_results, parse_retry_log, summarize_results
-from eval.splits import TestSetLeakError, load_split
+from eval.splits import REPO_ROOT, TestSetLeakError, load_split
 from eval.summarize import main
+from tests.result_file_helpers import write_results
 from tests.run_settings_helpers import builtin_settings
 
 FIXTURE = Path(__file__).parent / "fixtures" / "smoke_qwen3-4b_train_0_1.json"
@@ -197,6 +201,39 @@ def test_non_ascii_file_needs_utf8_mode(tmp_path, monkeypatch):
         load_results(path)
 
 
+# 결과를 ASCII로만 낸다. UTF-8 모드가 꺼진 자식이 한글을 내면 로캘에 따라 깨진다.
+LOAD_IN_CHILD = """
+import json, sys
+from eval.records import RecordError, load_results
+out = {"utf8_mode": sys.flags.utf8_mode}
+for path in sys.argv[1:]:
+    try:
+        out[path] = {"read": json.loads(load_results(path).model_dump_json())}
+    except RecordError as e:
+        out[path] = {"refused": str(e)}
+print(json.dumps(out))
+"""
+
+
+@pytest.mark.parametrize("mode", [0, 1])
+def test_guard_in_both_utf8_modes(tmp_path, smoke, mode):
+    """모드는 파이썬이 시작할 때 정해지므로 자식에서 본다. -X utf8은 환경 변수 PYTHONUTF8보다 앞선다."""
+    raw, ascii_only = tmp_path / "raw.json", tmp_path / "ascii.json"
+    raw.write_text(smoke.model_dump_json(), encoding="utf-8")
+    write_results(ascii_only, smoke)
+    assert not raw.read_bytes().isascii()
+    done = subprocess.run([sys.executable, "-X", f"utf8={mode}", "-c", LOAD_IN_CHILD, str(raw), str(ascii_only)],
+                          capture_output=True, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, timeout=120)
+    assert done.returncode == 0, ascii(done.stderr)
+    out = json.loads(done.stdout.decode("ascii"))
+    content = {"read": json.loads(smoke.model_dump_json())}
+    assert out["utf8_mode"] == mode and out[str(ascii_only)] == content
+    if mode:
+        assert out[str(raw)] == content
+    else:
+        assert "ASCII 밖의 문자가 있다" in out[str(raw)]["refused"]
+
+
 # ------------------------------------------------ 재시도 로그
 
 
@@ -226,8 +263,6 @@ def test_parse_retry_log_reads_the_console_retry_lines():
 
 
 def _settings_file(tmp_path, **overrides):
-    import json
-
     path = tmp_path / "run_settings.json"
     path.write_text(json.dumps(builtin_settings(**overrides)), encoding="utf-8")
     return path
@@ -242,15 +277,17 @@ def test_cli_writes_summary_and_refuses_overwrite(tmp_path):
         main(args)
 
 
-def test_cli_saves_nothing_when_test_task_present(tmp_path, smoke):
+def test_cli_saves_nothing_when_test_task_present(tmp_path, smoke, capsys):
     results = smoke.model_copy(deep=True)
     results.simulations[0].task_id = load_split().test[0]
     leaked = tmp_path / "leaked.json"
-    leaked.write_text(results.model_dump_json(), encoding="utf-8")
+    write_results(leaked, results)
     out = tmp_path / "out"
     with pytest.raises(SystemExit):
         main([str(leaked), "--condition", "tau2_llm_agent", "--run-name", "leak", "--out-dir", str(out),
               "--run-settings", str(_settings_file(tmp_path))])
+    err = capsys.readouterr().err
+    assert "시험 집합 과제가 섞였다" in err and "ASCII 밖의 문자" not in err, err
     assert not out.exists()
 
 
