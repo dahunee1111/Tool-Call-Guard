@@ -74,14 +74,20 @@ src/tool_call_guard/        게이트 라이브러리 (검사 함수, 등록기,
 src/agents/          LangGraph 에이전트 루프와 τ²-bench 연결 (조건 A-E)
 src/server/          가드 서버 (FastAPI, 게이트 판정 API, 승인 대기열, 실행 기록, SQLite, Docker)
 src/proxy/           MCP 프록시 (같은 게이트 라이브러리를 감쌈)
+src/airline_demo/    시연용 항공 도구 서버와 시연 클라이언트
+examples/            시연에 쓰는 서버 설정
+deploy/              Dockerfile과 docker compose
 web/                 홈페이지 (React + TypeScript + Vite)
 eval/                과제 분리, 조건별 실행, 신뢰구간 계산
 tests/               단위 테스트와 실행 기록 기반 회귀 테스트
 results/             결과 (개발 실행은 요약만, 최종 측정은 실행 기록 전체를 커밋한다)
-results/curated/     문서에만 있던 숫자를 옮긴 JSON (화면과 API가 읽는다)
+results/curated/     화면과 API가 읽는 숫자와 글 (결과 파일에서 계산한 것과 문서에서 옮긴 것)
 results/excerpts/    화면에 보여 줄 개발 집합 대표 시행의 발췌
 docs/                설계 문서, 실험 일지, 실패 분류표, 한계 문서
 docs/design-reference/  확정한 화면 시안 (참고용. 고치지 않고, 숫자를 베끼지 않는다)
+docs/screenshots/    README에 넣은 화면 사진 (`npm run shots`)
+docs/qr/             공개 사이트 주소의 QR 코드 (`npm run qr`)
+licenses/            τ²-bench의 라이선스 원문
 external/tau2-bench  벤치마크 원본 (커밋하지 않는다)
 ```
 
@@ -177,6 +183,10 @@ Max 요금제를 2026-12-17에 결제했다. API 크레딧은 요금제 사용 7
 (2026-12-30, 13일차) PR 17(PR #65)을 손질했다: 환경 변수 없이도 도는 테스트, README의 "구성" 절과 확인 명령, CI의 Linux 작업. 테스트의 규칙은 둘이다. (1) `load_results`가 읽을 파일을 테스트가 만들 때는 실제 실행처럼 ASCII로만 쓰고(`tests/result_file_helpers.py`), 거부를 보는 테스트는 거부한 이유를 확인한다. (2) CI의 Linux 작업은 `PYTHONUTF8` 없이 돈다. 테스트는 두 모드에서 모두 통과해야 한다.
 
 (2026-12-30, 13일차) PR 17(PR #65)이 병합됐고 PR 18(라이선스 MIT, τ²-bench와 묶음에 든 패키지의 출처 표시)을 올렸다. 규칙은 둘이다. (1) 사이트의 묶음에 새 패키지가 들어가면 `web/vite.config.ts`의 목록과 `THIRD_PARTY_NOTICES.md`에 더한다 (빌드와 테스트가 본다). 빌드 도구(rolldown, vite)가 묶음에 넣는 도우미 코드도 같다. (2) τ²-bench의 정책 문서가 든 파일을 새로 커밋하면 `THIRD_PARTY_NOTICES.md`에 더한다 (테스트가 본다).
+
+(2026-12-31, 14일차) PR 18(PR #66)이 병합됐고 PR 19(문서 마무리)를 올렸다. 결과 리포트는 따로 쓰지 않는다 (사용자 결정. README의 결과 절과 사이트의 결과 화면이 그 일을 한다).
+
+끝난 것: 측정, 가드 서버와 MCP 프록시, 홈페이지와 배포, README, 라이선스, 문서. 남은 것: 시연 영상, 새 포트폴리오 초안(저장소 밖).
 
 ## 가드 서버 완성과 홈페이지 단계의 규칙 (2026-12-27부터)
 
