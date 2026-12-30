@@ -70,10 +70,15 @@ def section(overview: OverviewOut, results: ResultsOut, gates: GatesOut) -> str:
     """표시 줄 둘 사이에 들어갈 글. LF이고 줄바꿈으로 끝난다."""
     how = results.measurement
     off, on = (_condition(overview.covered_violations, c) for c in "AE")
-    main = {c.split: c for c in overview.main_comparisons if (c.compare, c.baseline) == ("E", "A")}
+    pairs = [c for c in overview.main_comparisons if (c.compare, c.baseline) == ("E", "A")]
+    main = {c.split: c for c in pairs}
     splits = {s.split: s for s in results.splits}
     if not main.keys() == splits.keys() == {"dev", "test"}:
         raise ReadmeError("응답에 개발과 시험의 E 대 A 비교나 결과가 없다")
+    if len(pairs) != len(main):
+        raise ReadmeError("응답에 같은 집합의 E 대 A 비교가 둘 이상이다")
+    if other := [c.metric for c in pairs if c.metric != "final"]:
+        raise ReadmeError(f"E 대 A 비교의 지표가 최종 통과율(final)이 아니다: {other}")
     test_a = _condition(splits["test"].covered_violations, "A")
 
     _need(how.agent_thinking.value == "disabled", "에이전트는 …(추론 끔)")

@@ -80,6 +80,17 @@ def test_section_is_not_made_when_a_sentence_would_be_false(report, change, sent
     assert sentence in str(error.value)
 
 
+def test_section_needs_one_final_comparison_per_split(report):
+    """응답의 모델은 final만 받으므로, 만들어진 뒤의 값을 바꿔 넣는다."""
+    comparisons = report.overview.main_comparisons
+    [test] = [c for c in comparisons if (c.split, c.compare, c.baseline) == ("test", "E", "A")]
+    db = test.model_copy(update={"metric": "db"})
+    others = [c for c in comparisons if c is not test]
+    for changed, reason in (([*others, db], "지표"), ([*comparisons, test], "둘 이상"), ([*comparisons, db], "둘 이상"), (others, "없다")):
+        with pytest.raises(ReadmeError, match=reason):
+            section(report.overview.model_copy(update={"main_comparisons": changed}), report.results, report.gates)
+
+
 # ---------------------------------------------------------------- 명령
 
 

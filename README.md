@@ -65,30 +65,28 @@ A는 가드를 끈 기준, B는 게이트의 규칙을 시스템 프롬프트에
 
 ```mermaid
 flowchart LR
-    BENCH["τ²-bench 항공 도메인<br/>과제, 사용자 시뮬레이터, 채점"]
+    BENCH["τ²-bench<br/>항공 도메인"]
     LOOP["에이전트 루프<br/>LangGraph"]
     MCP["MCP 클라이언트<br/>(에이전트)"]
     PROXY["MCP 프록시"]
+    WEB["홈페이지<br/>React"]
     SERVER["가드 서버<br/>FastAPI, SQLite"]
-    LIB(["게이트 라이브러리<br/>판정 서비스, 항공 게이트"])
-    WEB["홈페이지<br/>React, TypeScript"]
+    LIB(["게이트<br/>라이브러리"])
 
     BENCH -- "측정" --> LOOP
     MCP -- "도구 호출" --> PROXY
+    WEB -- "보고용 API, 운영 API" --> SERVER
     LOOP --> LIB
     PROXY --> LIB
     SERVER --> LIB
     PROXY -. "승인 대기, 판정 기록" .-> SERVER
-    SERVER -- "보고용 API, 운영 API" --> WEB
 ```
 
-| 구성 요소 | 하는 일 | 위치 |
-| --- | --- | --- |
-| 게이트 라이브러리 | 판정 서비스와 항공 게이트. 아래의 셋이 모두 이 라이브러리를 씁니다 | `src/tool_call_guard/` |
-| 에이전트 루프 | LangGraph로 직접 만든 실행 루프입니다. 모델 호출, 가드, 차단 뒤 다시 계획, 승인 대기가 그래프의 노드입니다. 측정은 이 루프로 했습니다 | `src/agents/` |
-| 가드 서버 | FastAPI 서버입니다. 판정 API, 승인 대기열, 판정 기록(SQLite), 홈페이지가 읽는 보고용 API가 있습니다 | `src/server/` |
-| MCP 프록시 | 에이전트와 MCP 도구 서버 사이에서 도구 호출을 가로채 판정합니다. 승인이 필요한 호출은 사람이 정할 때까지 기다립니다 | `src/proxy/` |
-| 홈페이지 | 개요, 결과, 실행 기록, 게이트, 한계, 운영 화면입니다. React, TypeScript, Vite로 만들었습니다 | `web/` |
+- **게이트 라이브러리** (`src/tool_call_guard/`): 판정 서비스와 항공 게이트입니다. 에이전트 루프, 가드 서버, MCP 프록시가 모두 이 라이브러리로 판정합니다.
+- **에이전트 루프** (`src/agents/`): LangGraph로 직접 만든 실행 루프입니다. 모델 호출, 가드, 차단 뒤 다시 계획, 승인 대기가 그래프의 노드입니다. 측정은 이 루프로 했습니다.
+- **가드 서버** (`src/server/`): FastAPI 서버입니다. 판정 API, 승인 대기열, 판정 기록(SQLite), 홈페이지가 읽는 보고용 API가 있습니다.
+- **MCP 프록시** (`src/proxy/`): 에이전트와 MCP 도구 서버 사이에서 도구 호출을 가로채 판정합니다. 승인이 필요한 호출은 사람이 정할 때까지 기다립니다.
+- **홈페이지** (`web/`): 개요, 결과, 실행 기록, 게이트, 한계, 운영 화면입니다. React, TypeScript, Vite로 만들었습니다.
 
 서버와 프록시는 라이브러리를 감쌀 뿐 판정 로직을 따로 갖지 않습니다. 프록시와 서버는 같은 SQLite 파일을 써서, 프록시가 올린 승인 대기를 서버의 운영 화면에서 처리합니다.
 
@@ -169,7 +167,7 @@ cd Tool-Call-Guard
 git clone https://github.com/sierra-research/tau2-bench external/tau2-bench
 git -C external/tau2-bench checkout c93a1616fa14a7a9fb1a4ff61bb426ba116b4199
 uv sync
-uv run pytest
+PYTHONUTF8=1 uv run pytest
 PYTHONUTF8=1 uv run python -m eval.curated --check
 PYTHONUTF8=1 PYTHONPATH=src uv run python -m server.snapshot --check
 PYTHONUTF8=1 PYTHONPATH=src uv run python -m server.readme --check
@@ -182,7 +180,7 @@ PYTHONUTF8=1 PYTHONPATH=src uv run python -m server.readme --check
 | `server.snapshot --check` | 사이트가 읽는 응답을 전부 다시 만들어 커밋된 sha256 목록과 견줍니다 |
 | `server.readme --check` | 이 README의 결과 절을 다시 만들어 견줍니다 |
 
-명령은 bash 기준입니다. PowerShell에서는 `$env:PYTHONUTF8 = "1"`처럼 환경 변수를 먼저 넣습니다. Windows에서는 저장소를 OneDrive가 동기화하는 폴더 밖에 둡니다. 안에 두면 `uv`가 파일을 지우지 못해 실패합니다 (기록은 [실험 일지](docs/experiment-log.md)의 2026-12-24 "환경 다시 만들기").
+명령은 bash 기준입니다. `PYTHONUTF8=1`은 Windows에서 파이썬이 글 파일을 UTF-8로 읽고 쓰게 하는 설정입니다. CI의 Windows 작업은 이 변수를 넣고, Linux 작업은 빼고 테스트를 돌립니다. PowerShell에서는 `$env:PYTHONUTF8 = "1"`처럼 환경 변수를 먼저 넣습니다. Windows에서는 저장소를 OneDrive가 동기화하는 폴더 밖에 둡니다. 안에 두면 `uv`가 파일을 지우지 못해 실패합니다 (기록은 [실험 일지](docs/experiment-log.md)의 2026-12-24 "환경 다시 만들기").
 
 홈페이지의 빌드와 테스트는 [web/README.md](web/README.md)에 있습니다. 측정 자체를 다시 돌리려면 모델 API 비용이 듭니다. 순서와 설정은 [docs/runbook.md](docs/runbook.md)와 [docs/pre-test-freeze.md](docs/pre-test-freeze.md)에 있습니다.
 
