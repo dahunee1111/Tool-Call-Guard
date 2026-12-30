@@ -27,8 +27,8 @@ const childEnv = () => ({
 
 export interface GuardServer {
   url: string;
-  /** 시연 명령(python -m airline_demo)을 같은 DB로 돌린다. 끝나면 코드와 출력을 준다. */
-  demo: () => Promise<{ code: number | null; output: string }>;
+  /** 시연 명령(python -m airline_demo)을 같은 DB로 돌린다. 승인을 기다리는 시간(초)을 줄 수 있다. 끝나면 코드와 출력을 준다. */
+  demo: (approvalTimeout?: number) => Promise<{ code: number | null; output: string }>;
   stop: () => Promise<void>;
 }
 
@@ -68,8 +68,8 @@ export async function startGuardServer(port: number, corsOrigins: string[] = [],
     }
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
-  const demo = async () => {
-    const run = spawn(PYTHON, ["-m", "airline_demo", "--db", db, "--approval-timeout", "60"], { cwd: ROOT, env: childEnv(), stdio: ["ignore", "pipe", "pipe"] });
+  const demo = async (approvalTimeout = 60) => {
+    const run = spawn(PYTHON, ["-m", "airline_demo", "--db", db, "--approval-timeout", String(approvalTimeout)], { cwd: ROOT, env: childEnv(), stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     for (const stream of [run.stdout, run.stderr]) stream.on("data", (chunk: Buffer) => (output += chunk.toString()));
     const [code] = (await once(run, "close")) as [number | null];
