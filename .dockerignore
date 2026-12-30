@@ -2,6 +2,7 @@
 *
 !deploy/server.json
 !eval/tau2_version.py
+!licenses/tau2-bench.txt
 !pyproject.toml
 !uv.lock
 !results
