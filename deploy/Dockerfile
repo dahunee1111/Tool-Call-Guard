@@ -27,6 +27,8 @@ RUN npm ci --no-audit --no-fund
 COPY web/index.html web/vite.config.ts web/tsconfig.json web/tsconfig.node.json ./
 COPY web/scripts/live.mjs scripts/
 COPY web/src/ src/
+# vite.config.ts가 ../licenses/tau2-bench.txt를 읽어 사이트에 낸다
+COPY licenses/tau2-bench.txt /licenses/
 RUN npm run build:live
 
 # ---- 파이썬 환경. 마지막 이미지와 같은 자리(/app)에 만든다. 가상 환경에 절대 경로가 적히기 때문이다

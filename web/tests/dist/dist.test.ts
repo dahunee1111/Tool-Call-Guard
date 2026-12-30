@@ -4,6 +4,7 @@ import { homedir, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { ICONS } from "../../src/parts/icons.ts";
+import { LICENSES, LIVE_LICENSES } from "../support/licenses.ts";
 
 const DIST = fileURLToPath(new URL("../../dist/", import.meta.url));
 const files = new Map(
@@ -45,6 +46,23 @@ it("자산의 주소가 상대 주소이고, CSP가 있다", () => {
 it("밖의 주소는 요청하지 않는 것으로 아는 것뿐이다", () => {
   const found = code.flatMap((name) => [...text(name).matchAll(/https?:\/\/[^\s"'`<>)\\]*/g)].map(([url]) => url));
   expect(found.filter((url) => !URLS.some((known) => url.startsWith(known)))).toEqual([]);
+});
+
+it("묶음에 든 것과 τ²-bench의 라이선스만 있고, 출처 파일에는 live 빌드의 것까지 적혀 있다", () => {
+  const top = (name: string) => readFileSync(new URL(`../../../${name}`, import.meta.url));
+  const licenses = names.filter((name) => name.startsWith("licenses/")).sort();
+  expect(licenses).toEqual(LICENSES);
+  for (const name of ["react", "react-dom", "scheduler"]) {
+    expect(text(`licenses/${name}.txt`)).toContain("MIT License");
+    expect(text(`licenses/${name}.txt`)).toContain("Meta Platforms");
+  }
+  expect(text("licenses/react-router.txt")).toContain("MIT License");
+  expect(text("licenses/react-router.txt")).toContain("Shopify");
+  expect(text("licenses/rolldown.txt")).toContain("MIT License");
+  expect(text("licenses/rolldown.txt")).toContain("VoidZero");
+  expect(files.get("licenses/tau2-bench.txt")?.equals(top("licenses/tau2-bench.txt"))).toBe(true);
+  const noted = [...top("THIRD_PARTY_NOTICES.md").toString("utf8").matchAll(/`(licenses\/[\w-]+\.txt)`/g)].map(([, name]) => name);
+  expect([...new Set(noted)].sort()).toEqual(LIVE_LICENSES);
 });
 
 it("글꼴과 그림 기호의 라이선스와 스냅숏이 들어 있다", () => {

@@ -15,3 +15,6 @@ deploy/** text eol=lf
 .dockerignore text eol=lf
 # 스크립트가 만든 그림이다. 다시 만든 것과 바이트가 같아야 한다.
 docs/qr/** text eol=lf
+# 빌드가 사이트에 바이트 그대로 내고, 테스트가 sha256을 본다. 어디에서 받아도 LF다.
+LICENSE text eol=lf
+licenses/** text eol=lf

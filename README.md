@@ -227,3 +227,7 @@ docs/                  설계 문서, 실험 일지, 실패 분류표, 한계
 - [결과 폴더 안내](results/README.md)
 
 2026년 12월 18일에 시작한 1인 프로젝트이고, AI 코딩 도구(Claude Code)와 함께 만들었습니다. 작업 규칙은 [CLAUDE.md](CLAUDE.md)에, 날짜별 결정과 이유는 실험 일지에 있습니다.
+
+## 라이선스
+
+이 저장소는 [MIT 라이선스](LICENSE)로 공개합니다. 결과 파일에 든 τ²-bench의 내용과 사이트의 묶음에 든 패키지는 각자의 라이선스를 따릅니다. 출처와 전문은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
