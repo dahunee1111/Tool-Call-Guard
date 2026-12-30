@@ -37,6 +37,7 @@ GENERIC_MODULES = (
     "server.report_files",
     "server.report_models",
     "server.report_trials",
+    "server.site",
     "server.snapshot_files",
     "server.store",
 )

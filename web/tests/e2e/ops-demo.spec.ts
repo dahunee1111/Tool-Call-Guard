@@ -1,6 +1,6 @@
 /** 운영 화면을 실제 가드 서버와 시연 명령에 붙여 본다. 모델을 부르지 않는다. */
-import type { Page } from "@playwright/test";
 import { makeKeys, startGuardServer, type GuardServer } from "../support/guardServer.ts";
+import { cellsOf, DEMO_ROWS, enter } from "../support/ops.ts";
 import { expect, expectAccessible, expectNoSideScroll, test } from "./fixtures.ts";
 import { GUARD_PORT, GUARD_URL, LIVE_SITE } from "./sites.ts";
 
@@ -17,15 +17,6 @@ test.beforeEach(({ watch }) => {
   watch.origins.add(GUARD_URL);
 });
 
-/** fill은 실패하면 값을 로그에 쓴다. 키는 브라우저 안에서 넣는다. */
-async function enter(page: Page, key: string) {
-  await page.getByLabel("운영 키", { exact: true }).evaluate((input, key) => {
-    (input as HTMLInputElement).value = key;
-  }, key);
-  await page.getByRole("button", { name: "들어가기" }).click();
-}
-/** 표의 줄마다 보이는 글. 게이트가 여럿이면 줄이 바뀐다. */
-const cellsOf = (page: Page) => page.locator("main table tbody tr").evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => (cell as HTMLElement).innerText.trim())));
 
 test("키가 없거나 틀리면 들어가지 못하고, 맞으면 메모리에만 둔다", async ({ page, watch }) => {
   watch.failedRequestsExpected = true; // 401과 403도 콘솔에 적힌다
@@ -118,13 +109,5 @@ test("시연: 둘을 기다리게 하고, 첫째를 승인하고 둘째를 거�
   const { code, output } = await demo;
   expect(output).not.toContain("Traceback");
   expect(code).toBe(0);
-  // docs/design-reference/README.md의 시연 순서
-  const flights = "update_reservation_flights";
-  await expect.poll(() => cellsOf(page)).toEqual([
-    [flights, "M20IZO", "통과", "basic_economy_no_flight_change\nno_cabin_change_after_flown", "도구가 실행했습니다"],
-    ["cancel_reservation", "NQNU5R", "차단", "cancel_no_flown_segment", "실행하지 않았습니다. 이유와 고치는 법을 돌려줬습니다"],
-    ["cancel_reservation", "Z7GOZK", "판정 불가", "cancel_eligibility", "승인 뒤 도구가 실행했습니다"],
-    [flights, "DF89BM", "판정 불가", "basic_economy_no_flight_change", "거절해 실행하지 않았습니다"],
-    ["delete_user_account", "목록에 없는 도구", "차단", "", "모르는 도구라서 전달하지 않았습니다"],
-  ]);
+  await expect.poll(() => cellsOf(page)).toEqual(DEMO_ROWS);
 });

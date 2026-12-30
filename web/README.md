@@ -33,7 +33,9 @@ npm run dev:live -- http://localhost:8765
 
 ## 운영 화면 열기
 
-게이트가 정하지 못한 호출을 승인하거나 거절하는 화면이다 (`#/ops`). 키 둘로 띄운 가드 서버가 있어야 한다. 모델을 부르지 않는다. 1번과 3번은 저장소의 맨 위 폴더에서 한다.
+게이트가 정하지 못한 호출을 승인하거나 거절하는 화면이다 (`#/ops`). 키 둘로 띄운 가드 서버가 있어야 한다. 모델을 부르지 않는다. 열어 보기만 하려면 맨 위 [README](../README.md#docker-compose로-띄우기)의 Docker로 띄우는 법이 가장 쉽다.
+
+아래는 화면을 고치면서 볼 때의 방법이다. 1번과 3번은 저장소의 맨 위 폴더에서 한다.
 
 1. `examples/airline-demo/server.json`을 복사해 `"cors_origins": ["http://localhost:5173"]`을 더한다. 복사한 파일은 커밋하지 않는다. 환경 변수 `TCG_AGENT_KEY`와 `TCG_OPERATOR_KEY`에 32자 이상의 서로 다른 값을 넣고 서버를 띄운다.
 
@@ -83,6 +85,7 @@ npm run types
 | `npm run test:compare` | snapshot과 live 구현이 모든 응답에서 같음 | `snapshot` |
 | `npm run test:dist` | 빌드 결과 (소스맵, 밖의 주소, 경로, 라이선스, 쓰는 그림 기호만 있음, 운영 화면이 없음) | `snapshot`, `build` |
 | `npm run test:e2e` | 브라우저 (폭 1280과 390, 화면의 숫자와 그림, 말투, 접근성, live, 운영 화면과 시연 명령) | `snapshot`, `build`, `build:live -- http://127.0.0.1:8791` |
+| `npm run test:docker` | 이미지를 만들고 docker compose로 띄워 시연까지 (포트 18765). 처음에는 몇 분 걸린다 | Docker를 켠다 |
 | `npm run sizes` | 글꼴과 빌드의 크기 | `build` |
 
 `test:compare`와 `test:e2e`는 가드 서버를 실제로 띄운다 (포트 8792와 8791). 모델을 쓰지 않는다. 운영 화면의 테스트가 쓰는 키는 실행할 때마다 만들고 어디에도 적지 않는다.

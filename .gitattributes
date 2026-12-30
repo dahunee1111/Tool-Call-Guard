@@ -8,3 +8,6 @@ results/snapshot.sha256 -text
 web/openapi.json -text
 web/src/api/schema.ts -text
 eval/translations_ko.json -text
+# 컨테이너에서 쓰는 파일은 어디에서 받아도 LF다.
+deploy/** text eol=lf
+.dockerignore text eol=lf

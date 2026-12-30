@@ -47,9 +47,9 @@ def read(file):
 NOTES = GateNotes(policy_lines={"g": (110, 117)}, reasons_ko={"why": "이유"}, malformed_prefix="malformed arguments", malformed_ko="형식")
 
 
-def new_client(report):
+def new_client(report, **options):
     service = build_airline_service(snapshot_caller(), ServiceConfig(), gates=TEST_GATES, our_commit="abc")
-    return TestClient(create_app(service, Store(), report))
+    return TestClient(create_app(service, Store(), report, **options))
 
 
 @pytest.fixture(scope="module")
@@ -534,8 +534,13 @@ def test_same_files_give_the_same_bytes(client):
         assert not {k for k in keys if k.endswith("_at") or k == "timestamp"}
 
 
-def test_response_sizes_are_unchanged(client, trials):
-    """보고용 응답의 바이트 수. 응답의 모양이나 결과 파일을 일부러 바꾼 PR만 이 값을 고친다."""
+@pytest.mark.parametrize("with_site", [False, True])
+def test_response_sizes_are_unchanged(client, trials, tmp_path, with_site):
+    """보고용 응답의 바이트 수. 빌드한 웹을 함께 내줘도 같다. 응답의 모양이나 결과 파일을 일부러 바꾼 PR만 이 값을 고친다."""
+    if with_site:
+        (tmp_path / "index.html").write_text("<!doctype html>", encoding="utf-8")
+        client = new_client(build_report(RESULTS, airline_gate_infos()), site_dir=tmp_path)
+        assert client.get("/").status_code == 200
     sizes = {n: len(client.get(f"/v1/report/{n}").content) for n in SCREENS}
     assert sizes == {"meta": 1965, "overview": 8787, "results": 34860, "gates": 9043, "limits": 8620, "runs": 66610}
     assert sum(len(client.get(TRIAL_PATH.format(run=r, task=t, trial=n)).content) for r, t, n in trials) == 5660569

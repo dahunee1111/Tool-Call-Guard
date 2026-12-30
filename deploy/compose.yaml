@@ -1,0 +1,28 @@
+# 가드 서버와 사이트. 이 폴더에서 돌린다. 순서는 맨 위 README.md의 "docker compose로 띄우기"에 있다.
+# 키는 값 없이 이름만 적는다. 이 명령을 돌리는 터미널의 환경 변수가 그대로 넘어간다. .env 파일을 쓰지 않는다.
+# 키가 없으면 서버가 이유 한 줄을 남기고 뜨지 않는다. DB는 메모리에 있어 docker compose down을 하면 사라진다.
+name: tool-call-guard
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        TCG_COMMIT: ${TCG_COMMIT:-}
+    image: tool-call-guard:local
+    environment:
+      TCG_AGENT_KEY:
+      TCG_OPERATOR_KEY:
+    ports:
+      - "127.0.0.1:${TCG_PORT:-8765}:8765"
+    read_only: true
+    tmpfs:
+      - /data:uid=10001,gid=10001,mode=0700
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=2).status == 200 else 1)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

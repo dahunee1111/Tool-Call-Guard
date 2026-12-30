@@ -75,7 +75,7 @@ it("빌드한 컴퓨터의 경로와 사용자 이름이 없다", () => {
 it("운영 화면의 코드와 글이 없다", () => {
   const all = code.map(text).join("\n");
   expect(all).toContain("이 화면은 공개 사이트에 없습니다"); // 찾는 방법이 맞다
-  for (const part of ["승인자 이름", "운영 키를 넣어", "만료돼", "/v1/approvals", "/v1/activity", "Bearer"]) expect(all).not.toContain(part);
+  for (const part of ["승인자 이름", "운영 키를 넣어", "운영 화면을 불러오지 못했습니다", "만료돼", "/v1/approvals", "/v1/activity", "Bearer"]) expect(all).not.toContain(part);
   expect(names.filter((name) => /Ops/.test(name))).toEqual([]);
 });
 
