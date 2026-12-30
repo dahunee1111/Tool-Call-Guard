@@ -352,7 +352,8 @@ def test_nobody_decides(tmp_path):
 def test_interrupted_while_waiting(tmp_path):
     """Ctrl+C. 신호를 보내는 방법이 운영체제마다 달라, 기다린다는 글을 낼 때 프로세스가 자기에게 보낸다."""
     path = tmp_path / "demo.sqlite3"
-    code = ("import signal, airline_demo.__main__ as m\nreal = m.describe\n"
+    # SIGINT를 무시하는 채로 물려받으면(셸이 &로 띄운 프로세스) 파이썬이 처리기를 걸지 않아, 직접 건다
+    code = ("import signal, airline_demo.__main__ as m\nsignal.signal(signal.SIGINT, signal.default_int_handler)\nreal = m.describe\n"
             "def describe(step):\n    if isinstance(step, m.WaitingForOperator): signal.raise_signal(signal.SIGINT)\n    return real(step)\n"
             "m.describe = describe\nm.main()")
     done = demo_command(tmp_path, "--db", str(path), code=["-c", code])
