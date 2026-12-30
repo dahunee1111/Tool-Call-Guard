@@ -110,7 +110,9 @@ npm run shots
 
 ## 라이선스 파일
 
-빌드(snapshot과 live)는 묶음에 코드나 글꼴이 들어가는 패키지 여덟과 τ²-bench의 라이선스 파일을 `licenses/`에 함께 낸다. 패키지의 목록은 `vite.config.ts`의 `LICENSES`다. 목록에 없는 패키지가 묶음에 들어가면 빌드가 실패한다. 그때는 이 목록, 맨 위의 `THIRD_PARTY_NOTICES.md`, `tests/support/licenses.ts`에 더한다.
+빌드는 묶음에 실제로 든 것의 라이선스 파일과 τ²-bench의 것을 `licenses/`에 함께 낸다. 목록은 `vite.config.ts`의 `LICENSES`이고, 코드나 글꼴이 들어가는 패키지 여덟과 묶음에 짧은 도우미 코드를 넣는 빌드 도구 둘(rolldown, vite)이 있다. Vite의 도우미는 live의 묶음에만 들어가므로 snapshot은 열 개, live는 `licenses/vite.txt`까지 열한 개를 낸다.
+
+목록에 없는 패키지가 묶음에 들어가면 빌드가 실패한다. 그때는 이 목록, 맨 위의 `THIRD_PARTY_NOTICES.md`, `tests/support/licenses.ts`에 더한다. 어디에서 왔는지 모르는 모듈이 있어도 실패한다. 빌드 도구가 새 도우미를 넣은 것이면 `vite.config.ts`의 `HELPERS`에 그 id의 앞부분을 더한다.
 
 ## 그림 기호
 
