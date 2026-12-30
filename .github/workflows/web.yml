@@ -103,3 +103,33 @@ jobs:
           path: web/playwright-report
           if-no-files-found: ignore
           retention-days: 7
+
+  # 이미지를 만들고 docker compose로 띄워 시연까지 끝낸다. 이미지를 올리지 않는다.
+  docker:
+    name: docker (compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 의존성과 브라우저 설치
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+
+      - name: 이미지를 만들고 띄워 본다
+        env:
+          DOCKER_CANARY: "1" # 가짜 .env를 심고, 그 값이 이미지와 컨테이너에 없는지 본다
+          TCG_COMMIT: ${{ github.sha }}
+        run: npm run test:docker
