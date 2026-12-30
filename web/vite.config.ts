@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { contentSecurityPolicy, readBuild, readMade, type Build } from "./src/build.ts";
 
-/** 묶음에 코드나 글꼴이 들어가는 패키지와 그 라이선스 파일. 더하면 맨 위의 THIRD_PARTY_NOTICES.md에도 더한다. */
+/** 묶음에 코드나 글꼴이 들어가는 패키지와 빌드 도구, 그 라이선스 파일. 더하면 맨 위의 THIRD_PARTY_NOTICES.md에도 더한다. */
 const LICENSES: Record<string, string> = {
   react: "LICENSE",
   "react-dom": "LICENSE",
@@ -14,10 +15,26 @@ const LICENSES: Record<string, string> = {
   "@fontsource/noto-sans-kr": "LICENSE",
   "@fontsource/black-han-sans": "LICENSE",
   "@fontsource/ibm-plex-mono": "LICENSE",
+  rolldown: "LICENSE",
+  vite: "LICENSE.md",
 };
+/** 빌드 도구가 묶음에 스스로 넣는 도우미 코드의 id. 파일이 아니라서 경로에 패키지 이름이 없다. */
+const HELPERS: Record<string, string> = { "\0rolldown/": "rolldown", "\0vite/": "vite" };
 const at = (path: string) => new URL(path, import.meta.url);
+const WEB = fileURLToPath(at("./")).replaceAll("\\", "/");
 
-/** 빌드에만 하는 일: 스냅숏이 있는지 보고, CSP를 넣고, 묶음에 든 패키지와 τ²-bench의 라이선스 파일을 함께 낸다. */
+/** 묶음에 든 모듈이 온 곳: 패키지나 빌드 도구의 이름, 우리 것이면 "web". 모르면 undefined. */
+function originOf(id: string): string | undefined {
+  const path = id.replaceAll("\\", "/");
+  // 앞의 .*가 마지막 node_modules를 찾는다. 패키지 안에 따로 설치된 패키지도 제 이름으로 센다
+  const name = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1];
+  if (name !== undefined) return name;
+  const helper = Object.keys(HELPERS).find((prefix) => id.startsWith(prefix));
+  if (helper !== undefined) return HELPERS[helper];
+  return path.startsWith(WEB) ? "web" : undefined;
+}
+
+/** 빌드에만 하는 일: 스냅숏이 있는지 보고, CSP를 넣고, 묶음에 실제로 든 것과 τ²-bench의 라이선스 파일을 함께 낸다. */
 function site(build: Build): Plugin {
   return {
     name: "site",
@@ -36,18 +53,20 @@ function site(build: Build): Plugin {
     ],
     generateBundle(_, bundle) {
       const used = new Set<string>();
+      const unknown = new Set<string>();
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== "chunk") continue;
         for (const id of Object.keys(chunk.modules)) {
-          // 앞의 .*가 마지막 node_modules를 찾는다. 패키지 안에 따로 설치된 패키지도 제 이름으로 센다
-          const name = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id.replaceAll("\\", "/"))?.[1];
-          if (name !== undefined) used.add(name);
+          const origin = originOf(id);
+          if (origin === undefined) unknown.add(id);
+          else if (origin !== "web") used.add(origin);
         }
       }
+      if (unknown.size > 0) this.error(`묶음에 어디에서 왔는지 모르는 모듈이 있다: ${[...unknown].sort().map((id) => JSON.stringify(id)).join(", ")}`);
       const missing = [...used].filter((name) => !Object.hasOwn(LICENSES, name));
       if (missing.length > 0) this.error(`묶음에 든 패키지의 라이선스 파일이 목록에 없다: ${missing.sort().join(", ")}`);
       const emit = (name: string, path: string) => this.emitFile({ type: "asset", fileName: `licenses/${name}.txt`, source: readFileSync(at(path)) });
-      for (const [name, file] of Object.entries(LICENSES)) emit(name.replace(/^@[^/]+\//, ""), `node_modules/${name}/${file}`);
+      for (const [name, file] of Object.entries(LICENSES)) if (used.has(name)) emit(name.replace(/^@[^/]+\//, ""), `node_modules/${name}/${file}`);
       emit("tau2-bench", "../licenses/tau2-bench.txt"); // 실행 기록에 τ²-bench의 항공 데이터가 들어 있다
     },
   };

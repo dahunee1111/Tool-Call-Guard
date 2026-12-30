@@ -5,7 +5,7 @@ import { connect } from "node:net";
 import { test as plain } from "@playwright/test";
 import { expect, expectDrawn, test } from "../e2e/fixtures.ts";
 import { makeKeys } from "../support/guardServer.ts";
-import { LICENSES } from "../support/licenses.ts";
+import { LIVE_LICENSES } from "../support/licenses.ts";
 import { cellsOf, DEMO_ROWS, enter } from "../support/ops.ts";
 import { compose, docker, IMAGE, inImage, inside, PORT, PROJECT, ROOT, SITE } from "./compose.ts";
 
@@ -164,7 +164,7 @@ plain("사이트와 API가 한 주소에 있고, 보고용 응답이 커밋된 �
 
 plain("사이트에서 라이선스 파일이 모두 열린다", async () => {
   const sizes: string[] = [];
-  for (const path of LICENSES) {
+  for (const path of LIVE_LICENSES) {
     const response = await fetch(`${SITE}${path}`);
     const body = Buffer.from(await response.arrayBuffer());
     expect([path, response.status, body.toString("utf8").includes("<div id=")]).toEqual([path, 200, false]);
