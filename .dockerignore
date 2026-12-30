@@ -1,0 +1,19 @@
+# 허용 목록이다. 전부 빼고 deploy/Dockerfile이 가져오는 것만 넣는다.
+*
+!deploy/server.json
+!eval/tau2_version.py
+!pyproject.toml
+!uv.lock
+!results
+!src
+!web/index.html
+!web/package.json
+!web/package-lock.json
+!web/scripts/live.mjs
+!web/src
+!web/tsconfig.json
+!web/tsconfig.node.json
+!web/vite.config.ts
+**/__pycache__
+# 마지막 줄이어야 한다. 허용한 폴더 안의 것까지 다시 뺀다
+**/.env*

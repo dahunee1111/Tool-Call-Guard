@@ -1,0 +1,9 @@
+{
+  "host": "0.0.0.0",
+  "port": 8765,
+  "db_path": "/data/guard.sqlite3",
+  "state_snapshot": "external/tau2-bench/data/tau2/domains/airline/db.json",
+  "results_dir": "results",
+  "site_dir": "site",
+  "on_undecidable": "needs_approval"
+}
