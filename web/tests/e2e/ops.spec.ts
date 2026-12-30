@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { ActivityItem, Approval } from "../../src/api/types.ts";
-import { expect, expectAccessible, expectNoSideScroll, test } from "./fixtures.ts";
+import { expect, expectAccessible, expectDrawn, expectNoSideScroll, test } from "./fixtures.ts";
 import { GUARD_URL, LIVE_SITE } from "./sites.ts";
 
 test.use({ trace: "off" }); // 추적 파일에는 입력한 키가 남는다
@@ -368,6 +368,26 @@ test("키보드만으로 들어가서 승인한다", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "승인 대기 0건" })).toBeFocused();
   expect(guard.decided.length).toBe(1);
+});
+
+test("운영 화면의 파일을 받지 못하면 운영 주소에만 안내가 보이고, 새로 고치면 다시 받는다", async ({ page, watch }) => {
+  watch.failedRequestsExpected = true;
+  const guard = new FakeGuard();
+  await guard.install(page);
+  let missing = true;
+  await page.route("**/assets/Ops-*.js", (route) => (missing ? route.abort() : route.fallback()));
+  await page.goto("");
+  await expectDrawn(page, "개요");
+  await page.getByRole("navigation").getByRole("link", { name: "운영" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("운영");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("운영 화면을 불러오지 못했습니다");
+  await expect(page.getByText("화면의 파일을 받지 못했습니다. 새로 고쳐도 같으면 가드 서버가 켜져 있는지 확인해 주세요.")).toBeVisible();
+  await expectSound(page);
+  missing = false;
+  await page.getByRole("button", { name: "새로 고침" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("운영 키를 넣어 주세요");
+  // 받지 못한 이유는 콘솔에 한 번 남긴다
+  expect(watch.problems.splice(0)).toEqual([expect.stringContaining("Failed to fetch dynamically imported module")]);
 });
 
 test("live 빌드에는 운영 화면의 글과 주소가 있다", async ({ page }) => {
