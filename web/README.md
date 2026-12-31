@@ -108,6 +108,19 @@ npm run shots
 
 `docs/screenshots/`에 `overview.png`(개요), `runs.png`(막힌 호출이 고쳐져 통과하는 기록), `ops.png`(시연 명령을 돌린 직후의 운영 화면)가 나온다. 운영 화면은 가드 서버를 임시 키로 띄워 찍고, 찍은 뒤 끈다. 키는 어디에도 남지 않는다. 찍을 때마다 "남은 시간"의 숫자가 조금 다르다. CI에서는 돌지 않는다. 찍은 뒤에는 사진을 열어 본다.
 
+## 시연 영상 찍기
+
+맨 위 README에 건 시연 영상을 다시 찍는다. 운영 화면이나 시연 명령의 출력, 영상에 넣는 글(`tests/video/text.json`)을 바꾸면 다시 찍어 함께 커밋한다. 저절로 바뀌지 않는다.
+
+```
+npm run build:live -- http://127.0.0.1:8791
+npm run video
+```
+
+`docs/demo/`에 영상(`tool-call-guard-demo.mp4`), 대표 그림(`.png`), 기록(`.json`)이 나온다. 몇 분 걸린다. 가드 서버를 임시 키로 띄우고 시연 명령을 돌려, 틀(`tests/video/stage.html`)과 운영 화면을 같은 시각으로 따로 찍어 붙인다. 모델을 부르지 않는다. 포트 4174와 8791을 쓴다.
+
+영상을 붙이는 ffmpeg은 `uv`가 `imageio-ffmpeg` 꾸러미로 그때 받는다. 이미 깔린 것을 쓰려면 환경 변수 `FFMPEG`에 경로를 넣는다. 찍은 장은 `test-results/video/`에 남고 커밋하지 않는다. 찍은 것이 기록과 맞는지는 저장소 맨 위에서 `uv run pytest tests/test_demo_video.py`가 본다.
+
 ## 라이선스 파일
 
 빌드는 묶음에 실제로 든 것의 라이선스 파일과 τ²-bench의 것을 `licenses/`에 함께 낸다. 목록은 `vite.config.ts`의 `LICENSES`이고, 코드나 글꼴이 들어가는 패키지 여덟과 묶음에 짧은 도우미 코드를 넣는 빌드 도구 둘(rolldown, vite)이 있다. Vite의 도우미는 live의 묶음에만 들어가므로 snapshot은 열 개, live는 `licenses/vite.txt`까지 열한 개를 낸다.

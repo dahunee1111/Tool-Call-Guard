@@ -18,3 +18,7 @@ docs/qr/** text eol=lf
 # 빌드가 사이트에 바이트 그대로 내고, 테스트가 sha256을 본다. 어디에서 받아도 LF다.
 LICENSE text eol=lf
 licenses/** text eol=lf
+# 스크립트가 찍은 시연 영상과 그 기록이다 (npm run video). 영상과 그림은 바이트 그대로, 기록은 어디에서 받아도 LF다.
+docs/demo/*.mp4 binary
+docs/demo/*.png binary
+docs/demo/*.json text eol=lf

@@ -10,6 +10,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const WINDOWS = process.platform === "win32";
 const PYTHON = join(ROOT, ".venv", ...(WINDOWS ? ["Scripts", "python.exe"] : ["bin", "python"]));
+const DB_NAME = "guard.sqlite3";
+/** 영상에 적는 시연 명령과 실제로 넘기는 인자. 한곳에서 만들어 둘이 달라지지 않는다. */
+const SHOWN_ARGS = ["-m", "airline_demo", "--db", DB_NAME];
+export const SHOWN_COMMAND = ["python", ...SHOWN_ARGS].join(" ");
 
 /** 실행할 때마다 새로 만드는 키. 자식의 환경 변수로만 넘기고 파일과 로그에 쓰지 않는다. */
 export interface Keys {
@@ -29,6 +33,8 @@ export interface GuardServer {
   url: string;
   /** 시연 명령(python -m airline_demo)을 같은 DB로 돌린다. 승인을 기다리는 시간(초)을 줄 수 있다. 끝나면 코드와 출력을 준다. */
   demo: (approvalTimeout?: number) => Promise<{ code: number | null; output: string }>;
+  /** 시연 명령을 SHOWN_COMMAND 그대로, DB가 있는 폴더에서 돌린다. 표준 출력의 줄이 나올 때마다 알린다. 승인을 기다리는 시간은 시연 명령의 기본값이다. */
+  watchDemo: (onLine: (line: string) => void) => Promise<{ code: number | null; errors: string }>;
   stop: () => Promise<void>;
 }
 
@@ -36,7 +42,7 @@ export interface GuardServer {
 export async function startGuardServer(port: number, corsOrigins: string[] = [], keys?: Keys): Promise<GuardServer> {
   const folder = mkdtempSync(join(tmpdir(), "web-guard-"));
   const config = join(folder, "server.json");
-  const db = join(folder, "guard.sqlite3");
+  const db = join(folder, DB_NAME);
   writeFileSync(
     config,
     JSON.stringify({
@@ -75,13 +81,29 @@ export async function startGuardServer(port: number, corsOrigins: string[] = [],
     const [code] = (await once(run, "close")) as [number | null];
     return { code, output };
   };
+  const watchDemo = async (onLine: (line: string) => void) => {
+    const run = spawn(PYTHON, SHOWN_ARGS, { cwd: folder, env: { ...childEnv(), PYTHONPATH: join(ROOT, "src") }, stdio: ["ignore", "pipe", "pipe"] });
+    let rest = "";
+    let errors = "";
+    run.stdout.setEncoding("utf8").on("data", (text: string) => {
+      const lines = (rest + text).split(/\r?\n/);
+      rest = lines.pop() ?? "";
+      lines.forEach((line) => {
+        onLine(line);
+      });
+    });
+    run.stderr.setEncoding("utf8").on("data", (text: string) => (errors += text));
+    const [code] = (await once(run, "close")) as [number | null];
+    if (rest !== "") onLine(rest);
+    return { code, errors };
+  };
   const url = `http://127.0.0.1:${String(port)}`;
   for (const end = Date.now() + 60_000; ; ) {
     if (child.exitCode !== null || Date.now() > end) {
       await stop();
       throw new Error(`가드 서버가 뜨지 않았다: ${errors}`);
     }
-    if (await fetch(`${url}/health`).then((r) => r.ok, () => false)) return { url, demo, stop };
+    if (await fetch(`${url}/health`).then((r) => r.ok, () => false)) return { url, demo, watchDemo, stop };
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 }

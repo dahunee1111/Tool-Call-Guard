@@ -142,7 +142,7 @@ IMAGES = re.findall(r'<img [^>]*src="([^"]+)"', PROSE)
 
 def test_relative_links_and_images_exist():
     links = [target for target in re.findall(r"\]\(([^)\s]+)\)", PROSE) if not target.startswith("https://")]
-    assert len(links) > 10 and len(IMAGES) == 4
+    assert len(links) > 10 and len(IMAGES) == 5
     assert [target for target in links + IMAGES if not (REPO_ROOT / target.split("#")[0]).exists()] == []
 
 

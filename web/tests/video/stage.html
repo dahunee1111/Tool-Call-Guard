@@ -1,0 +1,188 @@
+<!doctype html>
+<!-- 시연 영상의 틀이다 (npm run video). 왼쪽의 출력, 아래의 자막, 오른쪽 화면 위의 표시를 그린다.
+     오른쪽의 초록 자리(#hole)에는 따로 찍은 운영 화면이 들어간다. 숫자는 여기에 적지 않는다: video.spec.ts가 text.json의 자리에 채워 넘긴다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시연 영상의 틀</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/fonts/noto-sans-kr/400.css">
+<link rel="stylesheet" href="/fonts/noto-sans-kr/500.css">
+<link rel="stylesheet" href="/fonts/noto-sans-kr/700.css">
+<link rel="stylesheet" href="/fonts/black-han-sans/400.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/400.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/600.css">
+<style>
+  /* 노랑, 먹색, 흰색과 제목·본문의 글꼴은 사이트의 tokens.css에서 받는다. 아래는 이 틀에만 쓰는 것이다 */
+  :root {
+    --note: #9aa0ad; --soft: #c9ccd3; --mark: #1f6feb;
+    --font-mono: "IBM Plex Mono", "Noto Sans KR", monospace; /* 출력의 한글도 같은 글꼴로 그린다 */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); font-family: var(--font-body); word-break: keep-all; }
+
+  /* 왼쪽: 에이전트 쪽의 출력 */
+  #term { position: absolute; left: 0; top: 0; width: 640px; height: 1000px; background: var(--ink); color: var(--soft); border-right: 2px solid #000; }
+  #term .bar { height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 2px solid #2b2f38; }
+  #term .bar b { font-family: var(--font-title); font-weight: 400; font-size: 22px; color: var(--yellow); letter-spacing: 0.02em; }
+  #term .bar span { font-size: 15px; color: var(--note); }
+  #out { padding: 14px 20px 0 20px; font-family: var(--font-mono); font-size: 15px; line-height: 1.5; }
+  .blk { margin: 0 -10px 5px -10px; padding: 5px 10px 5px 8px; border-left: 4px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity 0.2s, background-color 0.2s; }
+  .blk .head { color: var(--white); font-weight: 600; }
+  .cmd { color: var(--white); }
+  .cmd i { font-style: normal; color: var(--yellow); }
+  #out.focusing .blk { opacity: 0.34; }
+  #out.focusing .blk.on { opacity: 1; background: #22262e; border-left-color: var(--yellow); }
+  .caret { display: inline-block; width: 8px; height: 16px; background: var(--soft); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* 오른쪽: 운영 화면의 녹화가 들어갈 자리. 이 색을 뺀다 */
+  #hole { position: absolute; left: 640px; top: 0; width: 1280px; height: 1000px; background: #00ff00; }
+  #marks { position: absolute; left: 640px; top: 0; width: 1280px; height: 1000px; overflow: hidden; pointer-events: none; }
+  .mark { position: absolute; border: 5px solid var(--mark); }
+  .mark b { position: absolute; background: var(--mark); color: #fff; font: 700 16px/1 var(--font-body); padding: 6px 5px 7px; white-space: nowrap; }
+  .mark.left b { right: calc(100% + 5px); top: -5px; }
+  .mark.in b { left: 0; top: 0; font-size: 17px; padding: 7px 10px 8px; }
+  .mark.center b { font-size: 30px; padding: 16px 22px 18px; }
+
+  /* 왼쪽: 명령을 돌리기 전에 보여 주는 구성 그림 */
+  #intro { position: absolute; left: 0; top: 54px; width: 638px; height: 946px; padding: 34px 28px 0 28px; background: var(--ink); display: none; }
+  #intro.on { display: block; }
+  #intro h2 { font-family: var(--font-title); font-weight: 400; font-size: 30px; color: var(--white); margin-bottom: 26px; }
+  .node { border: 2px solid #4a505d; background: #1c1f26; padding: 16px 18px 17px; }
+  .node b { display: block; font-size: 22px; font-weight: 700; color: var(--white); line-height: 1.3; }
+  .node span { display: block; margin-top: 5px; font-size: 16px; line-height: 1.5; color: var(--soft); }
+  .node.key { border-color: var(--yellow); }
+  .node.key b { color: var(--yellow); }
+  .flow { display: flex; align-items: center; gap: 14px; height: 62px; padding-left: 44px; font-size: 16px; color: var(--note); }
+  .flow i { width: 2px; height: 62px; background: #4a505d; position: relative; }
+  .flow i::after { content: ""; position: absolute; left: -6px; bottom: 0; border: 7px solid transparent; border-top: 10px solid #4a505d; border-bottom: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 64px 236px; align-items: stretch; }
+  .pair .link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--note); }
+  .pair .link i { width: 64px; height: 0; border-top: 2px dashed #4a505d; }
+  .node.side { border-style: dashed; }
+  #intro p { margin-top: 30px; font-size: 16px; line-height: 1.6; color: var(--note); }
+
+  /* 아래: 자막 */
+  #cap { position: absolute; left: 0; top: 1000px; width: 1920px; height: 80px; background: var(--yellow); color: var(--ink); display: flex; align-items: center; padding: 0 36px; border-top: 2px solid #000; }
+  #capText { font-weight: 700; font-size: 29px; line-height: 1.25; letter-spacing: -0.01em; transition: opacity 0.15s; }
+  #capText.small { font-size: 23px; line-height: 1.3; }
+  #capText.off { opacity: 0; }
+
+  /* 처음과 끝의 장 */
+  #card { position: absolute; inset: 0; background: var(--ink); color: var(--white); display: none; flex-direction: column; justify-content: center; padding: 0 140px; }
+  #card.on { display: flex; }
+  #card .brand { font-family: var(--font-title); font-size: 120px; line-height: 1.1; color: var(--yellow); }
+  #card h1 { font-family: var(--font-title); font-weight: 400; font-size: 64px; line-height: 1.25; margin-top: 18px; }
+  #card ul { list-style: none; margin-top: 48px; display: grid; gap: 14px; }
+  #card li { font-size: 32px; line-height: 1.45; color: var(--soft); padding-left: 28px; position: relative; }
+  #card li::before { content: ""; position: absolute; left: 0; top: 17px; width: 12px; height: 12px; background: var(--yellow); }
+  #card .foot { margin-top: 56px; font-family: var(--font-mono); font-size: 24px; color: var(--note); }
+</style>
+</head>
+<body>
+  <div id="term">
+    <div class="bar"><b>에이전트 쪽</b><span>MCP 클라이언트가 보는 출력</span></div>
+    <div id="out"></div>
+  </div>
+  <div id="intro">
+    <h2>이 시연의 구성</h2>
+    <div class="node"><b>에이전트</b><span>MCP 클라이언트입니다. 여기서는 모델 대신 정해진 호출을 보냅니다.</span></div>
+    <div class="flow"><i></i>도구 호출</div>
+    <div class="pair">
+      <div class="node key"><b>MCP 프록시</b><span>게이트로 실행 전에 검사합니다. 결과는 통과, 차단, 판정 불가입니다.</span></div>
+      <div class="link"><i></i>같은 DB</div>
+      <div class="node side"><b>가드 서버</b><span>승인 대기열과 판정 기록을 맡습니다. 오른쪽이 그 운영 화면입니다.</span></div>
+    </div>
+    <div class="flow"><i></i>통과했거나 사람이 승인한 호출만</div>
+    <div class="node"><b>도구 서버</b><span>항공 예약 도구입니다 (τ²-bench의 항공 도메인).</span></div>
+    <p>판정 불가는 게이트가 가진 정보로 정할 수 없는 경우입니다. 이 시연의 설정에서는 사람에게 묻습니다.</p>
+  </div>
+  <div id="hole"></div>
+  <div id="marks"></div>
+  <div id="cap"><p id="capText"></p></div>
+  <div id="card"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  let last = null;
+  window.stage = {
+    /** 처음과 끝의 장. null이면 걷는다 */
+    card(content) {
+      const card = $("card");
+      card.replaceChildren();
+      if (!content) { card.classList.remove("on"); return; }
+      if (content.brand) card.append(el("div", "brand", content.brand));
+      card.append(el("h1", "", content.title));
+      const list = el("ul");
+      for (const item of content.items ?? []) list.append(el("li", "", item));
+      card.append(list);
+      if (content.foot) card.append(el("div", "foot", content.foot));
+      card.classList.add("on");
+    },
+    /** 뒤에 나올 글자의 글꼴 조각을 미리 받는다. 받는 동안 다른 글꼴로 잠깐 그려지는 것이 찍히지 않게 한다 */
+    async warm(texts) {
+      const box = el("div");
+      box.style.cssText = "position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;visibility:hidden";
+      for (const font of ["400 16px var(--font-body)", "500 16px var(--font-body)", "700 16px var(--font-body)", "400 16px var(--font-title)", "400 16px var(--font-mono)", "600 16px var(--font-mono)"]) {
+        const p = el("p", "", texts.join(" "));
+        p.style.font = font;
+        box.append(p);
+      }
+      document.body.append(box);
+      box.getBoundingClientRect();
+      await document.fonts.ready;
+      const waiting = [...document.fonts].filter((face) => face.status === "loading").length;
+      box.remove();
+      return waiting;
+    },
+    intro(on) { $("intro").classList.toggle("on", on); },
+    caption(text) {
+      const p = $("capText");
+      p.classList.add("off");
+      setTimeout(() => { p.textContent = text; p.classList.toggle("small", text.length > 62); p.classList.remove("off"); }, 150);
+    },
+    /** 입력한 명령 한 줄 */
+    command(text) {
+      const line = el("div", "blk cmd"); line.dataset.key = "cmd";
+      line.append(el("i", "", "$ "), document.createTextNode(text));
+      $("out").append(line);
+    },
+    /** 명령이 낸 한 줄. 받은 그대로 적는다 */
+    line(text) {
+      const call = /^(\d)번 /.exec(text);
+      const more = text.startsWith("    ") && last; // 앞줄에 딸린 줄
+      const key = more ? last.dataset.key : call ? "call" + call[1] : text.startsWith("예약 ") ? "final" : text.startsWith("운영자의 결정") ? "wait" : "connect";
+      if (last && last.dataset.key === key) last.append(document.createTextNode("\n"));
+      else { last = el("div", "blk"); last.dataset.key = key; $("out").append(last); }
+      last.append(more ? document.createTextNode(text) : el("span", "head", text));
+    },
+    /** 왼쪽에서 짚을 묶음들. 없으면 모두 보통으로 */
+    focus(keys) {
+      const out = $("out");
+      out.classList.toggle("focusing", !!keys && keys.length > 0);
+      for (const block of out.querySelectorAll(".blk")) block.classList.toggle("on", !!keys && keys.includes(block.dataset.key));
+    },
+    /** 오른쪽 화면 위에 그리는 네모들. 자리는 운영 화면의 좌표다 */
+    mark(boxes) {
+      const marks = $("marks");
+      marks.replaceChildren();
+      for (const box of boxes ?? []) {
+        const pad = box.pad ?? 6;
+        const m = el("div", "mark " + (box.side ?? ""));
+        // 화면 밖으로 나가는 변은 화면의 가장자리에 그린다 (네 변이 다 보이게)
+        const left = Math.max(0, Math.round(box.x - pad)), top = Math.max(0, Math.round(box.y - pad));
+        const w = Math.min(marks.clientWidth, Math.round(box.x + box.width + pad)) - left, h = Math.min(marks.clientHeight, Math.round(box.y + box.height + pad)) - top;
+        m.style.left = left + "px"; m.style.top = top + "px";
+        m.style.width = w + "px"; m.style.height = h + "px";
+        marks.append(m);
+        if (!box.label) continue;
+        const b = el("b", "", box.label);
+        m.append(b);
+        if (box.side === "center") { b.style.left = Math.round((w - 10 - b.offsetWidth) / 2) + "px"; b.style.top = Math.round((h - 10) * (box.at ?? 0.5) - b.offsetHeight / 2) + "px"; }
+      }
+    },
+  };
+</script>
+</body>
+</html>
