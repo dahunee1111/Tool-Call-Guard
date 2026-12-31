@@ -18,7 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"}
 # 파이썬은 Windows에서 레지스트리의 형식을 쓴다. .js가 text/plain이면 nosniff 때문에 브라우저가 실행하지 않는다
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+         ".svg": "image/svg+xml", ".png": "image/png", ".mp4": "video/mp4", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 # Windows에서 다른 컴퓨터(\\host), 다른 드라이브(C:), 숨은 스트림(a.html::$DATA)을 뜻하는 글자와 NUL.
 # 경로를 푸는 것만으로 밖에 연결할 수 있어 풀기 전에 거절한다. 빌드한 파일의 이름에는 없다
 REFUSED = "\\:\0"
