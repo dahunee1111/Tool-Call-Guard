@@ -44,9 +44,12 @@ test("시연 영상: 글과 링크와 대체 글", async ({ page }) => {
 });
 
 test("시연 영상: 누르기 전에는 영상을 받지 않고, 누르면 받고 초점이 영상으로 간다", async ({ page, watch }) => {
-  const poster = page.waitForResponse((r) => r.url().endsWith("demo/tool-call-guard-demo.png"));
+  // 그림은 화면을 여는 동안 이미 받았을 수도 있어 응답을 기다리지 않고, 그려진 것을 본다
+  const poster = section(page).getByRole("img");
   await section(page).scrollIntoViewIfNeeded();
-  expect([(await poster).status(), (await poster).headers()["content-type"]]).toEqual([200, "image/png"]);
+  await expect.poll(() => poster.evaluate((i: HTMLImageElement) => [i.complete, i.naturalWidth])).toEqual([true, 1920]);
+  const image = await page.request.get(await poster.evaluate((i: HTMLImageElement) => i.currentSrc));
+  expect([image.status(), image.headers()["content-type"]]).toEqual([200, "image/png"]);
   await page.waitForLoadState("networkidle");
   await expect(video(page)).toHaveCount(0);
   expect(watch.urls.filter((url) => url.includes(".mp4"))).toEqual([]);
