@@ -1,0 +1,158 @@
+{
+  "video": "tool-call-guard-demo.mp4",
+  "bytes": 4380015,
+  "sha256": "75fd41c022a5e90304ce8431f7e6e13394ddc37948ca200a7a46b99af29d0970",
+  "seconds": 100.7,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "recorded_at": "2026-12-31T03:53:09Z",
+  "commit": "4b0ee0642dff8abb737a95fb61fa0f771d49ee44",
+  "browser": "chromium 161.0.8219.4",
+  "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "command": "python -m airline_demo --db guard.sqlite3",
+  "captions": [
+    {
+      "at": 4.5,
+      "text": "에이전트의 도구 호출은 MCP 프록시를 지나고, 프록시가 게이트 7개로 실행 전에 검사합니다."
+    },
+    {
+      "at": 10.5,
+      "text": "오른쪽은 가드 서버의 운영 화면입니다. 게이트가 정하지 못한 호출을 사람이 승인하거나 거절합니다."
+    },
+    {
+      "at": 16,
+      "text": "운영자가 운영 키를 넣고 들어갑니다."
+    },
+    {
+      "at": 20.3,
+      "text": "아직 기다리는 호출도, 판정한 호출도 없습니다."
+    },
+    {
+      "at": 22.9,
+      "text": "에이전트 쪽에서 시연 명령을 실행합니다. 호출 5개가 MCP 프록시를 거쳐 갑니다."
+    },
+    {
+      "at": 31.6,
+      "text": "판정은 바로 끝났습니다. 3개는 가드가 정했고, 2개는 사람의 결정을 기다립니다."
+    },
+    {
+      "at": 36.1,
+      "text": "1번은 좌석 등급을 바꾸는 호출입니다. 게이트 2개를 통과해 그대로 실행됐습니다."
+    },
+    {
+      "at": 41.3,
+      "text": "2번은 이미 비행한 구간이 있는 예약의 취소입니다. 가드가 막고, 이유와 고치는 법을 에이전트에게 돌려줬습니다."
+    },
+    {
+      "at": 48.9,
+      "text": "5번은 목록에 없는 도구입니다. 도구 서버에 전달하지 않고 막았습니다."
+    },
+    {
+      "at": 54.1,
+      "text": "3번과 4번은 게이트가 정할 수 없는 호출입니다. 실행하지 않고 운영자의 결정을 기다립니다."
+    },
+    {
+      "at": 60.1,
+      "text": "3번은 여행 보험이 있는 예약의 취소입니다. 취소 사유는 대화에만 있어서 게이트가 정하지 못합니다."
+    },
+    {
+      "at": 66.6,
+      "text": "운영자가 승인합니다. 가드는 실행 직전에 한 번 더 판정합니다."
+    },
+    {
+      "at": 69,
+      "text": "승인된 3번이 실행됐습니다."
+    },
+    {
+      "at": 73.1,
+      "text": "4번은 등급과 항공편을 한 번에 바꾸는 호출입니다. 정책의 어느 줄이 적용되는지 게이트가 정하지 못합니다."
+    },
+    {
+      "at": 80.1,
+      "text": "운영자가 거절합니다."
+    },
+    {
+      "at": 83.2,
+      "text": "거절된 4번은 실행되지 않았습니다. 에이전트는 거절됐다는 답을 받았습니다."
+    },
+    {
+      "at": 88.2,
+      "text": "끝에 읽은 예약의 상태입니다. 통과한 1번과 승인된 3번만 반영됐습니다."
+    }
+  ],
+  "output": [
+    {
+      "at": 29.2,
+      "line": "프록시에 연결했다. 도구 14개"
+    },
+    {
+      "at": 29.2,
+      "line": "1번 update_reservation_flights M20IZO: 실행됨"
+    },
+    {
+      "at": 29.2,
+      "line": "    {\"reservation_id\": \"M20IZO\", \"user_id\": \"aarav_ahmed_6699\", \"origin\": \"JFK\", \"destination\": \"MCO\", \"flight_type\": \"one_way\", \"cabin\": \"business\", \"flights\": [{\"..."
+    },
+    {
+      "at": 29.2,
+      "line": "2번 cancel_reservation NQNU5R: 실행되지 않음"
+    },
+    {
+      "at": 29.2,
+      "line": "    This tool call was blocked by a policy check and was not executed."
+    },
+    {
+      "at": 29.2,
+      "line": "    - Reason: Flight HAT214 on 2024-05-13 in this reservation has already been flown (status: landed). A reservation with a flown segment cannot be cancelled."
+    },
+    {
+      "at": 29.2,
+      "line": "      How to fix: Do not cancel. Per policy, the agent cannot help with this request and the user should be transferred to a human agent."
+    },
+    {
+      "at": 30.3,
+      "line": "5번 delete_user_account aarav_ahmed_6699: 실행되지 않음"
+    },
+    {
+      "at": 30.3,
+      "line": "    This tool is not on the guard's list of known tools, so the call was blocked. It was not executed."
+    },
+    {
+      "at": 30.3,
+      "line": "운영자의 결정을 기다린다 (최대 300초). 시연 순서는 3번 승인, 4번 거절이다"
+    },
+    {
+      "at": 69,
+      "line": "3번 cancel_reservation Z7GOZK: 실행됨"
+    },
+    {
+      "at": 69,
+      "line": "    {\"reservation_id\": \"Z7GOZK\", \"user_id\": \"olivia_gonzalez_2305\", \"origin\": \"EWR\", \"destination\": \"IAH\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"f..."
+    },
+    {
+      "at": 82.5,
+      "line": "4번 update_reservation_flights DF89BM: 실행되지 않음"
+    },
+    {
+      "at": 82.5,
+      "line": "    This tool call required human approval, and the request was rejected. It was not executed."
+    },
+    {
+      "at": 82.5,
+      "line": "예약 M20IZO: 등급 business, 상태 없음 (취소되지 않음)"
+    },
+    {
+      "at": 82.5,
+      "line": "예약 NQNU5R: 등급 business, 상태 없음 (취소되지 않음)"
+    },
+    {
+      "at": 82.5,
+      "line": "예약 Z7GOZK: 등급 basic_economy, 상태 cancelled"
+    },
+    {
+      "at": 82.5,
+      "line": "예약 DF89BM: 등급 basic_economy, 상태 없음 (취소되지 않음)"
+    }
+  ]
+}
