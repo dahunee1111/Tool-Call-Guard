@@ -1,6 +1,8 @@
 # 허용 목록이다. 전부 빼고 deploy/Dockerfile이 가져오는 것만 넣는다.
 *
 !deploy/server.json
+!docs/demo/tool-call-guard-demo.mp4
+!docs/demo/tool-call-guard-demo.png
 !eval/tau2_version.py
 !licenses/tau2-bench.txt
 !pyproject.toml

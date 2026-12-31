@@ -37,6 +37,7 @@ it("CSP의 연결은 자기 출처와 설정한 서버뿐이다", () => {
   expect(connect({ kind: "live", server: "" })).toBe("connect-src 'self'");
   expect(connect({ kind: "live", server: "http://localhost:8000" })).toBe("connect-src 'self' http://localhost:8000");
   expect(contentSecurityPolicy({ kind: "snapshot" })).toMatch(/^default-src 'none'; /);
+  expect(contentSecurityPolicy({ kind: "live", server: "http://localhost:8000" }).split("; ")).toContain("media-src 'self'");
 });
 
 describe("readMade", () => {

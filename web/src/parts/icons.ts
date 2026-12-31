@@ -3,10 +3,10 @@
  * 쓰는 기호만 이름으로 가져와야 묶음에 나머지가 들어가지 않는다. 새 화면이 쓰는 기호는 그 화면을 만들 때 더한다.
  */
 import {
-  ArrowRight, Ban, Bot, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clock, CloudOff, CodeXml, Compass,
+  ArrowRight, Ban, Bot, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Clapperboard, Clock, CloudOff, CodeXml, Compass,
   CornerDownLeft, Cpu, Database, ExternalLink, Eye, FileQuestionMark, FileText, FlaskConical, Gauge, Hand, Hash, History, Inbox, Info, KeyRound, Languages, List, ListChecks, ListX, Lock,
-  Luggage, MessageSquare, PenLine, Plane, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, Search, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
-  SquarePen, Tags, Target, Ticket, Timer, TriangleExclamationPoint, Undo2, User, UserPen, Wrench, X, type LucideIcon,
+  Luggage, MessageSquare, PenLine, Plane, Play, Receipt, RefreshCw, Repeat, RotateCcw, Route, RouteOff, ScrollText, Search, SearchX, ServerOff, ShieldCheck, ShieldExclamationPoint,
+  SquarePen, SquareTerminal, Tags, Target, Ticket, Timer, TriangleExclamationPoint, Undo2, User, UserCheck, UserPen, Wrench, X, type LucideIcon,
 } from "lucide-react";
 
 export const ICONS = {
@@ -35,6 +35,11 @@ export const ICONS = {
   testOnce: FlaskConical,
   published: FileText,
   spend: Receipt,
+  demo: Clapperboard,
+  play: Play,
+  demoCommand: SquareTerminal,
+  approvalQueue: Inbox,
+  personDecides: UserCheck,
 
   // 결과
   passRate: Gauge,

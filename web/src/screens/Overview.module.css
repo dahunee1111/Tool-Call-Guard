@@ -17,14 +17,17 @@
   align-items: center;
 }
 
-.example h2 {
+.example h2,
+.demo h2 {
+  margin: 0;
   font-family: inherit;
   font-size: var(--text-17);
   font-weight: 700;
   line-height: normal;
 }
 
-.example p {
+.example p,
+.demo p {
   margin: 0;
 }
 
@@ -169,4 +172,123 @@
     justify-self: center;
     transform: rotate(90deg);
   }
+}
+
+/* 시연 영상. 앞 구역의 흰 바탕을 이어 간다 */
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 max(var(--page-side), calc((100% - var(--page-width)) / 2)) var(--section-space);
+  background: var(--white);
+  line-height: normal;
+  scroll-margin-top: 24px;
+}
+
+.watch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+  align-items: flex-start;
+}
+
+.player {
+  position: relative;
+  flex: 3 1 560px;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: var(--border);
+  border-radius: var(--radius-box);
+  background: var(--ink);
+  line-height: 0;
+}
+
+.player img,
+.player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: var(--veil);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.play span {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 0 26px;
+  border: var(--border);
+  border-radius: var(--radius-button);
+  background: var(--yellow);
+  font-size: var(--text-19);
+  font-weight: 700;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.play:focus-visible span {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
+
+.order {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.order h3 {
+  margin: 0;
+  font-size: var(--text-18);
+  font-weight: 700;
+}
+
+.order ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--body);
+  font-size: var(--text-16);
+  line-height: 1.7;
+}
+
+.order li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--note);
+}
+
+.outside {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 700;
 }

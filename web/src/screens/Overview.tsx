@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { Load } from "../api/source.ts";
 import type { Comparison, ExampleCall, OverviewOut } from "../api/types.ts";
 import type { Build } from "../build.ts";
 import type { At } from "../display/at.ts";
 import { Claim, Figure, Fraction, Shown, ShownCode } from "../display/Shown.tsx";
-import { ArrowLink, ButtonLink } from "../parts/Action.tsx";
+import { ArrowLink, Button, ButtonLink } from "../parts/Action.tsx";
 import { BigNumber, DarkBand, DotRow } from "../parts/DarkBand.tsx";
 import { Dots } from "../parts/Dots.tsx";
 import { FlowDiagram } from "../parts/FlowDiagram.tsx";
@@ -15,10 +15,18 @@ import { Plate } from "../parts/Plate.tsx";
 import { Section } from "../parts/Section.tsx";
 import { CallStamp } from "../parts/Stamp.tsx";
 import { CallNumber, Ticket } from "../parts/Ticket.tsx";
+import { HOW_TO_RUN } from "../repository.ts";
 import styles from "./Overview.module.css";
 import { LoadedScreen } from "./Screen.tsx";
 
 export function Overview({ build, load }: { build: Build; load: Load<OverviewOut> }) {
+  const demo = useRef<HTMLElement>(null);
+  /** 시연 영상 구역을 화면에 올리고, 초점을 "영상 재생" 단추로, 이미 시작했으면 영상으로 옮긴다. */
+  const showDemo = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    demo.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    demo.current?.querySelector<HTMLElement>("button, video")?.focus({ preventScroll: true });
+  };
   return (
     <LoadedScreen
       name="개요"
@@ -39,6 +47,9 @@ export function Overview({ build, load }: { build: Build; load: Load<OverviewOut
             <ButtonLink to="/runs" plain before="openRuns">
               실행 기록 열기
             </ButtonLink>
+            <Button plain before="play" onClick={showDemo}>
+              시연 영상 보기
+            </Button>
           </div>
         </>
       )}
@@ -48,6 +59,7 @@ export function Overview({ build, load }: { build: Build; load: Load<OverviewOut
           <Example at={at.get("example")} />
           <Findings at={at} />
           <HowItWorks gateCount={at.get("gate_count")} />
+          <Demo ref={demo} />
           <HowMeasured at={at} />
         </>
       )}
@@ -247,6 +259,90 @@ function HowItWorks({ gateCount }: { gateCount: At<number> }) {
         </Point>
       </div>
     </Section>
+  );
+}
+
+/** 빌드가 docs/demo/에서 낸다 (vite.config.ts). 하위 경로에서도 열리게 상대 주소로 적는다. */
+const DEMO_VIDEO = "demo/tool-call-guard-demo.mp4";
+const DEMO_POSTER = "demo/tool-call-guard-demo.png";
+
+/** 시연 영상. 누르기 전에는 대표 그림만 받고, 누르면 그 자리에서 재생한다. */
+function Demo({ ref }: { ref: Ref<HTMLElement> }) {
+  const [started, setStarted] = useState(false);
+  const order = useId();
+  const video = useRef<HTMLVideoElement>(null);
+  // 단추가 사라진 자리에서 초점을 잃지 않게, 재생을 시작하면 초점을 영상으로 옮긴다
+  useEffect(() => {
+    if (started) video.current?.focus({ preventScroll: true });
+  }, [started]);
+  return (
+    <section className={styles.demo} ref={ref}>
+      <div className={styles.title}>
+        <IconPlate of="demo" size={36} />
+        <h2>시연 영상: 가드 서버, MCP 프록시, 운영 화면이 함께 돌아가는 모습</h2>
+      </div>
+      <div className={styles.watch}>
+        <div className={styles.player}>
+          {started ? (
+            <video
+              ref={video}
+              src={DEMO_VIDEO}
+              poster={DEMO_POSTER}
+              aria-label="시연 영상"
+              aria-describedby={order}
+              controls
+              autoPlay
+              muted
+              playsInline
+            />
+          ) : (
+            <>
+              <img src={DEMO_POSTER} alt="시연 영상의 한 장면: 왼쪽에 시연 명령의 출력, 오른쪽에 운영 화면" width={1920} height={1080} loading="lazy" />
+              <button
+                type="button"
+                className={styles.play}
+                onClick={() => {
+                  setStarted(true);
+                }}
+              >
+                <span>
+                  <Icon of="play" size={22} />
+                  영상 재생
+                </span>
+              </button>
+            </>
+          )}
+        </div>
+        <div className={styles.order}>
+          <h3>영상에 나오는 순서</h3>
+          <ul id={order}>
+            <li>
+              <Icon of="demoCommand" size={22} />
+              <span>시연 명령이 정해 둔 호출을 MCP 프록시로 보냅니다.</span>
+            </li>
+            <li>
+              <Icon of="guard" size={22} />
+              <span>가드가 통과시키거나 막습니다. 게이트가 막으면 이유와 고치는 법을 돌려줍니다.</span>
+            </li>
+            <li>
+              <Icon of="approvalQueue" size={22} />
+              <span>판정할 수 없는 호출은 운영 화면의 승인 대기에 올라갑니다.</span>
+            </li>
+            <li>
+              <Icon of="personDecides" size={22} />
+              <span>사람이 승인하면 실행되고, 거절하면 실행되지 않습니다.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div className={styles.about}>
+        <p>소리가 없는 영상이고 설명은 자막으로 나옵니다. 스크립트로 찍었고 모델은 부르지 않습니다. 화면의 판정과 승인은 실제 가드 서버와 운영 화면에서 일어난 것입니다.</p>
+        <a className={styles.outside} href={HOW_TO_RUN}>
+          직접 띄우는 순서 보기
+          <Icon of="outside" size={15} />
+        </a>
+      </div>
+    </section>
   );
 }
 

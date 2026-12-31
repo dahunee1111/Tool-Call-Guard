@@ -64,6 +64,8 @@ npm run dev:live -- http://localhost:8765
 
 snapshot 빌드는 바닥글에 어느 커밋으로 언제 만들었는지를 적는다. `npm run snapshot`이 만든 `public/data/build-info.json`에서 빌드할 때 읽으므로 스냅숏을 먼저 만들어야 한다. live 빌드에는 이 줄이 없다.
 
+두 빌드 모두 `../docs/demo/`의 시연 영상(`tool-call-guard-demo.mp4`)과 대표 그림(`.png`)을 읽어 사이트의 `demo/`에 같은 이름으로 낸다. 파일이 없으면 빌드가 실패한다. `web/` 안에 복사본을 두지 않는다. 개발 서버도 같은 주소로 내준다.
+
 ## API 타입
 
 `src/api/schema.ts`는 `openapi.json`에서 만든다. 손으로 고치지 않는다. 서버의 응답 모양을 바꿨으면 저장소의 맨 위 폴더에서 첫 줄을, `web/`에서 둘째 줄을 한다.

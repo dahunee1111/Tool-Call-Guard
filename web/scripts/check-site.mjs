@@ -17,6 +17,8 @@ if (!address || positionals.length > 2 || !(wait >= 0) || !(every > 0)) stop([`�
 if (commit !== undefined && !/^[0-9a-f]{40}$/.test(commit)) stop([`커밋은 40자리여야 한다: "${commit}"`]);
 const site = new URL(address.endsWith("/") ? address : `${address}/`);
 
+const sha256 = (body) => createHash("sha256").update(body).digest("hex");
+
 function stop(problems) {
   console.error(problems.join("\n"));
   process.exit(1);
@@ -80,7 +82,7 @@ await Promise.all(
       const [, sha, path] = next;
       const { status, body } = await get(new URL(`data/${path}`, site), tag);
       if (status !== 200) wrong.push(`${path}: ${status}`);
-      else if (createHash("sha256").update(body).digest("hex") !== sha) wrong.push(`${path}: 내용이 다르다`);
+      else if (sha256(body) !== sha) wrong.push(`${path}: 내용이 다르다`);
     }
   }),
 );
@@ -88,5 +90,18 @@ if (wrong.length > 0) {
   problems.push(`데이터 ${list.length}개 가운데 ${wrong.length}개가 목록과 다르다`, ...wrong.sort().slice(0, 5).map((line) => `  ${line}`));
   if (wrong.length > 5) problems.push(`  그 밖에 ${wrong.length - 5}개`);
 }
+
+// 시연 영상은 찍은 기록과, 대표 그림은 저장소의 파일과 견준다
+const demo = (name) => readFileSync(new URL(`../../docs/demo/${name}`, import.meta.url));
+const recorded = JSON.parse(demo("tool-call-guard-demo.json").toString("utf8"));
+const poster = demo("tool-call-guard-demo.png");
+for (const [name, sha, bytes] of [
+  [recorded.video, recorded.sha256, recorded.bytes],
+  ["tool-call-guard-demo.png", sha256(poster), poster.length],
+]) {
+  const { status, body } = await get(new URL(`demo/${name}`, site), tag);
+  if (status !== 200) problems.push(`demo/${name}: ${status}`);
+  else if (body.length !== bytes || sha256(body) !== sha) problems.push(`demo/${name}: 내용이 다르다`);
+}
 if (problems.length > 0) stop(problems);
-console.log(`index.html과 자산 ${assets.length}개가 열리고, 데이터 ${list.length}개가 커밋된 목록과 같다`);
+console.log(`index.html과 자산 ${assets.length}개가 열리고, 데이터 ${list.length}개가 커밋된 목록과 같다. 시연 영상과 대표 그림도 같다`);

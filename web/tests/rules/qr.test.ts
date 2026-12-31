@@ -105,6 +105,6 @@ describe("테스트가 정말 읽고 있다", () => {
 
 it("README에 같은 주소와 이 그림이 있다", () => {
   const readme = readFileSync(join(WEB, "../README.md"), "utf8");
-  expect(readme.match(/https:\/\/[\w-]+\.github\.io[^\s)>"\]]*/g)).toEqual([homepage]);
+  expect(readme.match(/https:\/\/[\w-]+\.github\.io[^\s)>"\]]*/g)).toEqual([homepage, `${homepage}demo/tool-call-guard-demo.mp4`, homepage]); // 맨 위, 시연 영상의 그림, 그 아래 문단
   expect(readme).toContain('src="docs/qr/site.svg"');
 });

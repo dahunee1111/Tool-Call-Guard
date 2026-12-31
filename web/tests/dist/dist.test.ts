@@ -1,4 +1,5 @@
 /** 빌드 결과(dist/)를 본다. npm run build 뒤에 돌린다. */
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -41,6 +42,19 @@ it("자산의 주소가 상대 주소이고, CSP가 있다", () => {
   expect(urls.filter((url) => !url?.startsWith("./assets/"))).toEqual([]);
   expect(html.indexOf("Content-Security-Policy")).toBeGreaterThan(0);
   expect(html.indexOf("Content-Security-Policy")).toBeLessThan(html.indexOf("<script"));
+});
+
+it("시연 영상과 대표 그림이 저장소의 것과 같은 바이트이고, index.html은 영상을 가리키지 않는다", () => {
+  const repo = (name: string) => readFileSync(new URL(`../../../docs/demo/${name}`, import.meta.url));
+  const [video, poster] = ["tool-call-guard-demo.mp4", "tool-call-guard-demo.png"] as const;
+  expect(names.filter((name) => name.startsWith("demo/")).sort()).toEqual([`demo/${video}`, `demo/${poster}`]);
+  for (const name of [video, poster]) expect(files.get(`demo/${name}`)?.equals(repo(name)), name).toBe(true);
+  const record = JSON.parse(repo("tool-call-guard-demo.json").toString("utf8")) as { sha256: string };
+  expect(createHash("sha256").update(files.get(`demo/${video}`) ?? "").digest("hex")).toBe(record.sha256);
+  const html = text("index.html");
+  const policy = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1]?.replaceAll("&#39;", "'").split("; ");
+  expect(policy).toContain("media-src 'self'");
+  expect(html).not.toContain("demo/");
 });
 
 it("밖의 주소는 요청하지 않는 것으로 아는 것뿐이다", () => {

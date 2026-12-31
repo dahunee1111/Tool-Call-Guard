@@ -72,6 +72,30 @@ function site(build: Build): Plugin {
   };
 }
 
+/** 시연 영상과 대표 그림. docs/demo/의 것을 사이트의 demo/에 같은 이름으로 낸다. 개발 서버에서는 그 자리에서 읽어 준다. */
+const DEMO: Record<string, string> = { "tool-call-guard-demo.mp4": "video/mp4", "tool-call-guard-demo.png": "image/png" };
+function demo(): Plugin {
+  const read = (name: string) => readFileSync(at(`../docs/demo/${name}`));
+  return {
+    name: "demo",
+    generateBundle() {
+      for (const name of Object.keys(DEMO)) this.emitFile({ type: "asset", fileName: `demo/${name}`, source: read(name) });
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const name = /^\/demo\/([\w.-]+)$/.exec((request.url ?? "").split("?")[0] ?? "")?.[1];
+        const type = name === undefined ? undefined : DEMO[name];
+        if (name === undefined || type === undefined) {
+          next();
+          return;
+        }
+        response.setHeader("Content-Type", type);
+        response.end(read(name));
+      });
+    },
+  };
+}
+
 const INFO = at("public/data/build-info.json");
 const asked = readBuild(process.env);
 /** 바닥글에 쓰는 커밋과 날짜. 빌드할 때 넣고, 실행 중에 받지 않는다. 스냅숏이 없는 개발 서버와 live에는 없다. */
@@ -83,7 +107,7 @@ export default defineConfig({
   envDir: false, // .env 파일을 읽지 않는다
   publicDir: build.kind === "snapshot" ? "public" : false, // live 빌드에는 스냅숏을 넣지 않는다
   define: { __BUILD__: JSON.stringify(build), __LIVE__: JSON.stringify(build.kind === "live") },
-  plugins: [react(), site(build)],
+  plugins: [react(), site(build), demo()],
   build: {
     outDir: build.kind === "snapshot" ? "dist" : "dist-live",
     assetsInlineLimit: 0,

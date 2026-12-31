@@ -11,6 +11,7 @@
   --band-body: #e6e8ec;
   --band-note: #c9ccd3;
   --grid: #e6e8ec;
+  --veil: rgb(21 23 28 / 38%); /* 대표 그림 위의 어두운 막. 먹색의 38% */
 
   --font-title: "Black Han Sans", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

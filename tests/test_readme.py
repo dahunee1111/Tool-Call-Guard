@@ -151,6 +151,12 @@ def test_the_heading_that_web_readme_links_to_is_there():
     assert anchor in {h.lower().replace(" ", "-") for h in re.findall(r"^## (.+)$", PROSE, flags=re.M)}
 
 
+def test_the_heading_that_the_site_links_to_is_there():
+    """제목을 바꾸면 사이트의 "직접 띄우는 순서 보기"가 엉뚱한 곳을 연다."""
+    [anchor] = re.findall(r'"https://github\.com/[\w-]+/[\w-]+#([^"]+)"', (REPO_ROOT / "web" / "src" / "repository.ts").read_text(encoding="utf-8"))
+    assert anchor == "docker-compose로-띄우기" and "## docker compose로 띄우기" in PROSE.split("\n")
+
+
 def test_screenshots_are_the_ones_the_readme_shows():
     files = {f"docs/screenshots/{path.name}" for path in SHOTS.iterdir()}
     assert files == {src for src in IMAGES if src.startswith("docs/screenshots/")} and len(files) == 3

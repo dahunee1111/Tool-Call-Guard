@@ -46,6 +46,7 @@ export function contentSecurityPolicy(build: Build): string {
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self'",
+    "media-src 'self'",
     `connect-src 'self'${server}`,
     "base-uri 'none'",
     "form-action 'none'",

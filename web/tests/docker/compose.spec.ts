@@ -175,6 +175,16 @@ plain("사이트에서 라이선스 파일이 모두 열린다", async () => {
   console.log(`라이선스 파일의 바이트: ${sizes.join(", ")}`);
 });
 
+plain("시연 영상이 기록의 것과 같은 바이트로 열리고, 일부만 달라는 요청에 일부만 준다", async () => {
+  const record = JSON.parse(readFileSync(`${ROOT}docs/demo/tool-call-guard-demo.json`, "utf8")) as { video: string; bytes: number; sha256: string };
+  const whole = await fetch(`${SITE}demo/${record.video}`);
+  const body = Buffer.from(await whole.arrayBuffer());
+  expect([whole.status, whole.headers.get("content-type"), createHash("sha256").update(body).digest("hex")]).toEqual([200, "video/mp4", record.sha256]);
+  const part = await fetch(`${SITE}demo/${record.video}`, { headers: { Range: "bytes=0-99" } });
+  expect([part.status, part.headers.get("content-range")]).toEqual([206, `bytes 0-99/${String(record.bytes)}`]);
+  expect(Buffer.from(await part.arrayBuffer()).equals(body.subarray(0, 100))).toBe(true);
+});
+
 plain("컨테이너 안에서는 /data와 /tmp에만 쓸 수 있고, 모두 uid 10001이다", async () => {
   const { code, out, err } = await inside(`
 import glob, json, os

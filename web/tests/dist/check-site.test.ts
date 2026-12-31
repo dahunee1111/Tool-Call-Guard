@@ -36,9 +36,9 @@ const check = (...args: string[]) =>
 const quick = ["--wait", "0.3", "--every", "0.1"];
 
 /** 파일 하나를 바꾸고 돌린 뒤 되돌린다. */
-async function changed(path: string, change: (body: string) => string, ...args: string[]) {
+async function changed(path: string, change: (body: Buffer) => string | Buffer, ...args: string[]) {
   const before = readFileSync(path);
-  writeFileSync(path, change(before.toString("utf8")));
+  writeFileSync(path, change(before));
   try {
     return await check(SITE, ...args);
   } finally {
@@ -52,12 +52,13 @@ it("고치지 않은 것은 통과하고, 내준 데이터를 모두 봤다", as
     const { code, out } = await check(SITE, ...args);
     expect(code, out).toBe(0);
     expect(out).toContain(`데이터 ${String(files.length)}개가 커밋된 목록과 같다`);
+    expect(out).toContain("시연 영상과 대표 그림도 같다");
     expect(out).toContain(commit);
   }
 });
 
 it("데이터 파일 하나가 다르면 실패하고 이름을 낸다", async () => {
-  const { code, out } = await changed(DATA, (body) => `${body} `, commit, ...quick);
+  const { code, out } = await changed(DATA, (body) => `${body.toString("utf8")} `, commit, ...quick);
   expect(code).toBe(1);
   expect(out).toContain("1개가 목록과 다르다");
   expect(out).toContain("v1/report/meta.json: 내용이 다르다");
@@ -90,6 +91,25 @@ it.each([".js", ".css"])("index.html이 가리키는 %s 파일이 없으면 실�
   });
   expect(code).toBe(1);
   expect(out).toContain(`${name}: 404`);
+});
+
+it.each(["demo/tool-call-guard-demo.mp4", "demo/tool-call-guard-demo.png"])("%s의 바이트가 다르거나 파일이 없으면 실패하고 이름을 낸다", async (name) => {
+  const path = join(folder, name);
+  const flip = (body: Buffer) => {
+    const other = Buffer.from(body); // 길이는 같고 가운데의 한 바이트만 다르다
+    const middle = other.length >> 1;
+    other[middle] = (other[middle] ?? 0) ^ 1;
+    return other;
+  };
+  const different = await changed(path, flip, commit, ...quick);
+  expect(different.code).toBe(1);
+  expect(different.out).toContain(`${name}: 내용이 다르다`);
+  renameSync(path, `${path}.gone`);
+  const gone = await check(SITE, commit, ...quick).finally(() => {
+    renameSync(`${path}.gone`, path);
+  });
+  expect(gone.code).toBe(1);
+  expect(gone.out).toContain(`${name}: 404`);
 });
 
 it("빈 커밋과 주소 없음은 통과가 아니다", async () => {
