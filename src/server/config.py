@@ -14,7 +14,7 @@
   "approval_timeout": 50
 }
 
-state_snapshot: 뼈대의 가짜 상태 소스(τ²-bench 항공 db.json 형식, 읽기만 한다). 실제 MCP 연결은 25-27일차.
+state_snapshot: 가짜 상태 소스(τ²-bench 항공 db.json 형식, 읽기만 한다). 서버에는 실제 MCP 연결을 만들지 않았다 (docs/limitations.md 6절). 실제 상태를 읽어 판정하는 것은 MCP 프록시다.
 results_dir: 보고용 API가 읽는 결과 폴더. 없으면 이 저장소의 results/, null이면 보고용 API 없이 뜬다.
 site_dir: 빌드한 웹의 폴더. 있으면 /에서 키 없이 내준다. 없으면 API만 있다.
 cors_origins: 브라우저에서 이 서버를 부를 수 있는 출처. 없으면 CORS 헤더를 붙이지 않는다.
