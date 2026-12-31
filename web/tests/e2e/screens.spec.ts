@@ -52,7 +52,7 @@ const CHECKS: ScreenCheck[] = [
     tab: "개요",
     path: "/",
     data: "overview",
-    headings: ["실제 실행 기록에서: 호출 한 장이 게이트를 지나는 과정", "어떻게 동작하나요", "어떻게 쟀나요"],
+    headings: ["실제 실행 기록에서: 호출 한 장이 게이트를 지나는 과정", "어떻게 동작하나요", "시연 영상: 가드 서버, MCP 프록시, 운영 화면이 함께 돌아가는 모습", "어떻게 쟀나요"],
     fixed: [
       ...["1", "2"].map((text) => ({ text, fixed: "call", why: "탑승권의 차례" })),
       ...["1", "2", "3", "4"].map((text) => ({ text, fixed: "plate", why: "번호판" })),

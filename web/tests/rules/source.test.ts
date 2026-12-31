@@ -6,7 +6,11 @@ const WEB = new URL("../../", import.meta.url);
 const TOKENS = "src/styles/tokens.css";
 const ICON = "src/assets/icon.svg"; // SVG 파일은 CSS 변수를 읽지 못한다. 아래에서 토큰의 두 색뿐인지 본다
 const GENERATED = "src/api/schema.ts";
-const URLS = new Set(["https://github.com/dahunee1111/Tool-Call-Guard", "http://www.w3.org/2000/svg"]);
+const URLS = new Set([
+  "https://github.com/dahunee1111/Tool-Call-Guard",
+  "https://github.com/dahunee1111/Tool-Call-Guard#docker-compose로-띄우기",
+  "http://www.w3.org/2000/svg",
+]);
 
 const names = [
   "index.html",

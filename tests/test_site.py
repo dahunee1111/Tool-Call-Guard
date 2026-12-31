@@ -73,6 +73,21 @@ def test_index_and_files_open_without_a_key(site):
     assert (head.status_code, head.content, head.headers["content-length"]) == (200, b"", str(len(INDEX.encode())))
 
 
+def test_video_and_picture_have_their_types_and_parts_can_be_asked_for(tmp_path):
+    body = bytes(range(256)) * 4
+    (tmp_path / "index.html").write_text(INDEX, encoding="utf-8")
+    c = client(tmp_path)
+    for name, kind in (("demo.mp4", "video/mp4"), ("demo.png", "image/png")):
+        (tmp_path / name).write_bytes(body)
+        whole = c.get(f"/{name}")
+        assert (whole.status_code, whole.headers["content-type"], whole.content) == (200, kind, body)
+        part = c.get(f"/{name}", headers={"Range": "bytes=100-299"})
+        assert (part.status_code, part.headers["content-type"], part.content) == (206, kind, body[100:300])
+        assert part.headers["content-range"] == f"bytes 100-299/{len(body)}"
+        assert SAFE.items() <= whole.headers.items() and SAFE.items() <= part.headers.items()
+        assert c.get(f"/{name}", headers={"Range": f"bytes={len(body)}-"}).status_code == 416
+
+
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 def test_only_get_and_head(site, method):
     assert {client(site).request(method, path).status_code for path in ("/", "/index.html", "/none")} == {405}
