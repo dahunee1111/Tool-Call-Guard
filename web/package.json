@@ -25,6 +25,7 @@
     "test:e2e": "playwright test",
     "test:docker": "playwright test --config playwright.docker.config.ts",
     "shots": "playwright test --config playwright.shots.config.ts",
+    "video": "playwright test --config playwright.video.config.ts",
     "qr": "node scripts/qr.mjs",
     "sizes": "node scripts/sizes.mjs"
   },
