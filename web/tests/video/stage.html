@@ -170,8 +170,10 @@
       for (const box of boxes ?? []) {
         const pad = box.pad ?? 6;
         const m = el("div", "mark " + (box.side ?? ""));
-        const w = Math.round(box.width + 2 * pad), h = Math.round(box.height + 2 * pad);
-        m.style.left = Math.round(box.x - pad) + "px"; m.style.top = Math.round(box.y - pad) + "px";
+        // 화면 밖으로 나가는 변은 화면의 가장자리에 그린다 (네 변이 다 보이게)
+        const left = Math.max(0, Math.round(box.x - pad)), top = Math.max(0, Math.round(box.y - pad));
+        const w = Math.min(marks.clientWidth, Math.round(box.x + box.width + pad)) - left, h = Math.min(marks.clientHeight, Math.round(box.y + box.height + pad)) - top;
+        m.style.left = left + "px"; m.style.top = top + "px";
         m.style.width = w + "px"; m.style.height = h + "px";
         marks.append(m);
         if (!box.label) continue;

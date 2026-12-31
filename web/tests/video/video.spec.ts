@@ -335,9 +335,10 @@ test("시연 영상", async ({ browser }) => {
     "-y", "-loglevel", "error",
     "-framerate", String(FPS), "-i", sequence(stageShots, join(WORK, "stage-frames"), from, stopped),
     "-framerate", String(FPS), "-i", sequence(opsShots, join(WORK, "ops-frames"), from, stopped),
-    "-filter_complex", `[1:v]pad=${String(FRAME.width)}:${String(FRAME.height)}:${String(HOLE.x)}:${String(HOLE.y)}:color=black[ops];[0:v]colorkey=${HOLE_COLOR}:0.01:0.0[stage];[ops][stage]overlay=0:0:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[out]`,
+    "-filter_complex", `[1:v]pad=${String(FRAME.width)}:${String(FRAME.height)}:${String(HOLE.x)}:${String(HOLE.y)}:color=black[ops];[0:v]colorkey=${HOLE_COLOR}:0.01:0.0[stage];[ops][stage]overlay=0:0:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[out]`,
     "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-movflags", "+faststart", "-r", String(FPS),
-    // HD 영상의 색 규격(BT.709)으로 바꾸고 그렇게 적는다. 적지 않으면 재생기마다 색이 조금씩 달라진다
+    // HD 영상의 색 규격(BT.709)으로 바꾸고 그렇게 적는다. 적지 않으면 재생기마다 색이 조금씩 달라진다.
+    // 적는 일은 필터의 setparams가 한다: ffmpeg 7.1은 아래 인자만으로는 파일에 적지 않는다 (6.1과 7.0은 적는다)
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
     "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact",
     video,
