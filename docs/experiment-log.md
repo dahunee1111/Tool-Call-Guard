@@ -2558,3 +2558,21 @@ PR 19에서 남은 것 셋 가운데 둘을 고쳤다:
 남은 하나(`docs/failure-taxonomy.md`에 한 줄 덧붙이기)는 하지 않았다. 그 문서는 `eval.curated`의 입력이라 한 줄만 더해도 결과 파일 셋(`precision.json`, `failure_types.json`, `limits.json`)이 달라진다. "게이트 후보" 절의 작은 표에 비어 있는 "발동 과제 수"의 값은 같은 문서의 "게이트 정밀도 (막았을 호출 15개, 2026-12-24)" 절에 있다: `cancel_eligibility` 4개(과제 1), `cancel_no_flown_segment` 1개(과제 9), `payment_method_limits` 10개(과제 14, 20, 23).
 
 **결정 (사용자): τ²-bench의 `agent_cost` 건을 원저장소에 알린다.** 7일차와 `docs/limitations.md` 14절에서 "낼지는 측정이 끝난 뒤 정한다"고 한 것이다. 리뷰 환경이 본 것: 원저장소 main `4f821cf1`(2026-12-30)의 `src/tau2/orchestrator/orchestrator.py`에 같은 코드가 그대로 있고, 이슈 검색에서 같은 내용을 찾지 못했다. 글은 다음에 올리고, 올린 뒤 번호를 한계 문서에 적는다. 이 PR에서는 `docs/limitations.md`를 고치지 않았다.
+
+### PR 21: 사이트의 개요 화면에 시연 영상
+
+PR #68이 병합됐다 (main `783b889`). 모델을 부르지 않았다. 측정 코드 해시, 스냅숏(308개), README의 결과 절은 그대로다.
+
+**결정 (사용자): 개요 화면에 시연 영상 구역 하나와 머리의 셋째 단추를 넣는다.** 시안은 리뷰 환경이 만들고 사용자가 확정했다. 정한 것과 까닭은 `docs/design-site.md` 11절에 있다. 줄이면 이렇다.
+
+- 영상과 대표 그림은 빌드가 `docs/demo/`에서 읽어 사이트의 `demo/`에 낸다. `web/` 안에 복사본을 두지 않는다. 가드 서버의 형식 표, Docker 이미지, 올린 뒤의 확인에도 두 파일을 더했다.
+- 누르기 전에는 영상을 받지 않는다. CSP에 `media-src 'self'`를 더했다.
+- README의 그림은 사이트에 올린 영상으로 간다. GitHub의 파일 화면은 이 크기의 영상을 재생하지 못한다.
+
+**리뷰 환경이 미리 돌려 본 것**: 정적 빌드와 live 빌드 모두에서 Chrome이 영상을 재생했다. CSP의 `media-src`를 빼면 요청이 나가지 않고 위반이 난다. 가드 서버는 구간 요청에 이미 206(범위 밖은 416)으로 답한다. 이 PC에서도 빌드한 `index.html`에서 `media-src`를 빼면 새 브라우저 테스트가 실패하는 것을 확인했다.
+
+**바뀐 결과 파일의 줄**: `results/curated/featured.json`(시안 `home.html`의 sha256)과 `results/curated/limits.json`(`docs/limitations.md`의 sha256)의 한 줄씩이다. 값은 그대로다.
+
+**다시 찍은 화면 사진**: `docs/screenshots/overview.png` 하나. `runs.png`와 `ops.png`는 다시 찍어도 같은 바이트였다.
+
+**τ²-bench 이슈**: 사용자가 2026-12-31에 τ²-bench 원저장소에 이슈 #977을 올렸고, `docs/limitations.md` 14절에 번호를 적었다. 리뷰 환경이 올리기 전에 확인한 것: 고정 커밋(`c93a1616`)과 원저장소의 그날 main(`9826b62b`)에서 모델을 부르지 않고 재현했고(두 커밋의 `src/`는 같다), 한 줄 고침을 넣으면 값이 나오며, 관련 테스트 289개의 결과가 고치기 전후로 같았다. 이슈와 PR 검색에서 같은 내용은 찾지 못했다.

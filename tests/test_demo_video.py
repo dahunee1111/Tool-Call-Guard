@@ -146,6 +146,7 @@ def test_output_is_the_demo_in_order():
 
 
 def test_readme_shows_the_poster_and_says_the_real_length():
-    assert f'<a href="docs/demo/{NAME}.mp4"><img src="docs/demo/{NAME}.png"' in README
+    site = json.loads((REPO_ROOT / "web" / "package.json").read_text(encoding="utf-8"))["homepage"]  # GitHub의 파일 화면은 이 크기의 영상을 틀지 못한다
+    assert f'<a href="{site}demo/{NAME}.mp4"><img src="docs/demo/{NAME}.png"' in README
     minutes, seconds = divmod(round(RECORD["seconds"]), 60)
     assert f"길이는 {minutes}분 {seconds}초" in README

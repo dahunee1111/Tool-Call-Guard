@@ -13,7 +13,7 @@ Sierra Research가 만든 벤치마크입니다. 원본은 <https://github.com/s
 | 정책 문서 전문과 과제 정의 | `results/final/d26_A_test/results.json`<br>`results/final/d26_B_test/results.json`<br>`results/final/d26_E_test/results.json`<br>`tests/fixtures/smoke_qwen3-4b_train_0_1.json` |
 | 정책 문서 전문 | `results/excerpts/d25_focus_C_14_1.json`<br>`results/excerpts/d25_focus_E_20_12.json` |
 | 정책 문서에서 인용한 문장 | 게이트의 코드(`src/tool_call_guard/airline/`), `results/curated/gates_ko.json`, `tests/snapshots/condition_b_addendum.txt`, `docs/`의 일부 문서 |
-| 도구 호출의 인자와 결과 | `results/`의 실행 기록과, 그것으로 만든 사이트의 실행 기록 화면. 시연 영상(`docs/demo/`)의 화면에도 시연에서 부른 도구의 인자와 결과가 보입니다 |
+| 도구 호출의 인자와 결과 | `results/`의 실행 기록과, 그것으로 만든 사이트의 실행 기록 화면. 시연 영상(`docs/demo/`)과 사이트의 개요 화면에 올린 같은 영상에도 시연에서 부른 도구의 인자와 결과(예약 번호, 사용자 ID, 항공편)가 보입니다 |
 
 ## 사이트의 묶음에 든 패키지
 

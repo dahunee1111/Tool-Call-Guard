@@ -511,7 +511,7 @@ PYTHONUTF8=1 PYTHONPATH=src uv run python -m airline_demo --db demo.sqlite3
 *CSP.* 빌드한 `index.html`의 `meta`에 넣는다. live는 `connect-src`에 서버 주소가 붙는다.
 
 ```
-default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
 ```
 
 *글꼴의 크기.* 모두 woff2다.
@@ -1145,7 +1145,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 15 | #63 | 12/30 |
 | 16 | #64 | 12/30 |
 
-표에 없던 PR이 넷 더 있다: PR 17(README, #65, 12/30), PR 18(라이선스와 출처 표시, #66, 12/31), PR 19(문서 마무리, #67, 12/31), PR 20(시연 영상, 10절).
+표에 없던 PR이 다섯 더 있다: PR 17(README, #65, 12/30), PR 18(라이선스와 출처 표시, #66, 12/31), PR 19(문서 마무리, #67, 12/31), PR 20(시연 영상, #68, 12/31, 10절), PR 21(사이트의 시연 영상, 11절).
 
 **무리인 곳**
 
@@ -1265,4 +1265,34 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 
 - 찍을 때마다 시각이 조금씩 달라서 영상의 바이트는 매번 다르다. 다시 찍은 것과 바이트로 견주지 않고 위의 항목으로 견준다.
 - 화면이나 시연 명령의 출력을 바꿔도 영상은 저절로 바뀌지 않는다. 다시 찍어 함께 커밋한다. 글(`text.json`)만 바꾸고 다시 찍지 않으면 테스트가 실패한다.
-- 영상은 저장소에만 있고 사이트에는 아직 없다. 개요 화면에 넣는 것은 다음 PR이다.
+- 영상은 저장소에만 있고 사이트에는 아직 없다. 개요 화면에 넣는 것은 다음 PR이다. (PR 21에서 넣었다. 11절)
+
+## 11. 사이트의 시연 영상 (2026-12-31, PR 21)
+
+공개 사이트의 개요 화면에 시연 영상 구역과 머리의 셋째 단추("시연 영상 보기")를 넣었다. 사용자가 2026-12-31에 시안을 확정했다. 모양과 글은 `docs/design-reference/README.md`의 "개요에 더한 것" 절과 `screens/home.html`이 기준이다.
+
+| 정한 것 | 내용 | 이유 |
+| --- | --- | --- |
+| 영상과 대표 그림은 빌드가 낸다 | `web/vite.config.ts`가 `docs/demo/`의 MP4와 PNG를 읽어 사이트의 `demo/`에 같은 이름으로 낸다. snapshot과 live 모두다. 파일이 없으면 빌드가 실패한다. 개발 서버도 그 두 이름만 같은 주소로 내준다 | `web/` 안에 복사본을 커밋하지 않는다. 다시 찍으면 사이트의 것도 따라 바뀐다 |
+| CSP에 `media-src 'self'` | `web/src/build.ts` | `default-src 'none'`이라 없으면 브라우저가 영상을 요청하지도 않는다. 빼고 돌려 확인했다 |
+| 가드 서버의 형식 표에 `.mp4`와 `.png` | `src/server/site.py`의 `TYPES` | Linux에서는 이미 맞게 나가지만 Windows의 파이썬은 레지스트리의 값을 쓴다. 구간 요청(Range)은 Starlette가 이미 한다 (206, 범위 밖은 416). 테스트만 더했다 |
+| Docker 이미지에도 넣는다 | `.dockerignore`의 허용 목록과 Dockerfile의 web 단계에 두 파일을 이름으로 적는다 | live 빌드도 두 파일을 읽는다. `docs/` 전체를 허용하지 않는다 |
+| 테스트는 재생되는지를 보지 않는다 | 파일을 요청해 받는 데까지와 CSP 위반이 없는 것까지만 본다 | Playwright에 딸린 Chromium에는 H.264 해석기가 없을 수 있다. 파일의 구조는 `tests/test_demo_video.py`가 본다. 실제 재생은 리뷰 환경의 Chrome에서 확인했다 |
+| 결과 파일은 해시 줄만 바뀐다 | `results/curated/featured.json`(시안 `home.html`의 sha256)과 `limits.json`(`docs/limitations.md`의 sha256) | 입력 문서가 바뀌었기 때문이다. 스냅숏과 측정 코드 해시는 그대로다 |
+| README의 그림은 사이트에 올린 영상으로 간다 | `https://dahunee1111.github.io/Tool-Call-Guard/demo/tool-call-guard-demo.mp4` | GitHub의 파일 화면은 이 크기의 영상을 재생하지 못한다. 사이트의 파일은 이름이 고정이라 주소가 변하지 않고 브라우저가 바로 재생한다 |
+
+**동작** (`web/src/screens/Overview.tsx`의 `Demo`)
+
+- 누르기 전에는 대표 그림(`loading="lazy"`)과 그림 전체를 덮는 단추 "영상 재생"만 있다. 영상 요소가 없으므로 영상 파일을 받지 않는다.
+- 누르면 같은 틀(16:9)에서 그림과 단추가 `<video>`로 바뀌고 바로 재생된다. 소리가 없는 영상이라 `muted`를 건다. 초점은 재생을 시작할 때 한 번만 영상으로 옮긴다. 영상에 순서 목록을 설명으로 건다 (`aria-describedby`).
+- 머리의 "시연 영상 보기"는 링크가 아니라 단추다. 주소를 바꾸지 않고 구역을 화면 위쪽으로 올리고, 초점을 "영상 재생"으로(이미 시작했으면 영상으로) 옮긴다. 움직임을 줄이라는 설정이면 바로 간다.
+- 영상과 그림의 주소는 상대 주소다. 하위 경로(GitHub Pages)와 맨 위 경로(Docker)에서 같은 빌드가 열린다.
+
+**테스트가 보는 것**
+
+- 브라우저(`web/tests/e2e/demo.spec.ts`, 두 폭): 글과 링크와 대체 글, 누르기 전에 영상을 요청하지 않음, 누르면 `video/mp4`로 받고 초점이 옮겨 감, 틀의 자리와 크기가 그대로임, 머리의 단추, 두 폭의 배치, 누르기 전후의 접근성, 키보드만으로 시작하기. CSP 위반은 `fixtures.ts`가 모든 테스트에서 본다.
+- 빌드(`web/tests/dist/`): `demo/`에 두 파일만 있고 저장소의 것과 같은 바이트다. CSP가 맞고 `index.html`이 영상을 가리키지 않는다. 올린 뒤의 확인(`check-site.mjs`)은 영상이나 그림이 없거나 한 바이트라도 다르면 실패한다.
+- Docker(`web/tests/docker/compose.spec.ts`)와 `tests/test_site.py`: 형식, 바이트, 구간 요청.
+- `tests/test_readme.py`: 사이트의 "직접 띄우는 순서 보기"가 가리키는 제목이 README에 있다. `tests/test_demo_video.py`와 `web/tests/rules/qr.test.ts`: README의 영상 주소가 `web/package.json`의 `homepage`와 맞는다.
+
+**보지 않는 것**: 영상이 실제로 재생되는지(`video.error`, `readyState`, `currentTime`), Chromium이 아닌 브라우저.
