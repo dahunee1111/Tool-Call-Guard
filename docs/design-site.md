@@ -1145,7 +1145,7 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 | 15 | #63 | 12/30 |
 | 16 | #64 | 12/30 |
 
-표에 없던 PR이 다섯 더 있다: PR 17(README, #65, 12/30), PR 18(라이선스와 출처 표시, #66, 12/31), PR 19(문서 마무리, #67, 12/31), PR 20(시연 영상, #68, 12/31, 10절), PR 21(사이트의 시연 영상, 11절).
+표에 없던 PR이 여섯 더 있다: PR 17(README, #65, 12/30), PR 18(라이선스와 출처 표시, #66, 12/31), PR 19(문서 마무리, #67, 12/31), PR 20(시연 영상, #68, 12/31, 10절), PR 21(사이트의 시연 영상, #69, 12/31, 11절), PR 22(마무리, 이 문장을 쓴 PR).
 
 **무리인 곳**
 
@@ -1296,3 +1296,5 @@ Step          { index: int, message_index: int, kind: "user" | "agent" | "tool_c
 - `tests/test_readme.py`: 사이트의 "직접 띄우는 순서 보기"가 가리키는 제목이 README에 있다. `tests/test_demo_video.py`와 `web/tests/rules/qr.test.ts`: README의 영상 주소가 `web/package.json`의 `homepage`와 맞는다.
 
 **보지 않는 것**: 영상이 실제로 재생되는지(`video.error`, `readyState`, `currentTime`), Chromium이 아닌 브라우저.
+
+(2027-01-01, PR 22) 개발 서버가 표에 없는 이름 가운데 `constructor`, `toString`처럼 객체의 기본 속성과 같은 것에 404가 아니라 500으로 답하던 흠을 고쳤다. 위 표의 "개발 서버도 그 두 이름만"은 이 고침 뒤에 맞는 말이 됐다. 형식을 찾기 전에 표에 그 이름이 있는지를 먼저 본다 (`web/vite.config.ts`의 `demo()`). 빌드, 공개 사이트, 가드 서버, Docker 이미지에는 없던 흠이다. 테스트는 `web/tests/rules/dev-server.test.ts`에 있고 `npm test`가 돌린다.
