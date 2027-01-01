@@ -84,7 +84,7 @@ function demo(): Plugin {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const name = /^\/demo\/([\w.-]+)$/.exec((request.url ?? "").split("?")[0] ?? "")?.[1];
-        const type = name === undefined ? undefined : DEMO[name];
+        const type = name !== undefined && Object.hasOwn(DEMO, name) ? DEMO[name] : undefined;
         if (name === undefined || type === undefined) {
           next();
           return;
